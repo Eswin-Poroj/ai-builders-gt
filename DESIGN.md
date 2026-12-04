@@ -247,6 +247,10 @@ Muro `wall-ink` a todo el ancho. Strip cívico a 42svh (reusa el reel, no lightb
 
 El panel entra con `rise`: opacity 0 + `translateY(18px)` → reposo, 0.7s `cubic-bezier(0.16, 1, 0.3, 1)`. La foto del hero no se anima (LCP). Con `prefers-reduced-motion`, invite, banda y flip se apagan.
 
+### Proyectos y builders
+
+Estilos en `src/components/projects/projects.css`. Tarjeta de proyecto: misma familia que la de eventos (tinte ink 74% + brand, radio 4px, hairline), portada 16:9 (2.4:1 en celular) arriba con chip de etapa (filete ámbar), título Barlow uppercase, una línea mist, modelos como chips outline, equipo con marcas de iniciales al pie. Sin portada subida se usa la **portada tipográfica**: el nombre del proyecto como marca de agua Barlow sobre un degradado brand, teal o brand-deep (elegido por el slug); nunca una imagen inventada. Marca de builder: iniciales Barlow o avatar, filete izquierdo 2px teal. Filtros: chips; el activo invierte a papel sobre ink con radio 4px.
+
 ## Tokens y componentes
 
 Los tokens viven en `src/styles/tokens.css` (`--ink`, `--brand`, `--brand-deep`, `--teal`, `--accent`, `--on-accent`, `--paper`, `--mist`). Los bloques reutilizables están en `src/components/ui/`: `Band`, `Chip`, `Wall`, `SkipLink`, `FormatBadge`, `HeroPhoto`, `EventCard`. El archivo de eventos de la home es `src/content/events.ts`: un evento nuevo es una fila de datos, no una sección nueva.

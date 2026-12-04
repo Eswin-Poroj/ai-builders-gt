@@ -3,6 +3,8 @@
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { projectsLaunch } from "@/content/projects"
+import { PROJECTS_PATH } from "@/lib/projects/constants"
 import "./site-nav.css"
 
 function scrollToId(id: string) {
@@ -22,6 +24,8 @@ export function SiteNav() {
   const pathname = usePathname()
   const onHome = pathname === "/"
   const onEvents = pathname.startsWith("/eventos/")
+  const onProjects =
+    pathname.startsWith(PROJECTS_PATH) || pathname.startsWith("/builders/")
 
   return (
     <header className="site-nav">
@@ -67,6 +71,15 @@ export function SiteNav() {
         >
           Eventos
         </Link>
+        {projectsLaunch.navVisible ? (
+          <Link
+            className="site-tab"
+            href={PROJECTS_PATH}
+            aria-current={onProjects ? "page" : undefined}
+          >
+            Proyectos
+          </Link>
+        ) : null}
       </nav>
     </header>
   )

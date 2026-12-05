@@ -238,3 +238,112 @@ export function parseSubmission(formData: FormData): ParseResult {
     },
   }
 }
+
+/* ---------- Formulario por pasos ---------- */
+
+/** Lo que va llenando el formulario de /proyectos/enviar. */
+export type ProjectDraft = {
+  title: string
+  line: string
+  categories: string[]
+  stage: string
+  problem: string
+  models: string[]
+  stack: string
+  links: { repo: string; demo: string; video: string; press: string }
+  team: { name: string; role: string; link: string }[]
+  contact: string
+  consentPublish: boolean
+  consentTeam: boolean
+}
+
+export const PROJECT_STEPS = ["El proyecto", "La historia", "Links y equipo", "Contacto"] as const
+
+/**
+ * Primer problema del paso `step`, con las mismas reglas que parseSubmission.
+ * `field` usa los nombres de parseSubmission, más `team-<i>` por persona.
+ */
+export function projectStepError(step: number, d: ProjectDraft): { field: string; message: string } | null {
+  if (step === 0) {
+    const title = d.title.trim().replace(/\s+/g, " ")
+    if (title.length < 2 || title.length > LIMITS.title)
+      return { field: "title", message: "Poné el nombre del proyecto (2 a 80 caracteres)." }
+    const line = d.line.trim()
+    if (!line || line.length > LIMITS.oneLiner)
+      return { field: "one_liner", message: "Contá en una línea qué hace (máximo 120 caracteres)." }
+    if (d.categories.length === 0 || d.categories.some((c) => !(CATEGORIES as readonly string[]).includes(c)))
+      return { field: "categories", message: "Elegí al menos una categoría." }
+    if (!(STAGES as readonly string[]).includes(d.stage)) return { field: "stage", message: "Elegí en qué etapa está." }
+  }
+  if (step === 1) {
+    const problem = d.problem.trim()
+    if (problem.length < LIMITS.problemMin || problem.length > LIMITS.problem)
+      return { field: "problem", message: "Contá qué problema resuelve y para quién (20 a 800 caracteres)." }
+    if (!splitList(d.models.join(",")))
+      return { field: "models", message: "Hasta 8 modelos, de máximo 30 caracteres cada uno." }
+    if (!splitList(d.stack)) return { field: "stack", message: "Hasta 8 tecnologías, de máximo 30 caracteres cada una." }
+  }
+  if (step === 2) {
+    const entries = [
+      ["repo_url", d.links.repo],
+      ["demo_url", d.links.demo],
+      ["video_url", d.links.video],
+      ["press_url", d.links.press],
+    ] as const
+    for (const [field, raw] of entries) {
+      const v = raw.trim()
+      if (v && !isHttpsUrl(v)) return { field, message: "Los links tienen que empezar con https://" }
+    }
+    const video = d.links.video.trim()
+    if (video && !isYouTubeUrl(video)) return { field: "video_url", message: "Por ahora solo aceptamos videos de YouTube." }
+    if (entries.every(([, v]) => !v.trim()))
+      return { field: "links", message: "Poné al menos un link: repo, demo, video o nota de prensa." }
+    let people = 0
+    for (let i = 0; i < d.team.length; i++) {
+      const m = d.team[i]
+      const name = m.name.trim()
+      if (!name && !m.role.trim() && !m.link.trim()) continue
+      if (name.length < 2 || name.length > LIMITS.name)
+        return { field: `team-${i}`, message: "Cada persona del equipo necesita su nombre." }
+      if (m.role.trim().length > LIMITS.role) return { field: `team-${i}`, message: "Lo que hizo cada persona: máximo 40 caracteres." }
+      if (m.link.trim() && !isHttpsUrl(m.link.trim()))
+        return { field: `team-${i}`, message: "Los links tienen que empezar con https://" }
+      people++
+    }
+    if (people === 0 || people > LIMITS.teamMax) return { field: "team", message: "El equipo es de 1 a 5 personas." }
+  }
+  if (step === 3) {
+    const contact = d.contact.trim().replace(/\s+/g, " ")
+    if (contact.length < LIMITS.contactMin || contact.length > LIMITS.contact || !isEmailOrWhatsApp(contact))
+      return { field: "contact", message: "Dejá un correo o un WhatsApp para avisarte." }
+    if (!d.consentPublish || !d.consentTeam)
+      return { field: "consent", message: "Necesitamos las dos confirmaciones para publicarlo." }
+  }
+  return null
+}
+
+/** Arma el FormData que espera parseSubmission a partir del borrador. */
+export function draftToFormData(d: ProjectDraft): FormData {
+  const fd = new FormData()
+  fd.set("title", d.title)
+  fd.set("one_liner", d.line)
+  fd.set("problem", d.problem)
+  fd.set("stage", d.stage)
+  for (const c of d.categories) fd.append("categories", c)
+  fd.set("models", d.models.join(", "))
+  fd.set("stack", d.stack)
+  fd.set("repo_url", d.links.repo)
+  fd.set("demo_url", d.links.demo)
+  fd.set("video_url", d.links.video)
+  fd.set("press_url", d.links.press)
+  for (const m of d.team) {
+    fd.append("member_name", m.name)
+    fd.append("member_role", m.role)
+    fd.append("member_headline", "")
+    fd.append("member_link", m.link)
+  }
+  fd.set("contact", d.contact)
+  if (d.consentPublish) fd.set("consent_publish", "on")
+  if (d.consentTeam) fd.set("consent_team", "on")
+  return fd
+}

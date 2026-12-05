@@ -3,11 +3,9 @@ import type { SeasonConfig } from "@/lib/charlas/feed"
 
 /* ---------- Enlaces ---------- */
 
-// Hasta que exista /proyectos/enviar, "Mandá tu proyecto" lleva al grupo de
-// WhatsApp. Cambiar acá cuando salga esa ruta.
 export const HOME_LINKS = {
   proposeTalk: "/charlas/proponer",
-  submitProject: COMMUNITY_WHATSAPP_URL,
+  submitProject: "/proyectos/enviar",
   recordings: "https://www.youtube.com/@AIBuildersGT",
   whatsapp: COMMUNITY_WHATSAPP_URL,
 }

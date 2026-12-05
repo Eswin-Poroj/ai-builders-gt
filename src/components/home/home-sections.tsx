@@ -38,11 +38,11 @@ export function Paths() {
             <span>Entrá a un Builders en Vivo o mirá las grabaciones. Gente que ya construye cuenta cómo lo hizo.</span>
             <span className="hm-path-cta">Ver charlas</span>
           </a>
-          <a href={HOME_LINKS.submitProject} target="_blank" rel="noreferrer" className="hm-path hm-path-show">
+          <Link href={HOME_LINKS.submitProject} className="hm-path hm-path-show">
             <span className="hm-serif hm-path-title">Quiero mostrar lo que hice</span>
             <span>Mandá tu proyecto. Lo revisamos y aparecés en el mapa con tu nombre.</span>
             <span className="hm-path-cta">Mandá tu proyecto</span>
-          </a>
+          </Link>
           <Link href={HOME_LINKS.proposeTalk} className="hm-path hm-path-talk">
             <span className="hm-serif hm-path-title">Quiero dar una charla</span>
             <span>Armamos la agenda por temporadas. La Temporada 2 arranca el 5 de enero.</span>

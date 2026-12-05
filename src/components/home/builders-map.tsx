@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { useId, useMemo, useState } from "react"
 import { BUILDERS, HOME_LINKS, TOPICS, type Builder } from "@/content/home"
 
@@ -219,10 +220,10 @@ export function BuildersMap() {
                   <span className="hm-project-line">{sel.project.line}</span>
                 </div>
               ) : (
-                <a href={HOME_LINKS.submitProject} target="_blank" rel="noreferrer" className="hm-project-empty">
+                <Link href={HOME_LINKS.submitProject} className="hm-project-empty">
                   <strong>Todavía sin proyecto publicado</strong>
                   <span>Si sos vos, mandalo y aparece acá.</span>
-                </a>
+                </Link>
               )}
             </div>
             <div>

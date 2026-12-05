@@ -1,6 +1,7 @@
 import Image from "next/image"
+import Link from "next/link"
 import { CalendarMenu } from "@/components/home/calendar-menu"
-import { CHARLAS_SEASON, HOME_LINKS, SPEAKER_PHOTOS } from "@/content/home"
+import { CHARLAS_SEASON, HOME_LINKS } from "@/content/home"
 import { buildStrip, dayLabel, gtTimeLabel, speakerSlug, type Talk } from "@/lib/charlas/feed"
 import { LUMA_ICS_URL } from "@/lib/charlas/luma-feed"
 
@@ -16,9 +17,9 @@ function DateMark({ dateKey, time }: { dateKey: string; time: string }) {
   )
 }
 
-function TalkCard({ talk, upcoming }: { talk: Talk; upcoming: boolean }) {
+function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; photos: Record<string, string> }) {
   const lead = talk.speakers[0]
-  const photo = SPEAKER_PHOTOS[speakerSlug(lead)]
+  const photo = photos[speakerSlug(lead)]
   const names =
     talk.speakers.length > 1
       ? `${talk.speakers.slice(0, -1).join(", ")} y ${talk.speakers[talk.speakers.length - 1]}`
@@ -28,7 +29,7 @@ function TalkCard({ talk, upcoming }: { talk: Talk; upcoming: boolean }) {
       <span className="hm-talk-top">
         <DateMark dateKey={talk.dateKey} time={gtTimeLabel(talk.start)} />
         {photo ? (
-          <Image src={photo} alt="" width={128} height={128} sizes="64px" className="hm-talk-face" />
+          <Image src={photo} alt="" width={128} height={128} sizes="64px" className="hm-talk-face" unoptimized={photo.startsWith("http")} />
         ) : (
           <span className="hm-serif hm-talk-face hm-talk-initial" aria-hidden="true">
             {lead[0]}
@@ -46,7 +47,7 @@ function TalkCard({ talk, upcoming }: { talk: Talk; upcoming: boolean }) {
 }
 
 /** Franja de Builders en Vivo, armada con el calendario de Luma. */
-export function CharlasStrip({ talks, now }: { talks: Talk[]; now: Date }) {
+export function CharlasStrip({ talks, now, photos }: { talks: Talk[]; now: Date; photos: Record<string, string> }) {
   const items = buildStrip(talks, now, CHARLAS_SEASON, 3)
 
   return (
@@ -76,7 +77,7 @@ export function CharlasStrip({ talks, now }: { talks: Talk[]; now: Date }) {
               case "talk":
                 return (
                   <li key={item.talk.uid + item.talk.dateKey} className="hm-slot">
-                    <TalkCard talk={item.talk} upcoming={item.upcoming} />
+                    <TalkCard talk={item.talk} upcoming={item.upcoming} photos={photos} />
                   </li>
                 )
               case "open":
@@ -86,9 +87,9 @@ export function CharlasStrip({ talks, now }: { talks: Talk[]; now: Date }) {
                       <DateMark dateKey={item.dateKey} time="6:00 pm" />
                       <span className="hm-serif hm-open-title">Este martes está libre</span>
                       <span className="hm-muted">Todavía no hay speaker. Puede ser tu charla.</span>
-                      <a href={HOME_LINKS.proposeTalk} target="_blank" rel="noreferrer" className="hm-btn hm-btn-mint">
+                      <Link href={HOME_LINKS.proposeTalk} className="hm-btn hm-btn-mint">
                         Proponer una charla
-                      </a>
+                      </Link>
                     </div>
                   </li>
                 )

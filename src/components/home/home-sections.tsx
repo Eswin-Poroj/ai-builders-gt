@@ -43,11 +43,11 @@ export function Paths() {
             <span>Mandá tu proyecto. Lo revisamos y aparecés en el mapa con tu nombre.</span>
             <span className="hm-path-cta">Mandá tu proyecto</span>
           </a>
-          <a href={HOME_LINKS.proposeTalk} target="_blank" rel="noreferrer" className="hm-path hm-path-talk">
+          <Link href={HOME_LINKS.proposeTalk} className="hm-path hm-path-talk">
             <span className="hm-serif hm-path-title">Quiero dar una charla</span>
             <span>Armamos la agenda por temporadas. La Temporada 2 arranca el 5 de enero.</span>
             <span className="hm-path-cta">Proponer una charla</span>
-          </a>
+          </Link>
         </div>
       </div>
     </section>

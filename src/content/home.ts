@@ -3,10 +3,10 @@ import type { SeasonConfig } from "@/lib/charlas/feed"
 
 /* ---------- Enlaces ---------- */
 
-// Hasta que existan /charlas/proponer y /proyectos/enviar, los caminos
-// mandan al grupo de WhatsApp. Cambiar acá cuando salgan esas rutas.
+// Hasta que exista /proyectos/enviar, "Mandá tu proyecto" lleva al grupo de
+// WhatsApp. Cambiar acá cuando salga esa ruta.
 export const HOME_LINKS = {
-  proposeTalk: COMMUNITY_WHATSAPP_URL,
+  proposeTalk: "/charlas/proponer",
   submitProject: COMMUNITY_WHATSAPP_URL,
   recordings: "https://www.youtube.com/@AIBuildersGT",
   whatsapp: COMMUNITY_WHATSAPP_URL,
@@ -25,6 +25,8 @@ export const CHARLAS_SEASON: SeasonConfig = {
 /**
  * Foto de cada speaker, por el nombre tal como va en el título de Luma
  * ("Builders en Vivo: [Tema] con [Speaker]"). La clave es speakerSlug(nombre).
+ * Las nuevas no hace falta agregarlas acá: basta con subirlas al bucket
+ * público `speaker-photos` de Supabase como `<speakerSlug>.jpg`.
  */
 export const SPEAKER_PHOTOS: Record<string, string> = {
   "ludwing-ixcayau": "/home/builders/ludwing-ixcayau.jpg",
@@ -178,6 +180,6 @@ export const FAQ: [string, string][] = [
     "¿Dónde son los eventos?",
     "Builders en Vivo es en línea por Google Meet, los martes a las 6:00 pm. Los presenciales, como Xela 2026, se anuncian primero en el grupo.",
   ],
-  ["¿Cómo doy una charla?", "Escribinos en el grupo. Armamos la agenda por temporadas."],
+  ["¿Cómo doy una charla?", "Proponela en el formulario de charlas: contás el tema, quién sos y qué martes te quedan bien. Armamos la agenda por temporadas."],
   ["¿Cómo aparezco en el mapa?", "Mandá un proyecto que hayás construido con IA. Cuando lo publicamos, aparecés con tu perfil."],
 ]

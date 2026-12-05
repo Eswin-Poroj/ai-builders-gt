@@ -20,6 +20,10 @@ const cspHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // /charlas/proponer manda la foto del speaker (ya reducida en el navegador).
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],

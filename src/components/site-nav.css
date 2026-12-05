@@ -99,3 +99,11 @@
     white-space: nowrap;
   }
 }
+
+/* Con la cuarta pestaña (Proyectos) en celulares de 360px. */
+@media (max-width: 379px) {
+  .site-tab {
+    padding-inline: 0.24rem;
+    letter-spacing: 0.02em;
+  }
+}

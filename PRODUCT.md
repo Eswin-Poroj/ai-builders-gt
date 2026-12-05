@@ -42,11 +42,13 @@ AI Builders GT es la comunidad; Xela 2026 es la prueba de que el occidente de Gu
 
 ## Capabilities and Constraints
 
-- Una sola página, scroll vertical; no hay app, auth ni CMS.
+- La home es una sola página de scroll vertical. No hay auth de miembros ni CMS.
+- `/proyectos` (galería), `/proyectos/[slug]`, `/builders/[handle]` y `/proyectos/enviar`: vitrina curada de lo que construye la comunidad (ADR-0001). Se publica desde Supabase Studio; ver `docs/proyectos-operacion.md`. Se lanza con `projectsLaunch.navVisible` en `src/content/projects.ts`.
 - Identidad de comunidad (logo, nombre AI Builders GT, redes, contacto) en header y footer; el cuerpo convierte al grupo. Xela 2026 vive en el archivo.
 - CTA de comunidad en el hero de la home (uno solo) y en el archivo de edición; todos apuntan a WhatsApp. Instagram es chip, no segunda banda.
 - Cuatro tracks visibles; el organizador seleccionará 3 de 4 antes del cierre de inscripción — debe poder ocultarse uno sin rearmar la página.
-- Sin formularios propios.
+- Un solo formulario propio: «Mandá tu proyecto» (`/proyectos/enviar`). El contacto que deja la persona es privado y nunca se publica.
+- En `/proyectos` y en los perfiles, la puerta ámbar es «Mandá tu proyecto»; WhatsApp queda en el footer. En la home sigue siendo «Unite a la comunidad».
 - Prioridad de carga: mobile-first, sin librerías pesadas innecesarias.
 - Comentarios en código marcando: link de Luma, logos de sponsors, fotos de speakers.
 - SEO: título de comunidad en `/`; cada edición tiene el suyo. Imagen OG con branding y el CTA ámbar.

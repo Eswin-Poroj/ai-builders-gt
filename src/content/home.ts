@@ -244,7 +244,8 @@ export const ALLIES: Ally[] = [
   { name: "SMOPS", href: "https://smops.ai/", logo: "/home/allies/smops.png", width: 480, height: 105, h: 30 },
   { name: "Carla Money", href: "https://carla.money", logo: "/home/allies/carla.png", width: 480, height: 172, h: 44 },
   { name: "CREABOT", href: "https://www.creabot.us/", logo: "/home/allies/creabot.png", width: 480, height: 74, h: 24 },
-  { name: "La Voz de Xela", href: null, logo: "/home/allies/vozxela.png", width: 480, height: 140, h: 42 },
+  // La Voz de Xela: fuera del carrusel por ahora. Para volver a mostrarla, quitá el comentario.
+  // { name: "La Voz de Xela", href: null, logo: "/home/allies/vozxela.png", width: 480, height: 140, h: 42 },
 ]
 
 /* ---------- Preguntas ---------- */

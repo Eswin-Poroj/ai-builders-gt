@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useId, useMemo, useState } from "react"
-import { BUILDERS, HOME_LINKS, TOPICS, type Builder } from "@/content/home"
+import { HOME_LINKS, TOPICS, type Builder } from "@/content/home"
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
 const firstName = (b: Builder) => b.name.split(" ")[0]
@@ -14,7 +14,7 @@ function matchesQuery(b: Builder, q: string) {
 }
 
 /** Hero con buscador y constelación, más la ficha del builder elegido. */
-export function BuildersMap() {
+export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
   const [query, setQuery] = useState("")
   const [selId, setSelId] = useState(BUILDERS[0].id)
   const inputId = useId()
@@ -45,7 +45,7 @@ export function BuildersMap() {
       }
     }
     return out
-  }, [q, selId])
+  }, [BUILDERS, q, selId])
 
   const summary = !q
     ? "Tocá una cara para conocer a esa persona."
@@ -136,7 +136,13 @@ export function BuildersMap() {
                   animationDelay: `${i * 0.5}s`,
                 }}
               >
-                <Image src={b.photo} alt="" width={b.size * 2} height={b.size * 2} sizes={`${b.size}px`} fetchPriority={i < 3 ? "high" : undefined} />
+                {b.photo ? (
+                  <Image src={b.photo} alt="" width={b.size * 2} height={b.size * 2} sizes={`${b.size}px`} fetchPriority={i < 3 ? "high" : undefined} />
+                ) : (
+                  <span className="hm-serif hm-initial" aria-hidden="true">
+                    {b.name[0]}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -150,7 +156,13 @@ export function BuildersMap() {
       <section id="ficha" className="hm-dossier" aria-label="Ficha del builder">
         <div className="hm-wrap hm-dossier-grid">
           <div className="hm-dossier-face">
-            <Image src={sel.photo} alt="" width={440} height={440} sizes="220px" className="hm-dossier-photo" />
+            {sel.photo ? (
+              <Image src={sel.photo} alt="" width={440} height={440} sizes="220px" className="hm-dossier-photo" />
+            ) : (
+              <span className="hm-serif hm-dossier-photo hm-initial" aria-hidden="true">
+                {sel.name[0]}
+              </span>
+            )}
             <div className="hm-dossier-nav">
               <button type="button" onClick={() => go(-1)} aria-label="Builder anterior" className="hm-round">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -231,7 +243,13 @@ export function BuildersMap() {
               <div className="hm-related">
                 {related.map((r) => (
                   <button key={r.id} type="button" onClick={() => setSelId(r.id)} className="hm-related-chip">
-                    <Image src={r.photo} alt="" width={84} height={84} sizes="42px" />
+                    {r.photo ? (
+                      <Image src={r.photo} alt="" width={84} height={84} sizes="42px" />
+                    ) : (
+                      <span className="hm-serif hm-initial hm-related-initial" aria-hidden="true">
+                        {r.name[0]}
+                      </span>
+                    )}
                     {firstName(r)}
                   </button>
                 ))}

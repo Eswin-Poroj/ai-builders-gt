@@ -362,6 +362,26 @@
   object-fit: cover;
   border-radius: 50%;
 }
+.hm-initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #7c3aed, var(--brand-deep));
+  color: var(--text);
+  font-size: 2em;
+  font-weight: 600;
+}
+.hm-dossier-photo.hm-initial {
+  font-size: 88px;
+}
+.hm-related-initial {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  font-size: 18px;
+}
 .hm-star[data-dim] {
   opacity: 0.25;
 }

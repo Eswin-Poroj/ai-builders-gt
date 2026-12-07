@@ -6,10 +6,12 @@ import {
   dayLabel,
   gtDateKey,
   gtTimeLabel,
+  longDateLabel,
   nextTuesday,
   openTuesdays,
   parseIcs,
   parseTalkTitle,
+  pastSpeakers,
   speakerSlug,
   talksFromEvents,
   type SeasonConfig,
@@ -147,4 +149,17 @@ test("openTuesdays salta ocupados, reservados y la pausa", () => {
 test("speakerSlug quita tildes y espacios", () => {
   assert.equal(speakerSlug("Rocio Magaña"), "rocio-magana")
   assert.equal(speakerSlug(" Cristina Coutiño "), "cristina-coutino")
+})
+
+test("pastSpeakers junta a cada speaker una vez, solo con charlas pasadas", () => {
+  const extra = ICS.replace("UID:evt-4@lu.ma", "UID:evt-6@lu.ma")
+    .replace("STATUS:CANCELLED", "STATUS:CONFIRMED")
+    .replace("Cancelada con Nadie", "Evals con Ana y Rocio Magaña")
+  const talks = talksFromEvents(parseIcs(extra))
+  const before = pastSpeakers(talks, new Date("2026-12-05T16:00:00Z"))
+  assert.deepEqual(before.map((s) => s.slug), ["jossemar-cordero", "rocio-magana"])
+  const after = pastSpeakers(talks, new Date("2026-12-10T16:00:00Z"))
+  assert.deepEqual(after.map((s) => s.slug), ["jossemar-cordero", "rocio-magana", "ana"])
+  assert.deepEqual(after[1].talks.map((t) => t.dateKey), ["2026-12-01", "2026-12-08"])
+  assert.equal(longDateLabel("2026-11-10"), "10 de noviembre de 2026")
 })

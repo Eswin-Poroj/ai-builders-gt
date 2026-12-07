@@ -302,3 +302,42 @@ export function speakerSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
 }
+
+/* ---------- Speakers que ya pasaron ---------- */
+
+const MONTHS_LONG = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]
+
+/** "10 de noviembre de 2026" */
+export function longDateLabel(dateKey: string): string {
+  const [y, m, d] = dateKey.split("-")
+  return `${Number(d)} de ${MONTHS_LONG[Number(m) - 1] ?? ""} de ${y}`
+}
+
+export type PastSpeaker = {
+  name: string
+  slug: string
+  /** Sus charlas pasadas, de la más vieja a la más reciente. */
+  talks: { dateKey: string; topic: string; url: string }[]
+}
+
+/** Cada persona que ya dio una charla (antes de hoy), una sola vez, en orden de su primera charla. */
+export function pastSpeakers(talks: Talk[], now: Date): PastSpeaker[] {
+  const today = gtDateKey(now)
+  const bySlug = new Map<string, PastSpeaker>()
+  for (const t of talks) {
+    if (t.dateKey >= today) continue
+    for (const name of t.speakers) {
+      const slug = speakerSlug(name)
+      if (!slug) continue
+      const entry = bySlug.get(slug) ?? { name, slug, talks: [] }
+      if (!entry.talks.some((x) => x.dateKey === t.dateKey)) {
+        entry.talks.push({ dateKey: t.dateKey, topic: t.topic, url: t.url })
+      }
+      bySlug.set(slug, entry)
+    }
+  }
+  return [...bySlug.values()]
+}

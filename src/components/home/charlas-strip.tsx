@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { CalendarMenu } from "@/components/home/calendar-menu"
-import { CHARLAS_SEASON, HOME_LINKS } from "@/content/home"
+import { CHARLAS_SEASON, HOME_LINKS, TALK_RECORDINGS } from "@/content/home"
 import { buildStrip, dayLabel, gtTimeLabel, speakerSlug, type Talk } from "@/lib/charlas/feed"
 import { LUMA_ICS_URL } from "@/lib/charlas/luma-feed"
 
@@ -24,8 +24,12 @@ function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; p
     talk.speakers.length > 1
       ? `${talk.speakers.slice(0, -1).join(", ")} y ${talk.speakers[talk.speakers.length - 1]}`
       : lead
+  // Las pasadas llevan a la grabación si ya está en YouTube; si no, a Luma.
+  const recording = upcoming ? "" : talk.recording || TALK_RECORDINGS[talk.dateKey] || ""
+  const href = recording || talk.url || "#"
+  const cta = upcoming ? "Anotarme en Luma" : recording ? "Ver grabación" : "Ver en Luma"
   return (
-    <a href={talk.url || "#"} target="_blank" rel="noreferrer" className="hm-talk" data-upcoming={upcoming || undefined}>
+    <a href={href} target="_blank" rel="noreferrer" className="hm-talk" data-upcoming={upcoming || undefined}>
       <span className="hm-talk-top">
         <DateMark dateKey={talk.dateKey} time={gtTimeLabel(talk.start)} />
         {photo ? (
@@ -41,7 +45,14 @@ function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; p
       <span className="hm-talk-who">
         con <strong>{names}</strong>
       </span>
-      <span className="hm-talk-cta">{upcoming ? "Anotarme en Luma" : "Ver en Luma"}</span>
+      <span className="hm-talk-cta">
+        {recording && (
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M8 5v14l11-7z" />
+          </svg>
+        )}
+        {cta}
+      </span>
     </a>
   )
 }

@@ -38,6 +38,19 @@ export const SPEAKER_PHOTOS: Record<string, string> = {
   "cristian-lavarreda": "/home/builders/cristian-lavarreda.jpg",
 }
 
+/**
+ * Grabaciones en YouTube por fecha de la charla (YYYY-MM-DD, hora de Guatemala).
+ * Para las nuevas no hace falta tocar esto: basta con pegar el link de YouTube
+ * en la descripción del evento en Luma y la franja lo toma sola.
+ */
+export const TALK_RECORDINGS: Record<string, string> = {
+  "2026-10-13": "https://www.youtube.com/watch?v=_Y1rS3lDpDE",
+  "2026-10-20": "https://www.youtube.com/watch?v=F9QWZ7SRf8U",
+  "2026-10-27": "https://www.youtube.com/watch?v=gXzQXcZhrQw",
+  "2026-11-03": "https://www.youtube.com/watch?v=G0CYc40BWK4",
+  "2026-11-10": "https://www.youtube.com/watch?v=b6bY0bTZ8AQ",
+}
+
 /* ---------- Builders (hero y ficha) ---------- */
 
 export type Builder = {

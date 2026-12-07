@@ -19,6 +19,8 @@ export type Talk = {
   /** Fecha en Guatemala, YYYY-MM-DD. */
   dateKey: string
   url: string
+  /** Grabación en YouTube, si la descripción del evento en Luma la trae. */
+  recording: string
 }
 
 export type SeasonConfig = {
@@ -194,6 +196,13 @@ function inBreak(dateKey: string, season: SeasonConfig) {
 
 /* ---------- Armado ---------- */
 
+const YOUTUBE_URL = /https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)[A-Za-z0-9_-]{6,}/
+
+/** Primer link de YouTube en un texto (la descripción del evento en Luma). */
+export function findYouTubeUrl(text: string): string {
+  return YOUTUBE_URL.exec(text)?.[0] ?? ""
+}
+
 export function talksFromEvents(events: LumaEvent[]): Talk[] {
   const talks: Talk[] = []
   for (const e of events) {
@@ -206,6 +215,7 @@ export function talksFromEvents(events: LumaEvent[]): Talk[] {
       start: e.start,
       dateKey: gtDateKey(e.start),
       url: e.url,
+      recording: findYouTubeUrl(e.description),
     })
   }
   return talks.sort((a, b) => a.start.getTime() - b.start.getTime())

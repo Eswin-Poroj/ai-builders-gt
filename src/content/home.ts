@@ -35,6 +35,7 @@ export const SPEAKER_PHOTOS: Record<string, string> = {
   "oscar-barajas": "/home/builders/oscar-barajas.jpg",
   "julio-morales": "/home/builders/julio-morales.jpg",
   "rocio-magana": "/home/builders/rocio-magana.jpg",
+  "cristian-lavarreda": "/home/builders/cristian-lavarreda.jpg",
 }
 
 /* ---------- Builders (hero y ficha) ---------- */

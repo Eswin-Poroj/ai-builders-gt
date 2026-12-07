@@ -1,5 +1,5 @@
 import { COMMUNITY_WHATSAPP_URL } from "@/content/community"
-import type { SeasonConfig } from "@/lib/charlas/feed"
+import { longDateLabel, speakerSlug, type PastSpeaker, type SeasonConfig } from "@/lib/charlas/feed"
 
 /* ---------- Enlaces ---------- */
 
@@ -145,6 +145,70 @@ export const BUILDERS: Builder[] = [
     links: [], project: null,
   },
 ]
+
+/* ---------- Speakers de Builders en Vivo en la constelación ---------- */
+
+/**
+ * Lo que Luma no trae de cada speaker: rol y temas (los temas son los que
+ * conectan las líneas de la constelación). Quien no esté acá entra igual, solo
+ * como "Speaker de Builders en Vivo" y sin líneas.
+ */
+export const SPEAKER_PROFILES: Record<string, { role?: string; tags?: string[]; books?: string[] }> = {
+  "kenneth-martinez": { tags: ["producto", "agentes"] },
+  "oscar-barajas": { tags: ["producto", "infraestructura"] },
+  "julio-morales": { tags: ["producto", "startups"] },
+  "rocio-magana": { tags: ["startups"] },
+  "cristian-lavarreda": { tags: ["infraestructura"] },
+}
+
+// Lugares libres de la constelación para los speakers que llegan desde Luma.
+const SKY_SLOTS = [
+  { x: 12, y: 16, size: 64 },
+  { x: 45, y: 22, size: 68 },
+  { x: 86, y: 14, size: 62 },
+  { x: 30, y: 58, size: 66 },
+  { x: 61, y: 65, size: 60 },
+  { x: 18, y: 90, size: 58 },
+  { x: 57, y: 92, size: 56 },
+  { x: 92, y: 90, size: 54 },
+  { x: 72, y: 28, size: 52 },
+  { x: 6, y: 42, size: 52 },
+]
+
+/**
+ * BUILDERS más cada persona que ya dio una charla en Luma. Si ya está en
+ * BUILDERS, se le suman a su paso por la comunidad las charlas que falten.
+ */
+export function buildersWithSpeakers(speakers: PastSpeaker[], photos: Record<string, string>): Builder[] {
+  const byName = new Map(BUILDERS.map((b) => [speakerSlug(b.name), b]))
+  const out = BUILDERS.map((b) => ({ ...b, trail: [...b.trail] }))
+  let slot = 0
+  for (const sp of speakers) {
+    const trail = sp.talks.map((t) => ({ when: longDateLabel(t.dateKey), what: t.topic }))
+    const known = byName.get(sp.slug)
+    if (known) {
+      const target = out.find((b) => b.id === known.id)!
+      for (const t of trail) if (!target.trail.some((x) => x.what === t.what)) target.trail.push(t)
+      continue
+    }
+    const place = SKY_SLOTS[slot++]
+    if (!place) break
+    const profile = SPEAKER_PROFILES[sp.slug] ?? {}
+    out.push({
+      id: sp.slug,
+      name: sp.name,
+      role: profile.role ?? "Speaker de Builders en Vivo",
+      tags: profile.tags ?? [],
+      ...place,
+      photo: photos[sp.slug] ?? "",
+      trail,
+      books: profile.books ?? [],
+      links: [],
+      project: null,
+    })
+  }
+  return out
+}
 
 /* ---------- Aliados ---------- */
 

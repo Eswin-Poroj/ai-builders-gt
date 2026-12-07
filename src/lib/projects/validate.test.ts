@@ -7,6 +7,9 @@ import {
   isYouTubeUrl,
   parseSubmission,
   splitList,
+  draftToFormData,
+  projectStepError,
+  type ProjectDraft,
 } from "./validate.ts"
 
 type Fields = Record<string, string | string[]>
@@ -169,4 +172,54 @@ test("helpers de URL", () => {
   assert.equal(classifyLink("https://github.com/x"), "github")
   assert.equal(classifyLink("https://gt.linkedin.com/in/x"), "linkedin")
   assert.equal(classifyLink("https://yeffrimic.github.io/hermes"), "website")
+})
+
+const DRAFT: ProjectDraft = {
+  title: "Hermes",
+  line: "Robot humanoide con IA para enseñar robótica",
+  categories: ["salud-educacion"],
+  stage: "prototipo",
+  problem: "Los colegios no tienen cómo enseñar robótica con algo que se mueva y hable.",
+  models: ["Claude", "Whisper"],
+  stack: "Python, Arduino",
+  links: { repo: "https://github.com/yeffri/hermes", demo: "", video: "", press: "" },
+  team: [{ name: "Yeffri Salazar", role: "Hardware", link: "https://www.linkedin.com/in/yeffrimic" }, { name: "", role: "", link: "" }],
+  contact: "yeffri@example.com",
+  consentPublish: true,
+  consentTeam: true,
+}
+
+test("los pasos aceptan un borrador completo y parseSubmission también", () => {
+  for (let step = 0; step < 4; step++) assert.equal(projectStepError(step, DRAFT), null, `paso ${step}`)
+  const parsed = parseSubmission(draftToFormData(DRAFT))
+  assert.equal(parsed.ok, true)
+  if (parsed.ok) {
+    assert.deepEqual(parsed.data.project.models, ["Claude", "Whisper"])
+    assert.equal(parsed.data.team.length, 1)
+    assert.deepEqual(parsed.data.team[0].links, { linkedin: "https://www.linkedin.com/in/yeffrimic" })
+  }
+})
+
+test("cada paso marca su primer campo con problema", () => {
+  assert.equal(projectStepError(0, { ...DRAFT, title: "H" })?.field, "title")
+  assert.equal(projectStepError(0, { ...DRAFT, categories: [] })?.field, "categories")
+  assert.equal(projectStepError(1, { ...DRAFT, problem: "corto" })?.field, "problem")
+  assert.equal(projectStepError(1, { ...DRAFT, models: Array(9).fill("x").map((x, i) => x + i) })?.field, "models")
+  assert.equal(projectStepError(2, { ...DRAFT, links: { repo: "", demo: "", video: "", press: "" } })?.field, "links")
+  assert.equal(projectStepError(2, { ...DRAFT, links: { ...DRAFT.links, video: "https://vimeo.com/1" } })?.field, "video_url")
+  assert.equal(projectStepError(2, { ...DRAFT, team: [{ name: "", role: "Diseño", link: "" }] })?.field, "team-0")
+  assert.equal(projectStepError(2, { ...DRAFT, team: [{ name: "", role: "", link: "" }] })?.field, "team")
+  assert.equal(projectStepError(3, { ...DRAFT, contact: "nope" })?.field, "contact")
+  assert.equal(projectStepError(3, { ...DRAFT, consentTeam: false })?.field, "consent")
+})
+
+test("lo que rechaza un paso también lo rechaza parseSubmission", () => {
+  for (const bad of [
+    { ...DRAFT, title: "H" },
+    { ...DRAFT, problem: "corto" },
+    { ...DRAFT, links: { repo: "http://x.com", demo: "", video: "", press: "" } },
+    { ...DRAFT, contact: "nope" },
+  ]) {
+    assert.equal(parseSubmission(draftToFormData(bad)).ok, false)
+  }
 })

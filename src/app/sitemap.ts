@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}${editionPath(edition.slug)}`,
       lastModified: new Date("2026-09-21"),
     })),
+    { url: `${SITE_URL}/charlas/proponer`, lastModified: new Date("2026-12-05") },
     {
       url: `${SITE_URL}${HACKATHON_REGISTER_PATH}`,
       lastModified: new Date("2026-09-19"),

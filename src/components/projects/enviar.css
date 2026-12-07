@@ -1,0 +1,284 @@
+/* /proyectos/enviar. Reusa los campos de proponer.css (pc-*). */
+.ep-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px var(--gutter) 96px;
+}
+.ep-lede {
+  margin: 0 0 32px;
+  max-width: 34rem;
+  color: var(--mist);
+}
+.ep-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(24px, 4vw, 48px);
+  align-items: flex-start;
+}
+.ep-form-col {
+  flex: 1.6 1 560px;
+  min-width: 0;
+}
+.ep-form-col .pc-card {
+  display: block;
+}
+
+/* Modelos como fichas */
+.ep-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 7px 10px;
+  border-radius: 28px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: var(--ink);
+}
+.ep-tokens:focus-within {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.pc-field[data-bad] .ep-tokens {
+  border-color: #f472b6;
+}
+.pc .ep-tokens input[type="text"] {
+  flex: 1 1 140px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+.ep-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.16);
+  color: var(--mint-soft);
+  font-weight: 600;
+  font-size: 15px;
+}
+.ep-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ep-suggest button {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px dashed rgba(196, 181, 253, 0.45);
+  background: transparent;
+  color: var(--lilac-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Equipo */
+.ep-team {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ep-member {
+  display: grid;
+  grid-template-columns: 44px repeat(3, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 28px;
+  background: var(--ink);
+  border: 1.5px solid transparent;
+}
+.ep-member[data-bad] {
+  border-color: #f472b6;
+}
+.pc .ep-member input[type="text"],
+.pc .ep-member input[type="url"] {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--panel);
+}
+.ep-initials {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #7c3aed, var(--brand-deep));
+  font-size: 14px;
+  font-weight: 700;
+}
+.ep-remove {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  font-size: 20px;
+}
+.ep-add {
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .ep-member {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .ep-member input:nth-of-type(2),
+  .ep-member input:nth-of-type(3) {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Vista previa */
+.ep-preview {
+  flex: 1 1 300px;
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+}
+.ep-preview-label {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.ep-card {
+  overflow: hidden;
+  border-radius: 32px;
+  background: var(--panel);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+}
+.ep-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  padding: 24px;
+  background:
+    radial-gradient(80% 90% at 100% 0%, var(--teal), transparent 60%),
+    radial-gradient(90% 100% at 0% 100%, var(--brand), var(--brand-deep) 70%);
+}
+.ep-cover .hm-serif {
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ep-stage {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 10, 30, 0.6);
+  font-size: 13px;
+  font-weight: 700;
+}
+.ep-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+}
+.ep-card-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ep-card-line {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mist);
+}
+.ep-card-models {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ep-card-models span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.3);
+  color: var(--mint-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ep-card-team {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--mist);
+}
+.ep-card-faces {
+  display: flex;
+}
+.ep-card-faces span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  border-radius: 50%;
+  background: var(--brand-deep);
+  box-shadow: 0 0 0 2px var(--panel);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ep-preview .pc-help {
+  margin-top: 12px;
+}
+
+/* Listo */
+.ep-done {
+  max-width: 40rem;
+  padding: clamp(22px, 4vw, 40px);
+  border-radius: 40px;
+  background: var(--panel);
+}
+.ep-next {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ep;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ep-next li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  column-gap: 14px;
+  counter-increment: ep;
+}
+.ep-next li::before {
+  content: counter(ep);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(94, 234, 212, 0.16);
+  color: var(--mint);
+  font-weight: 700;
+}
+.ep-next span {
+  font-size: 15px;
+  color: var(--mist);
+}
+@media (max-width: 860px) {
+  .ep-preview {
+    position: static;
+  }
+}

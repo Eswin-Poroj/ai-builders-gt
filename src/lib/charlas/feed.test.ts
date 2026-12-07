@@ -4,6 +4,7 @@ import { test } from "node:test"
 import {
   buildStrip,
   dayLabel,
+  findYouTubeUrl,
   gtDateKey,
   gtTimeLabel,
   longDateLabel,
@@ -162,4 +163,12 @@ test("pastSpeakers junta a cada speaker una vez, solo con charlas pasadas", () =
   assert.deepEqual(after.map((s) => s.slug), ["jossemar-cordero", "rocio-magana", "ana"])
   assert.deepEqual(after[1].talks.map((t) => t.dateKey), ["2026-12-01", "2026-12-08"])
   assert.equal(longDateLabel("2026-11-10"), "10 de noviembre de 2026")
+})
+
+test("findYouTubeUrl saca la grabación de la descripción", () => {
+  assert.equal(findYouTubeUrl("Grabación: https://youtu.be/b6bY0bTZ8AQ\nHosted by"), "https://youtu.be/b6bY0bTZ8AQ")
+  assert.equal(findYouTubeUrl("ver https://www.youtube.com/watch?v=G0CYc40BWK4&t=3"), "https://www.youtube.com/watch?v=G0CYc40BWK4")
+  assert.equal(findYouTubeUrl("https://luma.com/abc"), "")
+  const talks = talksFromEvents(parseIcs(ICS.replace("H\r\n osted by", "Grabación: https://youtu.be/abc123XYZ\\nHosted by")))
+  assert.equal(talks.find((t) => t.speakers[0] === "Rocio Magaña")?.recording, "https://youtu.be/abc123XYZ")
 })

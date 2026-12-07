@@ -4,7 +4,8 @@ import { event } from "@/content/event"
 import { pastCommunityEvents } from "@/content/events"
 import { BUILDERS, FAQ, HOME_LINKS } from "@/content/home"
 
-export function HomeNav() {
+/** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
+export function HomeNav({ base = "" }: { base?: "" | "/" }) {
   return (
     <header className="hm-nav-wrap">
       <div className="hm-nav">
@@ -13,10 +14,10 @@ export function HomeNav() {
           <span className="hm-serif">AI Builders GT</span>
         </Link>
         <nav aria-label="Secciones">
-          <a href="#builders">Builders</a>
-          <a href="#charlas">Charlas</a>
-          <a href="#eventos-pasados">Eventos</a>
-          <a href="#grupo" className="hm-nav-cta">
+          <a href={`${base}#builders`}>Builders</a>
+          <a href={`${base}#charlas`}>Charlas</a>
+          <a href={`${base}#eventos-pasados`}>Eventos</a>
+          <a href={`${base}#grupo`} className="hm-nav-cta">
             Unite
           </a>
         </nav>
@@ -144,7 +145,7 @@ export function JoinCta() {
   )
 }
 
-export function HomeFooter() {
+export function HomeFooter({ base = "" }: { base?: "" | "/" }) {
   return (
     <footer className="hm-footer">
       <span className="hm-serif">AI Builders GT, hecho en Guatemala</span>
@@ -158,7 +159,7 @@ export function HomeFooter() {
         <a href={event.footer.instagramUrl} target="_blank" rel="noreferrer">
           Instagram
         </a>
-        <a href="#eventos-pasados">Eventos pasados</a>
+        <a href={`${base}#eventos-pasados`}>Eventos pasados</a>
         <a href={`mailto:${event.footer.contactEmail}`}>Correo</a>
       </span>
     </footer>

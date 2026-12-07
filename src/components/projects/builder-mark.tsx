@@ -15,9 +15,10 @@ export function initials(name: string) {
     .join("")
 }
 
+/** Foto redonda del builder, o sus iniciales si todavía no tiene foto. */
 export function BuilderMark({ name, avatarUrl, size = "md" }: Props) {
   return (
-    <span className={cn("builder-mark", `builder-mark--${size}`)} aria-hidden="true">
+    <span className={cn("pr-mark", `pr-mark-${size}`, !avatarUrl && "pr-mark-initials")} aria-hidden="true">
       {avatarUrl ? (
         // Imagen de Supabase Storage: sin optimizador para no configurar hosts remotos.
         // eslint-disable-next-line @next/next/no-img-element

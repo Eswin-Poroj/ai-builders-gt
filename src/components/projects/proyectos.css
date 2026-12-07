@@ -1,0 +1,439 @@
+/* /proyectos, /proyectos/[slug] y /builders/[handle]. Usa los tokens de .hm (home.css). */
+.pr {
+  min-height: 100vh;
+  background:
+    radial-gradient(50% 32% at 92% 0%, rgba(91, 33, 182, 0.5), transparent 70%),
+    radial-gradient(40% 30% at 0% 40%, rgba(15, 118, 110, 0.25), transparent 70%),
+    var(--ink);
+}
+.pr-title {
+  margin: 0;
+  font-size: clamp(56px, 8vw, 112px);
+  line-height: 0.96;
+  font-weight: 600;
+}
+.pr-title-detail {
+  font-size: clamp(44px, 6vw, 84px);
+  line-height: 1;
+}
+.pr-lede {
+  margin: 18px 0 0;
+  max-width: 34rem;
+  font-size: 19px;
+  color: var(--mist);
+}
+.pr-back {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pr-back:hover {
+  border-color: var(--lilac);
+}
+.pr-h2 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.05;
+  font-weight: 600;
+}
+.pr-h3 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.pr-gap {
+  margin-top: 40px;
+}
+
+/* ---------- Lista ---------- */
+.pr-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  padding-top: 148px;
+  padding-bottom: 48px;
+}
+.pr-hero .hm-kicker {
+  margin-bottom: 14px;
+}
+.pr-list {
+  padding-bottom: 96px;
+}
+.pr-filters {
+  display: grid;
+  gap: 12px;
+}
+.pr-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.pr-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.pr-filter-label {
+  flex: none;
+  min-width: 5.5rem;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mist);
+}
+.pr-filter-row .hm-chip {
+  flex: none;
+  white-space: nowrap;
+}
+.pr-count {
+  margin: 20px 0;
+}
+.pr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+.pr-grid-gap {
+  margin-top: 28px;
+}
+
+/* ---------- Tarjeta ---------- */
+.pr-card {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 32px;
+  background: var(--panel);
+  text-decoration: none;
+}
+.pr-card:hover {
+  background: var(--panel-deep);
+}
+.pr-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 14px 14px;
+}
+.pr-card-title {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.pr-card-line {
+  font-size: 16px;
+  color: var(--mist);
+}
+.pr-card-tags {
+  margin-top: 6px;
+}
+.pr-card-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pr-faces {
+  display: flex;
+  flex: none;
+}
+.pr-faces .pr-mark {
+  margin-right: -10px;
+  box-shadow: 0 0 0 3px var(--panel);
+}
+
+/* ---------- Portada ---------- */
+.pr-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 10;
+  padding: 22px;
+  overflow: hidden;
+}
+.pr-cover[data-tone="brand"] {
+  border-radius: 24px 24px 24px 8px;
+  background: radial-gradient(120% 120% at 100% 0%, var(--brand), var(--panel-deep) 62%);
+}
+.pr-cover[data-tone="teal"] {
+  border-radius: 24px 8px 24px 24px;
+  background: radial-gradient(120% 120% at 0% 100%, #14b8a6, var(--teal) 50%, #0b4f4a);
+}
+.pr-cover[data-tone="lilac"] {
+  border-radius: 8px 24px 24px 24px;
+  background: var(--lilac-soft);
+  color: var(--panel);
+}
+.pr-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pr-cover-mark {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pr-stage {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--mint);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pr-stage-inline {
+  position: static;
+  align-self: flex-start;
+}
+
+/* ---------- Iniciales o foto ---------- */
+.pr-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #7c3aed, var(--brand-deep));
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1;
+}
+.pr-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pr-mark-sm {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+.pr-mark-md {
+  width: 52px;
+  height: 52px;
+  font-size: 18px;
+}
+.pr-mark-lg {
+  width: 200px;
+  height: 200px;
+  font-size: 72px;
+  box-shadow:
+    0 0 0 6px var(--ink),
+    0 0 0 9px var(--teal),
+    0 30px 60px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Vacío ---------- */
+.pr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: clamp(32px, 5vw, 56px);
+  border-radius: 40px 40px 40px 12px;
+  border: 2px dashed rgba(94, 234, 212, 0.55);
+  background: rgba(15, 118, 110, 0.12);
+}
+.pr-empty-title {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 44px);
+  line-height: 1.05;
+  font-weight: 600;
+}
+.pr-empty-body {
+  margin: 0 0 6px;
+  max-width: 32rem;
+  font-size: 18px;
+  color: var(--mist);
+}
+
+/* ---------- Cierre ---------- */
+.pr-join-wrap {
+  padding-top: 40px;
+  border-radius: 48px 48px 0 0;
+}
+.pr main:not(:has(.pr-join-wrap, .pr-detail)) + .hm-footer {
+  border-radius: 48px 48px 0 0;
+}
+
+/* ---------- Detalle de proyecto ---------- */
+.pr-detail-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(28px, 4vw, 56px);
+  padding-top: 132px;
+  padding-bottom: 64px;
+}
+.pr-detail-copy {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+.pr-detail-copy .pr-lede {
+  margin: 0;
+}
+.pr-cover-hero {
+  flex: 1 1 380px;
+  aspect-ratio: 4 / 3;
+  padding: 36px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+}
+.pr-cover-hero[data-tone] {
+  border-radius: 48px 48px 48px 16px;
+}
+.pr-cover-hero .pr-cover-mark {
+  font-size: clamp(40px, 5vw, 64px);
+  -webkit-line-clamp: 4;
+}
+.pr-detail {
+  padding: 72px 0 96px;
+  background: var(--panel);
+  border-radius: 48px 48px 0 0;
+}
+.pr-detail-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: clamp(32px, 5vw, 72px);
+}
+.pr-detail-main {
+  flex: 1.4 1 420px;
+  min-width: 0;
+  font-size: 18px;
+}
+.pr-detail-main p {
+  margin: 0 0 16px;
+  max-width: 40rem;
+  color: #ece6fb;
+}
+.pr .youtube-facade {
+  border: 0;
+  border-radius: 24px;
+}
+.pr-facts-card {
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 28px;
+  border-radius: 32px;
+  background: var(--ink);
+}
+.pr-facts {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+.pr-facts dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mist);
+}
+.pr-facts dd {
+  margin: 4px 0 0;
+}
+.pr-facts dd.hm-tags {
+  margin-top: 8px;
+}
+.pr-facts dd a:not(.hm-tag) {
+  color: var(--mint-soft);
+}
+.pr-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pr-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  text-decoration: none;
+}
+.pr-person:hover {
+  background: var(--panel-deep);
+}
+.pr-person-name {
+  display: block;
+  font-weight: 600;
+}
+.pr-person-role {
+  display: block;
+  font-size: 14px;
+  color: var(--mist);
+}
+
+/* ---------- Perfil de builder ---------- */
+.pr-builder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  padding-top: 132px;
+  padding-bottom: 72px;
+}
+.pr-builder-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(28px, 4vw, 56px);
+  width: 100%;
+}
+.pr-builder-main {
+  flex: 1 1 380px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pr-builder-main .pr-lede,
+.pr-builder-main .hm-tags {
+  margin: 0;
+}
+.pr-builder-role {
+  margin: 0;
+  font-size: 20px;
+  color: var(--mist);
+}
+
+@media (max-width: 720px) {
+  .pr-hero,
+  .pr-detail-hero,
+  .pr-builder {
+    padding-top: 156px;
+  }
+  .pr-mark-lg {
+    width: 150px;
+    height: 150px;
+    font-size: 54px;
+  }
+}

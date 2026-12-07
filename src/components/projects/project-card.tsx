@@ -6,31 +6,33 @@ import type { ProjectSummary } from "@/lib/projects/types"
 
 export function ProjectCard({ project }: { project: ProjectSummary }) {
   return (
-    <Link className="project-card" href={projectPath(project.slug)}>
+    <Link className="pr-card" href={projectPath(project.slug)}>
       <ProjectCover title={project.title} slug={project.slug} coverUrl={project.coverUrl}>
-        <span className="project-tag project-tag--stage">{STAGE_LABEL[project.stage]}</span>
+        <span className="pr-stage">{STAGE_LABEL[project.stage]}</span>
       </ProjectCover>
-      <div className="project-card-body">
-        <h3 className="project-card-title">{project.title}</h3>
-        <p className="project-card-line">{project.oneLiner}</p>
+      <span className="pr-card-body">
+        <span className="hm-serif pr-card-title">{project.title}</span>
+        <span className="pr-card-line">{project.oneLiner}</span>
         {project.models.length > 0 ? (
-          <ul className="project-models" aria-label="Modelos">
+          <span className="hm-tags pr-card-tags">
             {project.models.map((model) => (
-              <li key={model}>{model}</li>
+              <span key={model} className="hm-tag">
+                {model}
+              </span>
             ))}
-          </ul>
+          </span>
         ) : null}
         {project.builders.length > 0 ? (
-          <p className="project-card-who">
-            <span className="project-card-marks">
+          <span className="pr-card-who">
+            <span className="pr-faces">
               {project.builders.slice(0, 3).map((builder) => (
                 <BuilderMark key={builder.handle} name={builder.name} size="sm" />
               ))}
             </span>
             <span>{project.builders.map((builder) => builder.name).join(", ")}</span>
-          </p>
+          </span>
         ) : null}
-      </div>
+      </span>
     </Link>
   )
 }

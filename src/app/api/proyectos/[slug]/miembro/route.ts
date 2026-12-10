@@ -31,9 +31,13 @@ export async function GET(_request: Request, { params }: Context) {
       .eq("projects.slug", slug)
       .eq("builders.auth_user_id", data.user.id)
       .limit(1)
-    if (error) return answer(false)
+    if (error) {
+      console.error("[proyectos] miembro: consulta falló", error.message, error.code)
+      return answer(false)
+    }
     return answer((rows ?? []).length > 0)
-  } catch {
+  } catch (error) {
+    console.error("[proyectos] miembro: error inesperado", error instanceof Error ? error.message : "desconocido")
     return answer(false)
   }
 }

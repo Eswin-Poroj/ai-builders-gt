@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { EditProjectLink } from "@/components/projects/edit-project-link"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCover } from "@/components/projects/project-cover"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
@@ -73,6 +74,7 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.title}
             </h1>
             <p className="pr-lede">{project.oneLiner}</p>
+            <EditProjectLink slug={project.slug} label={copy.edit} />
             {primary ? (
               <a className="hm-btn hm-btn-mint hm-btn-lg" href={primary[1]} data-cta="proyecto" {...EXTERNAL}>
                 {primary[0]} ↗
@@ -98,6 +100,22 @@ export default async function ProjectPage({ params }: PageProps) {
                 <>
                   <h2 className="hm-serif pr-h2 pr-gap">{copy.inAction}</h2>
                   <YoutubeFacade videoId={videoId} title={project.title} />
+                </>
+              ) : null}
+              {project.needs.length > 0 ? (
+                <>
+                  <h2 className="hm-serif pr-h2 pr-gap">
+                    {project.title} {copy.seeksHeading}
+                  </h2>
+                  <p>{copy.seeksLede}</p>
+                  <ul className="pr-needs">
+                    {project.needs.map((need) => (
+                      <li key={need.title}>
+                        <span className="pr-need-title">{need.title}</span>
+                        {need.detail ? <span className="pr-need-detail">{need.detail}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
                 </>
               ) : null}
             </div>

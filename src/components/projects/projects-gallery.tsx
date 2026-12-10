@@ -5,14 +5,11 @@ import { useEffect, useMemo, useState } from "react"
 import { ProjectCard } from "@/components/projects/project-card"
 import { projectsCopy } from "@/content/projects"
 import { PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
+import { filterProjects, modelKey } from "@/lib/projects/filter"
 import type { ProjectSummary } from "@/lib/projects/types"
 import { TOPICS, TOPIC_LABEL, isTopic, type Topic } from "@/lib/topics"
 
 const MAX_MODEL_FILTERS = 8
-
-function modelKey(model: string) {
-  return model.trim().toLowerCase()
-}
 
 /** Modelos más usados primero, con la grafía más común de cada uno. */
 function topModels(projects: ProjectSummary[]) {
@@ -34,6 +31,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
   const copy = projectsCopy
   const [category, setCategory] = useState<Topic | null>(null)
   const [model, setModel] = useState<string | null>(null)
+  const [seeksHelp, setSeeksHelp] = useState(false)
 
   const categories = useMemo(
     () => TOPICS.filter((item) => projects.some((project) => project.topics.includes(item))),
@@ -50,6 +48,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
     }
     const modelFromUrl = params.get("modelo")
     if (modelFromUrl) setModel(modelKey(modelFromUrl))
+    if (params.get("busca") === "1") setSeeksHelp(true)
   }, [])
 
   useEffect(() => {
@@ -58,15 +57,14 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
     else params.delete("tema")
     if (model) params.set("modelo", model)
     else params.delete("modelo")
+    if (seeksHelp) params.set("busca", "1")
+    else params.delete("busca")
     const query = params.toString()
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
-  }, [category, model])
+  }, [category, model, seeksHelp])
 
-  const visible = projects.filter(
-    (project) =>
-      (!category || project.topics.includes(category)) &&
-      (!model || project.models.some((item) => modelKey(item) === model)),
-  )
+  const visible = filterProjects(projects, { topic: category, model, seeksHelp })
+  const anySeeksHelp = projects.some((project) => project.needs.length > 0)
 
   if (projects.length === 0) {
     return (
@@ -129,6 +127,19 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
                 {item.label}
               </button>
             ))}
+          </div>
+        ) : null}
+        {anySeeksHelp || seeksHelp ? (
+          <div className="pr-filter-row">
+            <span className="pr-filter-label">{copy.helpLabel}</span>
+            <button
+              type="button"
+              className="hm-chip"
+              aria-pressed={seeksHelp}
+              onClick={() => setSeeksHelp((value) => !value)}
+            >
+              {copy.seeksHelp}
+            </button>
           </div>
         ) : null}
       </div>

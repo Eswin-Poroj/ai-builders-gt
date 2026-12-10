@@ -1,3 +1,9 @@
+-- ATENCIÓN, ORDEN DE DESPLIEGUE: aplicar DESPUÉS de que el deploy de este PR
+-- esté en producción. El código anterior lee `projects.categories` y llama
+-- `submit_project`: con esta migración aplicada antes, /proyectos,
+-- /proyectos/[slug] y /builders/[handle] devuelven 500 y /proyectos/enviar falla.
+-- El orden inverso (código nuevo primero) es seguro.
+--
 -- Red de builders, entrega 1: retira el formulario anónimo y las categorías.
 -- Se aplica después de 20261210120000_red_entrega_1.sql. Idempotente.
 --

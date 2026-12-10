@@ -5,6 +5,7 @@ Guía para organizadores. Diseño y decisión: `docs/specs/2026-12-01-proyectos-
 ## Puesta en marcha (una sola vez)
 
 1. **Aplicar la migración** `supabase/migrations/20261203120000_projects_builders.sql` en el proyecto de Supabase (SQL Editor o `supabase db push`). Crea las tablas, las políticas, la función `submit_project` y el bucket `project-covers`.
+   Orden de despliegue de `20261212120000_red_retire_anon_submit.sql` (retira `submit_project` y `projects.categories`): aplicarla DESPUÉS de que el deploy del PR de proyectos propios esté en producción; el código anterior lee `categories` y llama `submit_project`, y con la migración antes el sitio devuelve 500. El orden inverso es seguro.
 2. **Probarla** (opcional, en local o en un branch, nunca en producción): `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/projects_builders_test.sql`. Corre en una transacción que se revierte y termina con `projects_builders_test: OK`.
 3. **Variable de entorno en Vercel** (Production y Preview): `PROJECTS_SECRET`, un texto aleatorio de 32 caracteres o más (`openssl rand -hex 32`). Sin ella el formulario responde con error y el webhook con 401.
 4. **Database Webhook en Supabase** (Database → Webhooks → Create):

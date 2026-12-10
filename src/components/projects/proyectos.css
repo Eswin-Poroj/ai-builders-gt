@@ -442,3 +442,27 @@
     font-size: 54px;
   }
 }
+
+/* ---------- Lista de builders (/builders) ---------- */
+.pr-bgrid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pr-bcard {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  height: 100%;
+  padding: 18px;
+  color: inherit;
+}
+.pr-bcard .pr-card-body {
+  padding: 4px 8px;
+}
+.pr-bcard .pr-card-title {
+  font-size: 22px;
+}
+.pr-bcard .pr-mark {
+  flex: none;
+}

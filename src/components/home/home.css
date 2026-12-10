@@ -313,11 +313,39 @@
   font-weight: 600;
 }
 
+.hm-sky-wrap {
+  flex: 1 1 540px;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
 .hm-sky {
   position: relative;
-  flex: 1 1 540px;
+  flex: 1;
   min-height: 600px;
-  align-self: stretch;
+}
+.hm-sky-all {
+  align-self: center;
+  margin: 8px 0 24px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(217, 207, 242, 0.35);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+}
+.hm-sky-all:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+.hm-dossier-link {
+  color: inherit;
+  text-decoration: none;
+}
+.hm-dossier-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 .hm-sky-lines {
   position: absolute;
@@ -538,6 +566,8 @@
 }
 .hm-project {
   display: block;
+  color: inherit;
+  text-decoration: none;
   padding: 22px;
   border-radius: 28px;
   background: radial-gradient(120% 120% at 100% 0%, var(--brand), var(--panel-deep) 60%);
@@ -1155,6 +1185,11 @@ a.hm-inperson-card:hover {
   }
   .hm-star {
     --s: 0.68;
+  }
+  /* En celular solo caben 14 estrellas (MOBILE_LIMIT); el resto sigue en /builders. */
+  .hm-star[data-extra],
+  .hm-sky-lines path[data-extra] {
+    display: none;
   }
   .hm-path-show {
     margin-top: 0;

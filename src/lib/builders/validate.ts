@@ -139,7 +139,7 @@ export function validateProfile(
   const contacts = validateContacts(input.contacts)
   if (!contacts.ok) errors.contacts = contacts.error
 
-  if (Object.keys(errors).length > 0) return { ok: false, errors }
+  if (!contacts.ok || Object.keys(errors).length > 0) return { ok: false, errors }
   return {
     ok: true,
     value: {

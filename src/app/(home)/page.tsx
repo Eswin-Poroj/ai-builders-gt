@@ -1,32 +1,32 @@
 import { AlliesMarquee } from "@/components/home/allies-marquee"
 import { BuildersMap } from "@/components/home/builders-map"
-import { buildersWithSpeakers } from "@/content/home"
 import { CharlasStrip } from "@/components/home/charlas-strip"
 import { Faq, HomeFooter, HomeNav, InPerson, JoinCta, Paths } from "@/components/home/home-sections"
 import { CommunityJsonLd } from "@/components/json-ld"
-import { pastSpeakers } from "@/lib/charlas/feed"
+import { getConstellation, getTalkRecordings } from "@/lib/builders/data"
 import { getTalks } from "@/lib/charlas/luma-feed"
 import { getSpeakerPhotos } from "@/lib/charlas/speaker-photos"
 
-// La franja de charlas lee el calendario de Luma; se regenera cada hora.
+// La franja de charlas lee el calendario de Luma y la constelación la base; se regenera cada hora.
 export const revalidate = 3600
 
 export default async function Home() {
-  const [talks, photos] = await Promise.all([getTalks(), getSpeakerPhotos()])
   const now = new Date()
-  const builders = buildersWithSpeakers(pastSpeakers(talks, now), photos)
+  const [talks, photos, recordings] = await Promise.all([getTalks(), getSpeakerPhotos(), getTalkRecordings()])
+  const { builders, total } = await getConstellation(now, talks)
+  const faces = builders.map((b) => b.photo).filter(Boolean)
   return (
     <>
       <CommunityJsonLd />
       <HomeNav />
       <main id="inicio">
-        <BuildersMap builders={builders} />
-        <CharlasStrip talks={talks} now={now} photos={photos} />
+        <BuildersMap builders={builders} total={total} />
+        <CharlasStrip talks={talks} now={now} photos={photos} recordings={recordings} />
         <InPerson />
         <Paths />
         <AlliesMarquee />
         <Faq />
-        <JoinCta />
+        <JoinCta faces={faces} />
       </main>
       <HomeFooter />
     </>

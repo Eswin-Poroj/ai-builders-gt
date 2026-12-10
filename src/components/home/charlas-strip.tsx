@@ -1,7 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { CalendarMenu } from "@/components/home/calendar-menu"
-import { CHARLAS_SEASON, HOME_LINKS, TALK_RECORDINGS } from "@/content/home"
+import { CHARLAS_SEASON, HOME_LINKS } from "@/content/home"
 import { buildStrip, dayLabel, gtTimeLabel, speakerSlug, type Talk } from "@/lib/charlas/feed"
 import { LUMA_ICS_URL } from "@/lib/charlas/luma-feed"
 
@@ -17,7 +17,17 @@ function DateMark({ dateKey, time }: { dateKey: string; time: string }) {
   )
 }
 
-function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; photos: Record<string, string> }) {
+function TalkCard({
+  talk,
+  upcoming,
+  photos,
+  recordings,
+}: {
+  talk: Talk
+  upcoming: boolean
+  photos: Record<string, string>
+  recordings: Record<string, string>
+}) {
   const lead = talk.speakers[0]
   const photo = photos[speakerSlug(lead)]
   const names =
@@ -25,7 +35,7 @@ function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; p
       ? `${talk.speakers.slice(0, -1).join(", ")} y ${talk.speakers[talk.speakers.length - 1]}`
       : lead
   // Las pasadas llevan a la grabación si ya está en YouTube; si no, a Luma.
-  const recording = upcoming ? "" : talk.recording || TALK_RECORDINGS[talk.dateKey] || ""
+  const recording = upcoming ? "" : talk.recording || recordings[talk.dateKey] || ""
   const href = recording || talk.url || "#"
   const cta = upcoming ? "Anotarme en Luma" : recording ? "Ver grabación" : "Ver en Luma"
   return (
@@ -58,7 +68,17 @@ function TalkCard({ talk, upcoming, photos }: { talk: Talk; upcoming: boolean; p
 }
 
 /** Franja de Builders en Vivo, armada con el calendario de Luma. */
-export function CharlasStrip({ talks, now, photos }: { talks: Talk[]; now: Date; photos: Record<string, string> }) {
+export function CharlasStrip({
+  talks,
+  now,
+  photos,
+  recordings,
+}: {
+  talks: Talk[]
+  now: Date
+  photos: Record<string, string>
+  recordings: Record<string, string>
+}) {
   const items = buildStrip(talks, now, CHARLAS_SEASON, 3)
 
   return (
@@ -88,7 +108,7 @@ export function CharlasStrip({ talks, now, photos }: { talks: Talk[]; now: Date;
               case "talk":
                 return (
                   <li key={item.talk.uid + item.talk.dateKey} className="hm-slot">
-                    <TalkCard talk={item.talk} upcoming={item.upcoming} photos={photos} />
+                    <TalkCard talk={item.talk} upcoming={item.upcoming} photos={photos} recordings={recordings} />
                   </li>
                 )
               case "open":

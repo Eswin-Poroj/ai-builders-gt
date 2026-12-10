@@ -3,35 +3,44 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useId, useMemo, useState } from "react"
-import { HOME_LINKS, TOPICS, type Builder } from "@/content/home"
+import { HOME_LINKS } from "@/content/home"
+import { MOBILE_LIMIT } from "@/lib/builders/constellation"
+import type { Builder } from "@/lib/builders/types"
+import { TOPICS, TOPIC_LABEL, type Topic } from "@/lib/topics"
 
-const cap = (t: string) => t[0].toUpperCase() + t.slice(1)
+const label = (t: string) => TOPIC_LABEL[t as Topic] ?? t
 const firstName = (b: Builder) => b.name.split(" ")[0]
 
 function matchesQuery(b: Builder, q: string) {
   if (!q) return true
-  return b.tags.some((t) => t.includes(q) || q.includes(t)) || b.name.toLowerCase().includes(q)
+  return (
+    b.tags.some((t) => {
+      const l = label(t).toLowerCase()
+      return t.includes(q) || q.includes(t) || l.includes(q) || q.includes(l)
+    }) || b.name.toLowerCase().includes(q)
+  )
 }
 
 /** Hero con buscador y constelación, más la ficha del builder elegido. */
-export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
+export function BuildersMap({ builders: items, total }: { builders: Builder[]; total: number }) {
   const [query, setQuery] = useState("")
-  const [selId, setSelId] = useState(BUILDERS[0].id)
+  const [selId, setSelId] = useState(items[0]?.id ?? "")
   const inputId = useId()
   const q = query.trim().toLowerCase()
 
-  const matches = BUILDERS.filter((b) => matchesQuery(b, q))
-  const idx = Math.max(0, BUILDERS.findIndex((b) => b.id === selId))
-  const sel = BUILDERS[idx]
-  const go = (d: number) => setSelId(BUILDERS[(idx + d + BUILDERS.length) % BUILDERS.length].id)
-  const related = BUILDERS.filter((b) => b.id !== sel.id && b.tags.some((t) => sel.tags.includes(t)))
+  const matches = items.filter((b) => matchesQuery(b, q))
+  const idx = Math.max(0, items.findIndex((b) => b.id === selId))
+  // Con la base vacía no hay ficha: la constelación queda sin estrellas.
+  const sel: Builder | undefined = items[idx]
+  const go = (d: number) => setSelId(items[(idx + d + items.length) % items.length].id)
+  const related = sel ? items.filter((b) => b.id !== sel.id && b.tags.some((t) => sel.tags.includes(t))) : []
 
   const lines = useMemo(() => {
-    const out: { key: string; d: string; lit: boolean }[] = []
-    for (let i = 0; i < BUILDERS.length; i++) {
-      for (let j = i + 1; j < BUILDERS.length; j++) {
-        const a = BUILDERS[i]
-        const b = BUILDERS[j]
+    const out: { key: string; d: string; lit: boolean; extra: boolean }[] = []
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const a = items[i]
+        const b = items[j]
         if (!a.tags.some((t) => b.tags.includes(t))) continue
         const lit = q
           ? matchesQuery(a, q) && matchesQuery(b, q)
@@ -41,11 +50,16 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
         const k = (i + j) % 2 ? 0.22 : -0.22
         const cx = (mx - (b.y - a.y) * k).toFixed(1)
         const cy = (my + (b.x - a.x) * k).toFixed(1)
-        out.push({ key: `${a.id}-${b.id}`, d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`, lit })
+        out.push({
+          key: `${a.id}-${b.id}`,
+          d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`,
+          lit,
+          extra: i >= MOBILE_LIMIT || j >= MOBILE_LIMIT,
+        })
       }
     }
     return out
-  }, [BUILDERS, q, selId])
+  }, [items, q, selId])
 
   const summary = !q
     ? "Tocá una cara para conocer a esa persona."
@@ -85,30 +99,34 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
             )}
           </div>
           <div className="hm-topics">
-            {TOPICS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={q === t}
-                className="hm-chip"
-                onClick={() => setQuery(q === t ? "" : t)}
-              >
-                {cap(t)}
-              </button>
-            ))}
+            {TOPICS.map((t) => {
+              const text = TOPIC_LABEL[t].toLowerCase()
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={q === text}
+                  className="hm-chip"
+                  onClick={() => setQuery(q === text ? "" : text)}
+                >
+                  {TOPIC_LABEL[t]}
+                </button>
+              )
+            })}
           </div>
           <p className="hm-summary" aria-live="polite">
             {summary}
           </p>
         </div>
 
+        <div className="hm-sky-wrap">
         <div className="hm-sky">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="hm-sky-lines">
             {lines.map((l) => (
-              <path key={l.key} d={l.d} data-lit={l.lit || undefined} vectorEffect="non-scaling-stroke" />
+              <path key={l.key} d={l.d} data-lit={l.lit || undefined} data-extra={l.extra || undefined} vectorEffect="non-scaling-stroke" />
             ))}
           </svg>
-          {BUILDERS.map((b, i) => {
+          {items.map((b, i) => {
             const dim = !matchesQuery(b, q)
             const glow = (q && !dim) || b.id === selId
             return (
@@ -117,6 +135,8 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
                 type="button"
                 className="hm-star"
                 aria-label={b.name}
+                data-rank={i}
+                data-extra={i >= MOBILE_LIMIT || undefined}
                 aria-pressed={b.id === selId}
                 data-dim={dim || undefined}
                 data-glow={glow || undefined}
@@ -137,7 +157,7 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
                 }}
               >
                 {b.photo ? (
-                  <Image src={b.photo} alt="" width={b.size * 2} height={b.size * 2} sizes={`${b.size}px`} fetchPriority={i < 3 ? "high" : undefined} />
+                  <Image src={b.photo} alt="" width={b.size * 2} height={b.size * 2} sizes={`${b.size}px`} fetchPriority={i < 3 ? "high" : undefined} unoptimized={b.photo.startsWith("http")} />
                 ) : (
                   <span className="hm-serif hm-initial" aria-hidden="true">
                     {b.name[0]}
@@ -147,17 +167,22 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
             )
           })}
         </div>
+        <Link href="/builders" className="hm-sky-all">
+          Ver a todos los builders{total > 0 ? ` (${total})` : ""}
+        </Link>
+        </div>
       </section>
 
       <svg className="hm-wave" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0,60 C240,10 480,90 760,48 C1040,6 1240,70 1440,30 L1440,90 L0,90 Z" />
       </svg>
 
+      {sel && (
       <section id="ficha" className="hm-dossier" aria-label="Ficha del builder">
         <div className="hm-wrap hm-dossier-grid">
           <div className="hm-dossier-face">
             {sel.photo ? (
-              <Image src={sel.photo} alt="" width={440} height={440} sizes="220px" className="hm-dossier-photo" />
+              <Image src={sel.photo} alt="" width={440} height={440} sizes="220px" className="hm-dossier-photo" unoptimized={sel.photo.startsWith("http")} />
             ) : (
               <span className="hm-serif hm-dossier-photo hm-initial" aria-hidden="true">
                 {sel.name[0]}
@@ -170,7 +195,7 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
                 </svg>
               </button>
               <span>
-                {idx + 1} de {BUILDERS.length}
+                {idx + 1} de {items.length}
               </span>
               <button type="button" onClick={() => go(1)} aria-label="Builder siguiente" className="hm-round">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -182,13 +207,15 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
 
           <div className="hm-dossier-main">
             <h2 className="hm-serif hm-dossier-name" aria-live="polite">
-              {sel.name}
+              <Link href={`/builders/${sel.handle}`} className="hm-dossier-link">
+                {sel.name}
+              </Link>
             </h2>
             <p className="hm-dossier-role">{sel.role}</p>
             <div className="hm-tags">
               {sel.tags.map((t) => (
                 <span key={t} className="hm-tag">
-                  {cap(t)}
+                  {label(t)}
                 </span>
               ))}
               {sel.links.map((l) => (
@@ -227,10 +254,10 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
             <div>
               <h3 className="hm-h3 hm-h3-top">Lo que construye</h3>
               {sel.project ? (
-                <div className="hm-project">
+                <Link href={sel.project.href} className="hm-project">
                   <span className="hm-serif hm-project-title">{sel.project.title}</span>
                   <span className="hm-project-line">{sel.project.line}</span>
-                </div>
+                </Link>
               ) : (
                 <Link href={HOME_LINKS.submitProject} className="hm-project-empty">
                   <strong>Todavía sin proyecto publicado</strong>
@@ -244,7 +271,7 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
                 {related.map((r) => (
                   <button key={r.id} type="button" onClick={() => setSelId(r.id)} className="hm-related-chip">
                     {r.photo ? (
-                      <Image src={r.photo} alt="" width={84} height={84} sizes="42px" />
+                      <Image src={r.photo} alt="" width={84} height={84} sizes="42px" unoptimized={r.photo.startsWith("http")} />
                     ) : (
                       <span className="hm-serif hm-initial hm-related-initial" aria-hidden="true">
                         {r.name[0]}
@@ -259,6 +286,7 @@ export function BuildersMap({ builders: BUILDERS }: { builders: Builder[] }) {
           </div>
         </div>
       </section>
+      )}
     </>
   )
 }

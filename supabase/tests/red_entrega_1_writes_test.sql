@@ -6,6 +6,10 @@
 
 begin;
 
+-- La carga inicial (red_seed) ya dejó perfiles; estas pruebas parten de una base sin ellos
+-- (todo se revierte al final).
+delete from public.builders;
+
 -- Espera un error con ese mensaje y, si se da, ese SQLSTATE. El error de "no
 -- hubo error" se lanza fuera del bloque que atrapa.
 create function pg_temp.expect_error(p_sql text, p_message text, p_code text default null) returns void

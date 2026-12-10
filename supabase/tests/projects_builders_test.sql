@@ -8,6 +8,10 @@
 
 begin;
 
+-- La carga inicial (red_seed) ya dejó perfiles; estas pruebas parten de una base sin ellos
+-- (todo se revierte al final).
+delete from public.builders;
+
 create function pg_temp.payload(p_title text, p_extra jsonb default '{}'::jsonb)
 returns jsonb language sql as $$
   select jsonb_build_object(

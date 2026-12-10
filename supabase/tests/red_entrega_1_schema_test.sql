@@ -5,6 +5,11 @@
 
 begin;
 
+-- La carga inicial (red_seed) ya dejó perfiles; estas pruebas parten de una base sin ellos
+-- (todo se revierte al final).
+delete from public.builders;
+delete from public.talk_recordings;
+
 -- El error de "no hubo error" se lanza fuera del bloque que atrapa, para que
 -- no cuente como el error esperado.
 create function pg_temp.expect_error(p_sql text, p_message text) returns void

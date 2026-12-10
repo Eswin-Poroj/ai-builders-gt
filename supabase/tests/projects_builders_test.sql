@@ -29,16 +29,25 @@ create function pg_temp.team(p_name text) returns jsonb language sql as $$
   ));
 $$;
 
+-- El error de "no hubo error" se lanza fuera del bloque que atrapa, para que
+-- no cuente como el error esperado.
 create function pg_temp.expect_error(p_sql text, p_message text) returns void
 language plpgsql as $$
+declare
+  v_failed boolean := false;
 begin
-  execute p_sql;
-  raise exception 'esperaba % pero no hubo error: %', p_message, p_sql;
-exception
-  when others then
-    if sqlerrm not like '%' || p_message || '%' then
-      raise exception 'esperaba % pero fue: %', p_message, sqlerrm;
-    end if;
+  begin
+    execute p_sql;
+  exception
+    when others then
+      v_failed := true;
+      if sqlerrm not like '%' || p_message || '%' then
+        raise exception 'esperaba % pero fue: %', p_message, sqlerrm;
+      end if;
+  end;
+  if not v_failed then
+    raise exception 'esperaba % pero no hubo error: %', p_message, p_sql;
+  end if;
 end;
 $$;
 

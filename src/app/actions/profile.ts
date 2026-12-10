@@ -51,7 +51,9 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   const avatarPath = text(formData, "avatar_path").trim()
   if (avatarPath && !avatarPath.startsWith(`${userId}/`)) {
-    return { fieldErrors: { avatar_path: PHOTO_ERROR } }
+    // Solo se admite otra ruta si es la que la fila ya tiene (p. ej. foto cargada por un organizador).
+    const current = await currentAvatarPath(supabase)
+    if (current !== avatarPath) return { fieldErrors: { avatar_path: PHOTO_ERROR } }
   }
 
   const parsed = validateProfile(
@@ -118,6 +120,19 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
     console.error("[perfil] revalidateTag falló", error)
   }
   redirect(next)
+}
+
+/** avatar_path actual de la cuenta, leído con su sesión (política de lectura propia). */
+async function currentAvatarPath(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  try {
+    const { data: link } = await supabase.rpc("link_or_create_profile")
+    const handle = (link as { handle?: string } | null)?.handle
+    if (!handle) return null
+    const { data } = await supabase.from("builders").select("avatar_path").eq("handle", handle).maybeSingle()
+    return (data as { avatar_path: string | null } | null)?.avatar_path ?? null
+  } catch {
+    return null
+  }
 }
 
 function redirectToBienvenida(next: string): never {

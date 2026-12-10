@@ -1,5 +1,6 @@
 import "server-only"
 import { unstable_cache } from "next/cache"
+import { PHASE_PRODUCTION_BUILD } from "next/constants"
 import { avatarUrl } from "@/lib/builders/avatar"
 import { rankForSky, SKY_SLOTS } from "@/lib/builders/constellation"
 import type { Builder, BuilderCard, BuilderRow } from "@/lib/builders/types"
@@ -41,6 +42,24 @@ type RawCard = Pick<
 
 const EMPTY_SKY = { builders: [] as Builder[], total: 0 }
 
+/**
+ * Misma forma que `guard` de projects/data.ts: en `next build` una base vacía,
+ * sin la migración o sin variables de entorno no rompe el deploy (se devuelve
+ * vacío y se registra). En runtime se lanza, así ISR conserva la última
+ * versión buena en vez de cachear una página vacía.
+ */
+async function guard<T>(label: string, empty: T, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) {
+      console.error(`[builders] ${label} falló durante el build; se usa vacío.`, error)
+      return empty
+    }
+    throw error
+  }
+}
+
 /** Quita la hora de un timestamp o fecha: YYYY-MM-DD en Guatemala. */
 function dateKeyOf(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : gtDateKey(new Date(value))
@@ -63,14 +82,21 @@ const fetchSkyRows = unstable_cache(
 
 /**
  * Hasta 24 builders con su lugar en la constelación, y cuántos hay en total.
- * Ante cualquier error (base vacía, inalcanzable o sin la migración) devuelve
- * vacío para que la home construya: los perfiles siguen en /builders.
+ * Durante el build, ante cualquier error devuelve vacío para que la home
+ * construya (los perfiles siguen en /builders); en runtime lanza.
  */
-export async function getConstellation(
+export function getConstellation(
   now: Date,
   talks: Talk[],
 ): Promise<{ builders: Builder[]; total: number }> {
-  try {
+  return guard("getConstellation", EMPTY_SKY, () => buildConstellation(now, talks))
+}
+
+async function buildConstellation(
+  now: Date,
+  talks: Talk[],
+): Promise<{ builders: Builder[]; total: number }> {
+  {
     const rows = await fetchSkyRows()
     const supabaseUrl = getSupabasePublicEnv().url
     const order = rankForSky(
@@ -123,9 +149,6 @@ export async function getConstellation(
       })
     })
     return { builders, total: rows.length }
-  } catch (error) {
-    console.error("[builders] getConstellation falló; se usa vacío.", error)
-    return EMPTY_SKY
   }
 }
 
@@ -192,31 +215,16 @@ const fetchRecordings = unstable_cache(
 )
 
 /** Todos los perfiles publicados, para /builders. Vacío si la base no responde. */
-export async function listPublicBuilders(): Promise<BuilderCard[]> {
-  try {
-    return await fetchCards()
-  } catch (error) {
-    console.error("[builders] listPublicBuilders falló; se usa vacío.", error)
-    return []
-  }
+export function listPublicBuilders(): Promise<BuilderCard[]> {
+  return guard("listPublicBuilders", [] as BuilderCard[], () => fetchCards())
 }
 
 /** speaker_key → URL de foto. Vacío si la base no responde. */
-export async function getSpeakerPhotoMap(): Promise<Record<string, string>> {
-  try {
-    return await fetchSpeakerPhotos()
-  } catch (error) {
-    console.error("[builders] getSpeakerPhotoMap falló; se usa vacío.", error)
-    return {}
-  }
+export function getSpeakerPhotoMap(): Promise<Record<string, string>> {
+  return guard("getSpeakerPhotoMap", {} as Record<string, string>, () => fetchSpeakerPhotos())
 }
 
 /** Fecha de la charla (YYYY-MM-DD) → link de YouTube. Vacío si la base no responde. */
-export async function getTalkRecordings(): Promise<Record<string, string>> {
-  try {
-    return await fetchRecordings()
-  } catch (error) {
-    console.error("[builders] getTalkRecordings falló; se usa vacío.", error)
-    return {}
-  }
+export function getTalkRecordings(): Promise<Record<string, string>> {
+  return guard("getTalkRecordings", {} as Record<string, string>, () => fetchRecordings())
 }

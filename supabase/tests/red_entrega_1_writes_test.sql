@@ -6,7 +6,7 @@
 
 begin;
 
--- La carga inicial (red_seed) ya dejó perfiles; estas pruebas parten de una base sin ellos
+-- Reinicia las filas de la carga inicial (red_seed): estas pruebas asumen pinned_rank libres y conteos desde cero
 -- (todo se revierte al final).
 delete from public.builders;
 

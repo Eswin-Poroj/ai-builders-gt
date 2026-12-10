@@ -13,7 +13,10 @@
 --    hardware→robots; sin repetir).
 --  * Hitos `event` solo para lo que no es charla (las charlas vienen de Luma).
 --  * Las fotos siguen en public/: avatar_path empieza con "/".
---  * Si alguno de estos handles ya existe, esa fila se respeta tal cual.
+--  * Si un handle ya existe (p. ej. creado por el formulario anónimo) y no tiene
+--    cuenta (`auth_user_id` null), la fila se actualiza con estos valores y queda
+--    `published`. Si ya está ligado a una cuenta, no se toca. Volver a aplicarla
+--    no cambia nada (no actualiza si los valores ya coinciden).
 
 insert into public.builders
   (handle, display_name, headline, avatar_path, topics, books, links, status, pinned_rank, speaker_key)
@@ -50,7 +53,24 @@ values
     array['startups'], '{}', '{}'::jsonb, 'published', null, 'rocio-magana'),
   ('cristian-lavarreda', 'Cristian Lavarreda', 'Speaker de Builders en Vivo', '/home/builders/cristian-lavarreda.jpg',
     array['infraestructura'], '{}', '{}'::jsonb, 'published', null, 'cristian-lavarreda')
-on conflict do nothing;
+on conflict (handle) do update set
+  display_name = excluded.display_name,
+  headline = excluded.headline,
+  topics = excluded.topics,
+  books = excluded.books,
+  links = excluded.links,
+  avatar_path = excluded.avatar_path,
+  pinned_rank = excluded.pinned_rank,
+  speaker_key = excluded.speaker_key,
+  status = 'published'
+where public.builders.auth_user_id is null
+  and (public.builders.display_name, public.builders.headline, public.builders.topics,
+       public.builders.books, public.builders.links, public.builders.avatar_path,
+       public.builders.pinned_rank, public.builders.speaker_key, public.builders.status)
+      is distinct from
+      (excluded.display_name, excluded.headline, excluded.topics, excluded.books,
+       excluded.links, excluded.avatar_path, excluded.pinned_rank, excluded.speaker_key,
+       'published'::public.builder_status);
 
 -- Hitos de evento (no charlas). La fecha es el día 1 del mes cuando solo hay mes.
 insert into public.builder_milestones (builder_id, happened_on, label, source)

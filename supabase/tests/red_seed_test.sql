@@ -94,6 +94,44 @@ begin
 end;
 $$;
 
+-- Filas que ya existían: la sin cuenta se pone al día; la ligada a una cuenta no se toca.
+delete from public.builders where handle in ('yeffri-salazar', 'victor-marroquin');
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f1', 'v@example.com');
+insert into public.builders (handle, display_name, status, auth_user_id, headline)
+  values ('victor-marroquin', 'Víctor propio', 'pending', '00000000-0000-0000-0000-0000000000f1', 'Lo escribió él');
+insert into public.builders (handle, display_name, status) values ('yeffri-salazar', 'Yeffri S.', 'pending');
+
+\i supabase/migrations/20261210120100_red_seed.sql
+
+do $$
+declare
+  r record;
+begin
+  select * into r from public.builders where handle = 'yeffri-salazar';
+  if r.status <> 'published' or r.display_name <> 'Yeffri Salazar' or r.pinned_rank <> 1
+     or r.headline <> 'Arduino Guatemala' or r.topics <> array['robots','educacion']
+     or r.avatar_path <> '/home/builders/yeffri-salazar.jpg' or r.links ? 'linkedin' is not true then
+    raise exception 'la fila existente sin cuenta no se puso al día: %', r;
+  end if;
+
+  select * into r from public.builders where handle = 'victor-marroquin';
+  if r.display_name <> 'Víctor propio' or r.status <> 'pending' or r.headline <> 'Lo escribió él'
+     or r.pinned_rank is not null or r.speaker_key is not null or r.topics <> '{}' then
+    raise exception 'la fila ligada a una cuenta fue modificada: %', r;
+  end if;
+end;
+$$;
+
+\i supabase/migrations/20261210120100_red_seed.sql
+
+do $$
+begin
+  if (select count(*) from public.builders where handle = 'yeffri-salazar' and status = 'published') <> 1 then
+    raise exception 'fila de Yeffri duplicada o perdida';
+  end if;
+end;
+$$;
+
 select 'red_seed_test: OK';
 
 rollback;

@@ -31,12 +31,13 @@ function errorMessage(code: string | undefined) {
 export default async function EntrarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[]; error?: string | string[] }>
+  searchParams: Promise<{ next?: string | string[]; error?: string | string[]; cuenta?: string | string[] }>
 }) {
   const sp = await searchParams
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const next = safeNextPath(first(sp.next) ?? null)
   const message = errorMessage(first(sp.error))
+  const deleted = first(sp.cuenta) === "borrada"
 
   return (
     <div className="en">
@@ -57,6 +58,11 @@ export default async function EntrarPage({
             </ul>
           </section>
           <section className="en-panel">
+            {deleted ? (
+              <p className="en-note en-error-top" role="status">
+                Tu cuenta y tu perfil se borraron. Gracias por haber sido parte de la red.
+              </p>
+            ) : null}
             {message ? (
               <p className="en-error en-error-top" role="alert">
                 {message}

@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { completeOnboarding, type OnboardingState } from "@/app/actions/profile"
-import { AVATAR_BUCKET } from "@/lib/builders/avatar"
+import { PHOTO_READ_ERROR, PHOTO_UPLOAD_ERROR, prepareAvatar, uploadAvatar } from "@/lib/builders/avatar-upload"
 import {
   DEPARTAMENTOS,
   PROFILE_LIMITS,
@@ -10,8 +10,7 @@ import {
   validateProfile,
   type ProfileErrors,
 } from "@/lib/builders/validate"
-import { ImageReadError, resizeImage } from "@/lib/images/resize"
-import { createClient } from "@/lib/supabase/client"
+import { ImageReadError } from "@/lib/images/resize"
 import { TOPICS, TOPIC_LABEL, type Topic } from "@/lib/topics"
 
 export type OnboardingInitial = {
@@ -24,10 +23,6 @@ export type OnboardingInitial = {
   avatarPath: string
   avatarUrl: string
 }
-
-const PHOTO_READ_ERROR = "No pudimos leer esa foto, probá con otra JPG o PNG."
-const PHOTO_UPLOAD_ERROR = "No pudimos subir tu foto. Revisá tu conexión y probá de nuevo."
-const MAX_PHOTO_BYTES = 2 * 1024 * 1024
 
 export function OnboardingForm({ next, userId, initial }: { next: string; userId: string; initial: OnboardingInitial }) {
   const [state, dispatch, pending] = useActionState<OnboardingState, FormData>(completeOnboarding, {})
@@ -80,11 +75,7 @@ export function OnboardingForm({ next, userId, initial }: { next: string; userId
     e.target.value = ""
     if (!file) return
     try {
-      const blob = await resizeImage(file, 800, 0.86)
-      if (blob.size > MAX_PHOTO_BYTES) {
-        setPhotoErr(PHOTO_READ_ERROR)
-        return
-      }
+      const blob = await prepareAvatar(file)
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
       objectUrl.current = URL.createObjectURL(blob)
       setPhoto(blob)
@@ -137,20 +128,13 @@ export function OnboardingForm({ next, userId, initial }: { next: string; userId
     if (!path && photo) {
       setUploading(true)
       try {
-        const target = `${userId}/${crypto.randomUUID()}.jpg`
-        const { error } = await createClient().storage.from(AVATAR_BUCKET).upload(target, photo, {
-          contentType: "image/jpeg",
-          upsert: false,
-        })
-        if (error) {
+        const target = await uploadAvatar(userId, photo)
+        if (!target) {
           setFormError(PHOTO_UPLOAD_ERROR)
           return
         }
         path = target
         setUploadedPath(target)
-      } catch {
-        setFormError(PHOTO_UPLOAD_ERROR)
-        return
       } finally {
         setUploading(false)
       }

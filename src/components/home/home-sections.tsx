@@ -3,6 +3,7 @@ import Link from "next/link"
 import { event } from "@/content/event"
 import { pastCommunityEvents } from "@/content/events"
 import { FAQ, HOME_LINKS } from "@/content/home"
+import { AccountButton } from "@/components/home/account-button"
 
 /** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
 export function HomeNav({ base = "" }: { base?: "" | "/" }) {
@@ -20,6 +21,7 @@ export function HomeNav({ base = "" }: { base?: "" | "/" }) {
           <a href={`${base}#grupo`} className="hm-nav-cta">
             Unite
           </a>
+          <AccountButton />
         </nav>
       </div>
     </header>

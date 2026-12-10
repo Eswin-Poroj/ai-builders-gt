@@ -10,6 +10,7 @@ import {
   type ProposalField,
   type ProposalInput,
 } from "@/lib/charlas/proposal"
+import { resizeImage } from "@/lib/images/resize"
 
 export type TuesdayOption = { dateKey: string; day: string; month: string }
 
@@ -20,17 +21,10 @@ const TAKEAWAY_PH = [
   "Cómo medir si el bot está respondiendo bien",
 ]
 
-/** Reduce la foto en el navegador a 800 px de lado como máximo, en JPEG. */
+/** Reduce la foto en el navegador a 800 px de lado como máximo, en JPEG. Si no se puede, se manda tal cual. */
 async function shrinkPhoto(file: File): Promise<File> {
   try {
-    const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height))
-    const canvas = document.createElement("canvas")
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86))
-    if (!blob) return file
+    const blob = await resizeImage(file)
     return new File([blob], "foto.jpg", { type: "image/jpeg" })
   } catch {
     return file

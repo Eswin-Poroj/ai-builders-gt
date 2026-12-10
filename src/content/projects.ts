@@ -15,7 +15,7 @@ export const projectsCopy = {
     description:
       "Lo que la comunidad AI Builders GT está construyendo con inteligencia artificial en Guatemala.",
   },
-  eyebrow: "Comunidad AI Builders GT",
+  eyebrow: "Hecho en Guatemala, con nombre y apellido",
   heading: "Proyectos",
   lede: "Lo que la comunidad está construyendo con IA en Guatemala.",
   ledeStrong: "Hecho aquí, con nombre y apellido.",
@@ -25,8 +25,9 @@ export const projectsCopy = {
   modelLabel: "Modelo",
   all: "Todas",
   allModels: "Todos",
-  empty: "Todavía no hay proyectos publicados. ¿Sos el primero?",
-  emptyFiltered: "Todavía nadie ha mandado algo de esto. ¿Sos el primero?",
+  empty: "Todavía no hay proyectos publicados.",
+  emptyBody: "Mandá lo que construiste con IA y abrí la lista, con tu nombre.",
+  emptyFiltered: "Todavía nadie ha mandado algo de esto.",
   emptyCta: "Mandá el tuyo",
   midHeading: "¿Construiste algo con IA?",
   midLede:

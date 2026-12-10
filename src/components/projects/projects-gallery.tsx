@@ -70,9 +70,10 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
 
   if (projects.length === 0) {
     return (
-      <div className="projects-empty">
-        <p>{copy.empty}</p>
-        <Link className="chip" href={PROJECTS_SUBMIT_PATH}>
+      <div className="pr-empty">
+        <p className="hm-serif pr-empty-title">{copy.empty}</p>
+        <p className="pr-empty-body">{copy.emptyBody}</p>
+        <Link className="hm-btn hm-btn-mint" href={PROJECTS_SUBMIT_PATH}>
           {copy.emptyCta}
         </Link>
       </div>
@@ -81,13 +82,13 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
 
   return (
     <>
-      <div className="projects-filters" role="group" aria-label={copy.filtersLabel}>
+      <div className="pr-filters" role="group" aria-label={copy.filtersLabel}>
         {categories.length > 1 ? (
-          <div className="projects-filter-row">
-            <span className="projects-filter-label">{copy.categoryLabel}</span>
+          <div className="pr-filter-row">
+            <span className="pr-filter-label">{copy.categoryLabel}</span>
             <button
               type="button"
-              className="chip"
+              className="hm-chip"
               aria-pressed={category === null}
               onClick={() => setCategory(null)}
             >
@@ -97,7 +98,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
               <button
                 key={item}
                 type="button"
-                className="chip"
+                className="hm-chip"
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
               >
@@ -107,11 +108,11 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
           </div>
         ) : null}
         {models.length > 1 ? (
-          <div className="projects-filter-row">
-            <span className="projects-filter-label">{copy.modelLabel}</span>
+          <div className="pr-filter-row">
+            <span className="pr-filter-label">{copy.modelLabel}</span>
             <button
               type="button"
-              className="chip"
+              className="hm-chip"
               aria-pressed={model === null}
               onClick={() => setModel(null)}
             >
@@ -121,7 +122,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
               <button
                 key={item.key}
                 type="button"
-                className="chip"
+                className="hm-chip"
                 aria-pressed={model === item.key}
                 onClick={() => setModel(item.key)}
               >
@@ -132,20 +133,20 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
         ) : null}
       </div>
 
-      <p className="projects-count" aria-live="polite">
+      <p className="hm-summary pr-count" aria-live="polite">
         {visible.length} {visible.length === 1 ? "proyecto" : "proyectos"}
       </p>
 
       {visible.length > 0 ? (
-        <div className="projects-grid">
+        <div className="pr-grid">
           {visible.map((project) => (
             <ProjectCard key={project.slug} project={project} />
           ))}
         </div>
       ) : (
-        <div className="projects-empty">
-          <p>{copy.emptyFiltered}</p>
-          <Link className="chip" href={PROJECTS_SUBMIT_PATH}>
+        <div className="pr-empty">
+          <p className="hm-serif pr-empty-title">{copy.emptyFiltered}</p>
+          <Link className="hm-btn hm-btn-mint" href={PROJECTS_SUBMIT_PATH}>
             {copy.emptyCta}
           </Link>
         </div>

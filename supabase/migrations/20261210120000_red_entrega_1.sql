@@ -482,12 +482,14 @@ create policy red_media_select_own
 -- Datos del formulario anónimo
 -- ---------------------------------------------------------------------------
 
--- Los builders sin cuenta que dejó el formulario se quedan con su status y
--- se pueden reclamar con el correo de contacto del envío (si es un correo).
+-- Los builders sin cuenta que dejó el formulario se quedan con su status.
+-- Solo quien envió (el builder en position 0) se puede reclamar con el correo
+-- de contacto del envío, y solo si es un correo: el contacto es suyo, y a los
+-- demás del equipo los escribió esa persona sin que nadie lo verificara.
 insert into private.builder_claims (builder_id, email)
 select pb.builder_id, lower(trim(s.contact))
 from private.project_submissions s
-join public.project_builders pb on pb.project_id = s.project_id
+join public.project_builders pb on pb.project_id = s.project_id and pb.position = 0
 join public.builders b on b.id = pb.builder_id
 where b.auth_user_id is null
   and trim(s.contact) ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'

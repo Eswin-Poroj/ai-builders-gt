@@ -181,10 +181,15 @@ begin
     'created_by = builder en position 0';
   assert (select status from public.project_builders where builder_id = '10000000-0000-0000-0000-000000000006') = 'accepted',
     'vínculos existentes quedan accepted';
-  assert (select count(*) from private.builder_claims where email = 'vieja@example.com') = 2,
-    'claims para los builders del envío con correo';
+  -- Solo quien envió (position 0) recibe el claim, con el correo en minúsculas.
+  assert (select array_agg(email) from private.builder_claims where builder_id = '10000000-0000-0000-0000-000000000005')
+         = array['vieja@example.com'], 'un claim para quien envió, con el correo en minúsculas';
+  assert not exists (select 1 from private.builder_claims where builder_id = '10000000-0000-0000-0000-000000000006'),
+    'el resto del equipo no recibe claim';
   assert not exists (select 1 from private.builder_claims where builder_id = '10000000-0000-0000-0000-000000000007'),
-    'contacto que no es correo no crea claim';
+    'contacto que no es correo (WhatsApp) no crea claim';
+  assert (select count(*) from private.builder_claims where lower(email) = 'vieja@example.com') = 1,
+    'el correo del envío reclama un solo perfil';
   assert (select status from public.builders where handle = 'vieja-uno') = 'pending', 'builders del formulario siguen pending';
   -- El publicado sin temas no rompe la migración: la constraint queda sin validar.
   assert (select not convalidated from pg_constraint where conname = 'projects_topics_valid'), 'constraint not valid con datos viejos';
@@ -200,6 +205,10 @@ update public.projects set status = 'hidden' where slug = 'viejo-otro';
 do $$
 begin
   assert (select convalidated from pg_constraint where conname = 'projects_topics_valid'), 'constraint validada';
+  assert (select count(*) from private.builder_claims where builder_id in (
+            '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006',
+            '10000000-0000-0000-0000-000000000007')) = 1,
+    'volver a aplicar la migración no agrega claims';
 end $$;
 
 -- ---------------------------------------------------------------- helpers

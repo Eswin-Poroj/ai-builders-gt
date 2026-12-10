@@ -9,14 +9,15 @@ import type {
   ProjectDetail,
   ProjectSummary,
 } from "@/lib/projects/types"
-import type { ProjectCategory, ProjectStage } from "@/lib/projects/validate"
+import type { ProjectStage } from "@/lib/projects/validate"
 import { createPublicClient, publicStorageUrl } from "@/lib/supabase/public"
+import { isTopic } from "@/lib/topics"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
 
 // Columnas que anon puede leer (ver grants de la migración). Nunca "*" en builders.
 const BUILDER_REF = "handle, display_name, headline"
-const PROJECT_SUMMARY = `slug, title, one_liner, stage, categories, models, cover_path, featured, published_at,
+const PROJECT_SUMMARY = `slug, title, one_liner, stage, topics, models, cover_path, featured, published_at,
   project_builders ( position, role, builders ( ${BUILDER_REF} ) )`
 
 type RawBuilderRef = { handle: string; display_name: string; headline: string | null }
@@ -32,7 +33,7 @@ type RawProject = {
   title: string
   one_liner: string
   stage: ProjectStage
-  categories: ProjectCategory[] | null
+  topics: string[] | null
   models: string[] | null
   cover_path: string | null
   featured: boolean
@@ -76,7 +77,7 @@ function toSummary(row: RawProject): ProjectSummary {
     title: row.title,
     oneLiner: row.one_liner,
     stage: row.stage,
-    categories: row.categories ?? [],
+    topics: (row.topics ?? []).filter(isTopic),
     models: row.models ?? [],
     coverUrl: publicStorageUrl(PROJECTS_BUCKET, row.cover_path),
     featured: row.featured,

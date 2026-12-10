@@ -1,0 +1,109 @@
+/* /proyectos/nuevo y /proyectos/[slug]/editar. Se suma a bienvenida.css y perfil.css. */
+.pn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .pn-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pn-cover-box {
+  width: 120px;
+  height: 80px;
+  border-radius: 16px;
+  font-size: 32px;
+  color: var(--mist);
+}
+.pn-needs {
+  gap: 14px;
+}
+.pn-need {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.pn-need > input {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 10, 30, 0.6);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.pn-need > input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.pn-need-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pn-count {
+  margin-left: 12px;
+}
+.pn-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pn-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--mint);
+  color: var(--text);
+  font-size: 15px;
+}
+.pn-member-invited {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.pn-member-note {
+  color: var(--mist);
+}
+.pn-x {
+  border: 0;
+  background: transparent;
+  color: var(--mist);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pn-x:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.pn-card {
+  pointer-events: none;
+}
+.pn-done {
+  margin: 0 auto;
+}
+.pn-done-title {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.pn-invite-errors {
+  margin: 0;
+  padding-left: 18px;
+  color: #fda4af;
+}
+.pn-extra {
+  margin-top: 24px;
+}

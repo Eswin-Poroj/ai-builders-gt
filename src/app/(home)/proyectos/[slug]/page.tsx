@@ -8,7 +8,6 @@ import { projectsCopy } from "@/content/projects"
 import { editionPath } from "@/content/edition-index"
 import { getEdition } from "@/content/editions"
 import {
-  CATEGORY_LABEL,
   PROJECTS_PATH,
   STAGE_LABEL,
   builderPath,
@@ -16,6 +15,7 @@ import {
 } from "@/lib/projects/constants"
 import { getPublishedProject, listPublishedProjects } from "@/lib/projects/data"
 import { projectsMetadata } from "@/lib/projects/seo"
+import { TOPIC_LABEL } from "@/lib/topics"
 import { youtubeVideoId } from "@/lib/youtube"
 import "@/components/projects/proyectos.css"
 
@@ -111,7 +111,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 </div>
                 <div>
                   <dt>{copy.category}</dt>
-                  <dd>{project.categories.map((category) => CATEGORY_LABEL[category]).join(", ")}</dd>
+                  <dd>{project.topics.map((topic) => TOPIC_LABEL[topic]).join(", ")}</dd>
                 </div>
                 {project.models.length > 0 ? (
                   <div>

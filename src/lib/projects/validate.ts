@@ -1,15 +1,21 @@
-// Validación del formulario «Mandá tu proyecto».
+// Validación del formulario de proyectos (/proyectos/nuevo y /editar).
 // Sin imports a propósito: se prueba con `npm test` (Node sin bundler).
-// Espeja las reglas de private.submit_project; la base vuelve a validar todo.
+// Espeja las reglas de public.create_project / update_project / set_project_needs;
+// la base vuelve a validar todo.
 
-export const CATEGORIES = [
+/** Los temas (igual que TOPICS en src/lib/topics.ts; una prueba los compara). */
+export const PROJECT_TOPICS = [
+  "robots",
+  "agentes",
+  "producto",
+  "infraestructura",
+  "educacion",
+  "startups",
   "lenguas-mayas",
-  "rural-agricola",
+  "agro",
+  "salud",
   "pymes",
-  "salud-educacion",
-  "otro",
 ] as const
-export type ProjectCategory = (typeof CATEGORIES)[number]
 
 export const STAGES = ["idea", "prototipo", "en-uso", "negocio"] as const
 export type ProjectStage = (typeof STAGES)[number]
@@ -22,12 +28,14 @@ export const LIMITS = {
   listItems: 8,
   listItem: 30,
   url: 300,
-  teamMax: 5,
-  name: 80,
-  role: 40,
-  headline: 80,
-  contactMin: 5,
-  contact: 120,
+  topicsMin: 1,
+  topicsMax: 3,
+  needsMax: 5,
+  needTitleMin: 3,
+  needTitle: 80,
+  needDetail: 200,
+  teamMax: 6,
+  perDay: 3,
 } as const
 
 export type LinkKind = "github" | "linkedin" | "website"
@@ -37,33 +45,34 @@ export type ProjectInput = {
   one_liner: string
   problem: string
   stage: ProjectStage
-  categories: ProjectCategory[]
+  topics: string[]
   models: string[]
   stack: string[]
   repo_url: string | null
   demo_url: string | null
   video_url: string | null
   press_url: string | null
+  /** Ruta del bucket `project-covers`; sin portada nueva no viaja (la RPC conserva la actual). */
+  cover_path?: string
 }
 
-export type TeamMemberInput = {
-  name: string
-  role: string | null
-  headline: string | null
-  links: Partial<Record<LinkKind, string>>
-}
+export type ProjectField =
+  | "title"
+  | "one_liner"
+  | "problem"
+  | "stage"
+  | "topics"
+  | "models"
+  | "stack"
+  | "repo_url"
+  | "demo_url"
+  | "video_url"
+  | "press_url"
+  | "links"
 
-export type SubmissionPayload = {
-  project: ProjectInput
-  team: TeamMemberInput[]
-  contact: string
-}
+export type ProjectErrors = Partial<Record<ProjectField, string>>
 
-export type ParseResult =
-  | { ok: true; data: SubmissionPayload }
-  | { ok: false; message: string; field?: string }
-
-const GENERIC_ERROR = "No se pudo mandar el proyecto. Probá de nuevo."
+export type ProjectParse = { ok: true; value: ProjectInput } | { ok: false; errors: ProjectErrors }
 
 function clean(value: FormDataEntryValue | null | undefined): string {
   return String(value ?? "").trim().replace(/\s+/g, " ")
@@ -93,11 +102,6 @@ export function classifyLink(url: string): LinkKind {
   return "website"
 }
 
-export function isEmailOrWhatsApp(value: string): boolean {
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return true
-  return /^\+?[0-9]{8,15}$/.test(value.replace(/[\s()-]/g, ""))
-}
-
 /** Lista separada por comas → items únicos (sin distinguir mayúsculas). null si excede límites. */
 export function splitList(value: string): string[] | null {
   const out: string[] = []
@@ -112,238 +116,118 @@ export function splitList(value: string): string[] | null {
 
 const URL_FIELDS = ["repo_url", "demo_url", "video_url", "press_url"] as const
 
-export function parseSubmission(formData: FormData): ParseResult {
-  if (clean(formData.get("website"))) {
-    return { ok: false, message: GENERIC_ERROR }
-  }
+/** Lee el formulario del proyecto (temas como varios `topic`). Devuelve todos los errores a la vez. */
+export function parseProject(formData: FormData): ProjectParse {
+  const errors: ProjectErrors = {}
 
   const title = clean(formData.get("title"))
   if (title.length < 2 || title.length > LIMITS.title) {
-    return { ok: false, field: "title", message: "Poné el nombre del proyecto (2 a 80 caracteres)." }
+    errors.title = "Poné el nombre del proyecto (2 a 80 caracteres)."
   }
 
   const oneLiner = clean(formData.get("one_liner"))
   if (!oneLiner || oneLiner.length > LIMITS.oneLiner) {
-    return { ok: false, field: "one_liner", message: "Contá en una línea qué hace (máximo 120 caracteres)." }
+    errors.one_liner = "Contá en una línea qué hace (máximo 120 caracteres)."
   }
 
   const problem = String(formData.get("problem") ?? "").trim()
   if (problem.length < LIMITS.problemMin || problem.length > LIMITS.problem) {
-    return {
-      ok: false,
-      field: "problem",
-      message: "Contá qué problema resuelve y para quién (20 a 800 caracteres).",
-    }
+    errors.problem = "Contá qué problema resuelve y para quién (20 a 800 caracteres)."
   }
 
   const stage = clean(formData.get("stage"))
   if (!(STAGES as readonly string[]).includes(stage)) {
-    return { ok: false, field: "stage", message: "Elegí en qué etapa está." }
+    errors.stage = "Elegí en qué etapa está."
   }
 
-  const categories = [...new Set(formData.getAll("categories").map((value) => clean(value)))]
+  const rawTopics = formData.getAll("topic").map((value) => clean(value))
+  const topics = [...new Set(rawTopics)]
   if (
-    categories.length === 0 ||
-    categories.some((category) => !(CATEGORIES as readonly string[]).includes(category))
+    topics.length < LIMITS.topicsMin ||
+    topics.length > LIMITS.topicsMax ||
+    topics.some((topic) => !(PROJECT_TOPICS as readonly string[]).includes(topic))
   ) {
-    return { ok: false, field: "categories", message: "Elegí al menos una categoría." }
+    errors.topics = "Elegí de 1 a 3 temas de la lista."
   }
 
   const models = splitList(clean(formData.get("models")))
-  if (!models) {
-    return { ok: false, field: "models", message: "Hasta 8 modelos, de máximo 30 caracteres cada uno." }
-  }
+  if (!models) errors.models = "Hasta 8 modelos, de máximo 30 caracteres cada uno."
   const stack = splitList(clean(formData.get("stack")))
-  if (!stack) {
-    return { ok: false, field: "stack", message: "Hasta 8 tecnologías, de máximo 30 caracteres cada una." }
-  }
+  if (!stack) errors.stack = "Hasta 8 tecnologías, de máximo 30 caracteres cada una."
 
   const urls = {} as Record<(typeof URL_FIELDS)[number], string | null>
   for (const field of URL_FIELDS) {
     const value = optional(String(formData.get(field) ?? "").trim())
-    if (value && !isHttpsUrl(value)) {
-      return { ok: false, field, message: "Los links tienen que empezar con https://" }
-    }
+    if (value && !isHttpsUrl(value)) errors[field] = "Los links tienen que empezar con https://"
     urls[field] = value
   }
-  if (urls.video_url && !isYouTubeUrl(urls.video_url)) {
-    return { ok: false, field: "video_url", message: "Por ahora solo aceptamos videos de YouTube." }
+  if (urls.video_url && !errors.video_url && !isYouTubeUrl(urls.video_url)) {
+    errors.video_url = "Por ahora solo aceptamos videos de YouTube."
   }
   if (!urls.repo_url && !urls.demo_url && !urls.video_url && !urls.press_url) {
-    return {
-      ok: false,
-      field: "links",
-      message: "Poné al menos un link: repo, demo, video o nota de prensa.",
-    }
+    errors.links = "Poné al menos un link: repo, demo, video o nota de prensa."
   }
 
-  const names = formData.getAll("member_name")
-  const roles = formData.getAll("member_role")
-  const headlines = formData.getAll("member_headline")
-  const memberLinks = formData.getAll("member_link")
-  const team: TeamMemberInput[] = []
-  for (let index = 0; index < names.length; index += 1) {
-    const name = clean(names[index])
-    const role = clean(roles[index])
-    const headline = clean(headlines[index])
-    const link = String(memberLinks[index] ?? "").trim()
-    if (!name && !role && !headline && !link) continue
-    if (name.length < 2 || name.length > LIMITS.name) {
-      return { ok: false, field: `member_name-${index}`, message: "Cada persona del equipo necesita su nombre." }
-    }
-    if (role.length > LIMITS.role) {
-      return { ok: false, field: `member_role-${index}`, message: "Lo que hizo cada persona: máximo 40 caracteres." }
-    }
-    if (headline.length > LIMITS.headline) {
-      return { ok: false, field: `member_headline-${index}`, message: "Rol u organización: máximo 80 caracteres." }
-    }
-    if (link && !isHttpsUrl(link)) {
-      return { ok: false, field: `member_link-${index}`, message: "Los links tienen que empezar con https://" }
-    }
-    team.push({
-      name,
-      role: optional(role),
-      headline: optional(headline),
-      links: link ? { [classifyLink(link)]: link } : {},
-    })
-  }
-  if (team.length === 0 || team.length > LIMITS.teamMax) {
-    return { ok: false, field: "team", message: "El equipo es de 1 a 5 personas." }
-  }
+  if (Object.keys(errors).length > 0 || !models || !stack) return { ok: false, errors }
 
-  const contact = clean(formData.get("contact"))
-  if (contact.length < LIMITS.contactMin || contact.length > LIMITS.contact || !isEmailOrWhatsApp(contact)) {
-    return { ok: false, field: "contact", message: "Dejá un correo o un WhatsApp para avisarte." }
-  }
-
-  if (formData.get("consent_publish") !== "on" || formData.get("consent_team") !== "on") {
-    return { ok: false, field: "consent", message: "Necesitamos las dos confirmaciones para publicarlo." }
-  }
-
+  const cover = String(formData.get("cover_path") ?? "").trim()
   return {
     ok: true,
-    data: {
-      project: {
-        title,
-        one_liner: oneLiner,
-        problem,
-        stage: stage as ProjectStage,
-        categories: categories as ProjectCategory[],
-        models,
-        stack,
-        ...urls,
-      },
-      team,
-      contact,
+    value: {
+      title,
+      one_liner: oneLiner,
+      problem,
+      stage: stage as ProjectStage,
+      topics,
+      models,
+      stack,
+      ...urls,
+      ...(cover ? { cover_path: cover } : {}),
     },
   }
 }
 
-/* ---------- Formulario por pasos ---------- */
+/* ---------- ¿Qué buscás? ---------- */
 
-/** Lo que va llenando el formulario de /proyectos/enviar. */
-export type ProjectDraft = {
-  title: string
-  line: string
-  categories: string[]
-  stage: string
-  problem: string
-  models: string[]
-  stack: string
-  links: { repo: string; demo: string; video: string; press: string }
-  team: { name: string; role: string; link: string }[]
-  contact: string
-  consentPublish: boolean
-  consentTeam: boolean
-}
+export type NeedStatus = "open" | "resolved"
 
-export const PROJECT_STEPS = ["El proyecto", "La historia", "Links y equipo", "Contacto"] as const
+export type NeedInput = { id?: string; title: string; detail: string | null; status?: NeedStatus }
+
+export type NeedsParse = { ok: true; value: NeedInput[] } | { ok: false; error: string }
 
 /**
- * Primer problema del paso `step`, con las mismas reglas que parseSubmission.
- * `field` usa los nombres de parseSubmission, más `team-<i>` por persona.
+ * Filas del formulario → búsquedas. Las filas totalmente vacías se ignoran. Al
+ * editar, cada fila trae su `id` y `status` y se conservan; el máximo de 5 es de
+ * búsquedas abiertas.
  */
-export function projectStepError(step: number, d: ProjectDraft): { field: string; message: string } | null {
-  if (step === 0) {
-    const title = d.title.trim().replace(/\s+/g, " ")
-    if (title.length < 2 || title.length > LIMITS.title)
-      return { field: "title", message: "Poné el nombre del proyecto (2 a 80 caracteres)." }
-    const line = d.line.trim()
-    if (!line || line.length > LIMITS.oneLiner)
-      return { field: "one_liner", message: "Contá en una línea qué hace (máximo 120 caracteres)." }
-    if (d.categories.length === 0 || d.categories.some((c) => !(CATEGORIES as readonly string[]).includes(c)))
-      return { field: "categories", message: "Elegí al menos una categoría." }
-    if (!(STAGES as readonly string[]).includes(d.stage)) return { field: "stage", message: "Elegí en qué etapa está." }
-  }
-  if (step === 1) {
-    const problem = d.problem.trim()
-    if (problem.length < LIMITS.problemMin || problem.length > LIMITS.problem)
-      return { field: "problem", message: "Contá qué problema resuelve y para quién (20 a 800 caracteres)." }
-    if (!splitList(d.models.join(",")))
-      return { field: "models", message: "Hasta 8 modelos, de máximo 30 caracteres cada uno." }
-    if (!splitList(d.stack)) return { field: "stack", message: "Hasta 8 tecnologías, de máximo 30 caracteres cada una." }
-  }
-  if (step === 2) {
-    const entries = [
-      ["repo_url", d.links.repo],
-      ["demo_url", d.links.demo],
-      ["video_url", d.links.video],
-      ["press_url", d.links.press],
-    ] as const
-    for (const [field, raw] of entries) {
-      const v = raw.trim()
-      if (v && !isHttpsUrl(v)) return { field, message: "Los links tienen que empezar con https://" }
+export function parseNeeds(
+  values: { title: string; detail: string; id?: string; status?: string }[],
+): NeedsParse {
+  const out: NeedInput[] = []
+  let open = 0
+  for (const row of values) {
+    const title = String(row.title ?? "").trim().replace(/\s+/g, " ")
+    const detail = String(row.detail ?? "").trim()
+    if (!title && !detail) continue
+    if (title.length < LIMITS.needTitleMin || title.length > LIMITS.needTitle) {
+      return { ok: false, error: "Cada búsqueda necesita un título de 3 a 80 caracteres." }
     }
-    const video = d.links.video.trim()
-    if (video && !isYouTubeUrl(video)) return { field: "video_url", message: "Por ahora solo aceptamos videos de YouTube." }
-    if (entries.every(([, v]) => !v.trim()))
-      return { field: "links", message: "Poné al menos un link: repo, demo, video o nota de prensa." }
-    let people = 0
-    for (let i = 0; i < d.team.length; i++) {
-      const m = d.team[i]
-      const name = m.name.trim()
-      if (!name && !m.role.trim() && !m.link.trim()) continue
-      if (name.length < 2 || name.length > LIMITS.name)
-        return { field: `team-${i}`, message: "Cada persona del equipo necesita su nombre." }
-      if (m.role.trim().length > LIMITS.role) return { field: `team-${i}`, message: "Lo que hizo cada persona: máximo 40 caracteres." }
-      if (m.link.trim() && !isHttpsUrl(m.link.trim()))
-        return { field: `team-${i}`, message: "Los links tienen que empezar con https://" }
-      people++
+    if (detail.length > LIMITS.needDetail) {
+      return { ok: false, error: "El detalle de una búsqueda puede tener hasta 200 caracteres." }
     }
-    if (people === 0 || people > LIMITS.teamMax) return { field: "team", message: "El equipo es de 1 a 5 personas." }
+    const status: NeedStatus | undefined =
+      row.status === "resolved" ? "resolved" : row.status === "open" ? "open" : undefined
+    if (status !== "resolved") open += 1
+    const id = row.id ? String(row.id) : undefined
+    out.push({
+      ...(id ? { id } : {}),
+      title,
+      detail: detail || null,
+      ...(status ? { status } : {}),
+    })
   }
-  if (step === 3) {
-    const contact = d.contact.trim().replace(/\s+/g, " ")
-    if (contact.length < LIMITS.contactMin || contact.length > LIMITS.contact || !isEmailOrWhatsApp(contact))
-      return { field: "contact", message: "Dejá un correo o un WhatsApp para avisarte." }
-    if (!d.consentPublish || !d.consentTeam)
-      return { field: "consent", message: "Necesitamos las dos confirmaciones para publicarlo." }
+  if (open > LIMITS.needsMax) {
+    return { ok: false, error: "Podés tener hasta 5 búsquedas abiertas." }
   }
-  return null
-}
-
-/** Arma el FormData que espera parseSubmission a partir del borrador. */
-export function draftToFormData(d: ProjectDraft): FormData {
-  const fd = new FormData()
-  fd.set("title", d.title)
-  fd.set("one_liner", d.line)
-  fd.set("problem", d.problem)
-  fd.set("stage", d.stage)
-  for (const c of d.categories) fd.append("categories", c)
-  fd.set("models", d.models.join(", "))
-  fd.set("stack", d.stack)
-  fd.set("repo_url", d.links.repo)
-  fd.set("demo_url", d.links.demo)
-  fd.set("video_url", d.links.video)
-  fd.set("press_url", d.links.press)
-  for (const m of d.team) {
-    fd.append("member_name", m.name)
-    fd.append("member_role", m.role)
-    fd.append("member_headline", "")
-    fd.append("member_link", m.link)
-  }
-  fd.set("contact", d.contact)
-  if (d.consentPublish) fd.set("consent_publish", "on")
-  if (d.consentTeam) fd.set("consent_team", "on")
-  return fd
+  return { ok: true, value: out }
 }

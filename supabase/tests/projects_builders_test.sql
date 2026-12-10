@@ -12,27 +12,6 @@ begin;
 -- (todo se revierte al final).
 delete from public.builders;
 
-create function pg_temp.payload(p_title text, p_extra jsonb default '{}'::jsonb)
-returns jsonb language sql as $$
-  select jsonb_build_object(
-    'title', p_title,
-    'one_liner', 'Una línea que explica el proyecto',
-    'problem', 'Un problema real con suficiente detalle para pasar el mínimo.',
-    'stage', 'prototipo',
-    'categories', jsonb_build_array('salud-educacion'),
-    'models', jsonb_build_array('Claude', ' claude ', 'Whisper'),
-    'stack', jsonb_build_array('Python'),
-    'repo_url', 'https://github.com/ejemplo/repo'
-  ) || p_extra;
-$$;
-
-create function pg_temp.team(p_name text) returns jsonb language sql as $$
-  select jsonb_build_array(jsonb_build_object(
-    'name', p_name, 'role', 'Todo', 'headline', 'Builder',
-    'links', jsonb_build_object('linkedin', 'https://www.linkedin.com/in/ejemplo')
-  ));
-$$;
-
 -- El error de "no hubo error" se lanza fuera del bloque que atrapa, para que
 -- no cuente como el error esperado.
 create function pg_temp.expect_error(p_sql text, p_message text) returns void
@@ -57,70 +36,45 @@ $$;
 
 grant execute on all functions in schema pg_temp to anon, service_role;
 
--- ---------------------------------------------------------------- envío
-set local role service_role;
-
-do $$
-declare
-  r jsonb;
-begin
-  r := public.submit_project('ip-hash-aaaaaaaaaaaaaaaa', pg_temp.payload('Hermes'), pg_temp.team('Yeffri Salazar'), 'a@b.co');
-  assert r ->> 'slug' = 'hermes', 'slug esperado hermes, fue ' || (r ->> 'slug');
-
-  r := public.submit_project('ip-hash-bbbbbbbbbbbbbbbb', pg_temp.payload('Hermes'), pg_temp.team('Yeffri Salazar'), 'a@b.co');
-  assert r ->> 'slug' = 'hermes-2', 'slug repetido debería ser hermes-2, fue ' || (r ->> 'slug');
-  assert (select count(*) from public.builders where display_name = 'Yeffri Salazar') = 2, 'dos builders pending';
-  assert exists (select 1 from public.builders where handle = 'yeffri-salazar-2'), 'handle repetido con sufijo';
-
-  r := public.submit_project('ip-hash-cccccccccccccccc', pg_temp.payload('Enviar'), pg_temp.team('Ana Ejemplo'), 'a@b.co');
-  assert r ->> 'slug' = 'enviar-2', 'slug reservado: ' || (r ->> 'slug');
-
-  r := public.submit_project('ip-hash-dddddddddddddddd', pg_temp.payload('Voz K''iche'''), pg_temp.team('Ana Ejemplo'), 'a@b.co');
-  assert r ->> 'slug' = 'voz-kiche', 'slug con apóstrofo: ' || (r ->> 'slug');
-
-  assert (select models from public.projects where slug = 'hermes') = array['Claude', 'Whisper'],
-    'modelos deduplicados sin distinguir mayúsculas';
-  assert (select status from public.projects where slug = 'hermes') = 'pending', 'entra como pending';
-  assert (select links ->> 'linkedin' from public.builders where handle = 'yeffri-salazar') = 'https://www.linkedin.com/in/ejemplo',
-    'links del builder';
-end $$;
-
--- Rate limit: el 4.º envío de la misma IP en una hora falla.
+-- ---------------------------------------------------------------- objetos retirados
+-- El formulario anónimo y las categorías ya no existen (20261212120000).
 do $$
 begin
-  perform public.submit_project('ip-hash-limit-000000000', pg_temp.payload('Uno'), pg_temp.team('Luis Ejemplo'), 'a@b.co');
-  perform public.submit_project('ip-hash-limit-000000000', pg_temp.payload('Dos'), pg_temp.team('Luis Ejemplo'), 'a@b.co');
-  perform public.submit_project('ip-hash-limit-000000000', pg_temp.payload('Tres'), pg_temp.team('Luis Ejemplo'), 'a@b.co');
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                     where p.proname = 'submit_project' and n.nspname in ('public', 'private')), 'submit_project borrada';
+  assert not exists (select 1 from information_schema.columns
+                     where table_schema = 'public' and table_name = 'projects' and column_name = 'categories'), 'sin columna categories';
+  assert not exists (select 1 from pg_trigger where tgname = 'projects_topics_from_categories'), 'sin trigger de categorías';
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                     where p.proname in ('categories_to_topics', 'projects_topics_from_categories') and n.nspname = 'private'), 'sin funciones de categorías';
+  assert (select convalidated from pg_constraint where conname = 'projects_topics_valid' and conrelid = 'public.projects'::regclass),
+    'projects_topics_valid validada';
 end $$;
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-limit-000000000', pg_temp.payload('Cuatro'), pg_temp.team('Luis Ejemplo'), 'a@b.co')$q$,
-  'RATE_LIMIT');
 
--- Validación
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo', '{"repo_url":"javascript:alert(1)"}'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo', '{"video_url":"https://vimeo.com/1"}'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo', '{"repo_url":null}'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo', '{"categories":["deportes"]}'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo', '{"stage":"listo"}'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo'), '[]'::jsonb, 'a@b.co')$q$,
-  'VALIDATION');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-eeeeeeeeeeeeeeee', pg_temp.payload('Malo'),
-       jsonb_build_array(jsonb_build_object('name','Ana Ejemplo','links',jsonb_build_object('linkedin','http://linkedin.com/in/x'))), 'a@b.co')$q$,
-  'VALIDATION');
+-- ---------------------------------------------------------------- datos de prueba
+-- Dos proyectos pending, cada uno con su builder pending (como los dejaba el envío anónimo).
+insert into public.builders (id, handle, display_name, headline, links, status) values
+  ('a0000000-0000-0000-0000-000000000001', 'yeffri-salazar', 'Yeffri Salazar', 'Builder',
+   '{"linkedin": "https://www.linkedin.com/in/ejemplo"}', 'pending'),
+  ('a0000000-0000-0000-0000-000000000002', 'yeffri-salazar-2', 'Yeffri Salazar', 'Builder', '{}', 'pending');
 
-reset role;
+insert into public.projects (id, slug, title, one_liner, problem, stage, topics, models, stack, repo_url, status) values
+  ('b0000000-0000-0000-0000-000000000001', 'hermes', 'Hermes', 'Una línea que explica el proyecto',
+   'Un problema real con suficiente detalle para pasar el mínimo.', 'prototipo', '{salud,educacion}',
+   '{Claude,Whisper}', '{Python}', 'https://github.com/ejemplo/repo', 'pending'),
+  ('b0000000-0000-0000-0000-000000000002', 'hermes-2', 'Hermes', 'Una línea que explica el proyecto',
+   'Un problema real con suficiente detalle para pasar el mínimo.', 'prototipo', '{agro}',
+   '{Claude}', '{Python}', 'https://github.com/ejemplo/repo', 'pending');
+
+insert into public.project_builders (project_id, builder_id, position, status) values
+  ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 0, 'accepted'),
+  ('b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000002', 0, 'accepted');
+
+-- Un proyecto no se guarda con temas fuera de la lista.
+select pg_temp.expect_error(
+  $q$insert into public.projects (slug, title, one_liner, problem, stage, topics, repo_url)
+     values ('malo', 'Malo', 'x', 'un problema de prueba suficientemente largo', 'idea', '{deportes}', 'https://x.co')$q$,
+  'projects_topics_valid');
 
 -- ---------------------------------------------------------------- lectura pública
 set local role anon;
@@ -132,11 +86,8 @@ begin
 end $$;
 
 select pg_temp.expect_error(
-  $q$insert into public.projects (slug, title, one_liner, problem, stage, categories, repo_url)
-     values ('x', 'xx', 'x', 'un problema de prueba suficientemente largo', 'idea', '{otro}', 'https://x.co')$q$,
-  'permission denied');
-select pg_temp.expect_error(
-  $q$select public.submit_project('ip-hash-ffffffffffffffff', pg_temp.payload('Anon'), pg_temp.team('Ana Ejemplo'), 'a@b.co')$q$,
+  $q$insert into public.projects (slug, title, one_liner, problem, stage, topics, repo_url)
+     values ('x', 'xx', 'x', 'un problema de prueba suficientemente largo', 'idea', '{agro}', 'https://x.co')$q$,
   'permission denied');
 select pg_temp.expect_error($q$select count(*) from private.project_submissions$q$, 'permission denied');
 select pg_temp.expect_error($q$select auth_user_id from public.builders$q$, 'permission denied');

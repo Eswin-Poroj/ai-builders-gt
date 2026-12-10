@@ -303,7 +303,7 @@ reset role;
 
 do $$
 begin
-  assert (select created_by = '30000000-0000-0000-0000-000000000001' and categories = '{otro}' and topics = '{agro,pymes}'
+  assert (select created_by = '30000000-0000-0000-0000-000000000001' and topics = '{agro,pymes}'
             and models = '{Claude}' and not featured and status = 'pending' and published_at is null
             and cover_path = 'aaaaaaaa-0000-0000-0000-000000000001/c.jpg'
           from public.projects where slug = 'mi-proyecto'), 'proyecto creado con sus datos';

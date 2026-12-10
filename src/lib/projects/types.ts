@@ -1,4 +1,5 @@
-import type { LinkKind, ProjectCategory, ProjectStage } from "@/lib/projects/validate"
+import type { LinkKind, ProjectStage } from "@/lib/projects/validate"
+import type { Topic } from "@/lib/topics"
 
 export type BuilderLinkKind = LinkKind | "x" | "instagram"
 export type BuilderLinks = Partial<Record<BuilderLinkKind, string>>
@@ -15,7 +16,7 @@ export type ProjectSummary = {
   title: string
   oneLiner: string
   stage: ProjectStage
-  categories: ProjectCategory[]
+  topics: Topic[]
   models: string[]
   coverUrl: string | null
   featured: boolean

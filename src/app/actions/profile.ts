@@ -15,7 +15,15 @@ import {
 } from "@/lib/builders/validate"
 import { PROJECTS_BUCKET } from "@/lib/projects/constants"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { createClient } from "@/lib/supabase/server"
+import {
+  RATE_LIMIT_ERROR,
+  SESSION_ERROR,
+  VALIDATION_ERROR,
+  getSession as getBaseSession,
+  isRedirect,
+  rpcErrorKind,
+  type SupabaseServer,
+} from "@/lib/actions/rpc"
 import { parseTopics } from "@/lib/topics"
 
 export type OnboardingState = {
@@ -26,9 +34,6 @@ export type OnboardingState = {
 }
 
 const SAVE_ERROR = "No pudimos guardar tu perfil. Probá de nuevo en un momento."
-const SESSION_ERROR = "Tu sesión venció. Volvé a entrar y seguimos donde quedaste."
-const RATE_LIMIT_ERROR = "Hiciste muchos intentos seguidos. Esperá un rato y probá de nuevo."
-const VALIDATION_ERROR = "Revisá los datos del formulario: algo no cumple las reglas del perfil."
 const PHOTO_ERROR = "No pudimos usar esa foto. Probá con otra JPG o PNG."
 
 const text = (fd: FormData, key: string) => {
@@ -124,31 +129,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
   redirect(next)
 }
 
-type SupabaseServer = Awaited<ReturnType<typeof createClient>>
-
-/** Sesión del servidor para una acción: un error legible en vez de un 500. */
-async function getSession(): Promise<{ supabase: SupabaseServer; userId: string } | { error: string }> {
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase.auth.getUser()
-    if (error || !data.user) return { error: SESSION_ERROR }
-    return { supabase, userId: data.user.id }
-  } catch (error) {
-    console.error("[perfil] sesión no disponible", error)
-    return { error: SAVE_ERROR }
-  }
-}
-
-type RpcErrorKind = "conflict" | "rate" | "forbidden" | "validation" | "other"
-
-/** Los códigos que devuelven las funciones SQL (private.fail). */
-function rpcErrorKind(error: { code?: string; message?: string }): RpcErrorKind {
-  if (error.code === "23505" || error.message?.includes("CONFLICT")) return "conflict"
-  if (error.code === "P0001" || error.message?.includes("RATE_LIMIT")) return "rate"
-  if (error.code === "42501" || error.message?.includes("FORBIDDEN")) return "forbidden"
-  if (error.code === "22023" || error.message?.includes("VALIDATION")) return "validation"
-  return "other"
-}
+const getSession = () => getBaseSession(SAVE_ERROR)
 
 type OwnBuilder = { handle: string; status: string; avatar_path: string | null; links: Record<string, string> | null }
 
@@ -186,11 +167,6 @@ function revalidateProfile(handle?: string) {
 
 function redirectToBienvenida(next: string): never {
   redirect(`/bienvenida?next=${encodeURIComponent(next)}`)
-}
-
-/** `redirect()` lanza un error especial que no hay que tragarse. */
-function isRedirect(error: unknown) {
-  return typeof error === "object" && error !== null && "digest" in error && String((error as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")
 }
 
 // ---------------------------------------------------------------------------

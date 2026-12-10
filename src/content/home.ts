@@ -5,7 +5,7 @@ import type { SeasonConfig } from "@/lib/charlas/feed"
 
 export const HOME_LINKS = {
   proposeTalk: "/charlas/proponer",
-  submitProject: "/proyectos/enviar",
+  submitProject: "/proyectos/nuevo",
   recordings: "https://www.youtube.com/@AIBuildersGT",
   whatsapp: COMMUNITY_WHATSAPP_URL,
 }

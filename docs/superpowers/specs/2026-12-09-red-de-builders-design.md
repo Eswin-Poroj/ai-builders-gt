@@ -80,6 +80,7 @@ Correo: **Resend**, elegido por Eswin, para los correos de Auth (como SMTP) y pa
 - "Te echo la mano" se conecta por las tres vías: comentario público, correo al dueño y contacto compartido.
 - La constelación muestra hasta 24 personas en escritorio y 14 en celular, con un link a la lista completa.
 - Tres entregas. Resend para correos.
+- Una sola lista de **temas** para proyectos y personas (§7.2).
 
 **Propuestas mías que Eswin vio en el prototipo y aprobó en general** (las marco por si quiere cambiar alguna)
 - El primer proyecto de cada persona pasa por revisión; los siguientes se publican al momento.
@@ -88,7 +89,6 @@ Correo: **Resend**, elegido por Eswin, para los correos de Auth (como SMTP) y pa
 - El contacto de quien ofrece su mano le llega solo al dueño, por correo.
 
 **Decisiones mías en este documento** (el builder puede ajustarlas sin cambiar lo que se construye)
-- Un solo listado de **temas** para proyectos y personas (§7.2), que reemplaza las categorías actuales de proyectos.
 - La foto es obligatoria para completar el perfil; sin foto no hay perfil público.
 - Los comentarios llegan al dueño en un resumen diario; las ofertas de mano, al momento (§10).
 - Las grabaciones de charlas pasan a una tabla (§12).
@@ -264,6 +264,8 @@ Cada correo dice por qué llegó y lleva un link a `/perfil` para apagar ese avi
 ## 11. Entregas
 
 Cada entrega es un PR (o varios) que se puede fusionar y usar sin la siguiente.
+
+**Revisión entre entregas.** Un comentario de la comunidad (9 dic) pidió que el sitio sea sobre todo un aparador con enlaces hacia afuera, y que pedir ayuda y colaborar pase por otros canales. La entrega 1 es justo ese aparador. Antes de empezar la entrega 2 se revisa con datos de uso (cuántas cuentas y proyectos hay, si la gente usa los contactos) y con lo que diga la comunidad, y se decide si va completa, recortada o no va.
 
 ### Entrega 1: cuentas, perfiles y proyectos propios
 

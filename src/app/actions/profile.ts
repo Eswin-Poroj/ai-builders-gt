@@ -340,32 +340,37 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
     return { error: "No pudimos borrar tu cuenta ahora. Escribinos y la borramos nosotros." }
   }
 
+  const RETRY_ERROR = "Borramos tu perfil pero no terminamos de cerrar tu cuenta. Probá de nuevo."
   try {
     const { error } = await supabase.rpc("delete_my_profile")
-    if (error) {
-      if (rpcErrorKind(error) === "forbidden") redirect("/entrar")
+    // FORBIDDEN: el perfil ya no existe (un intento anterior lo borró); seguimos con la limpieza.
+    if (error && rpcErrorKind(error) !== "forbidden") {
       console.error("[perfil] delete_my_profile falló", error.code, error.message)
       return { error: "No pudimos borrar tu cuenta. Probá de nuevo en un momento." }
     }
   } catch (error) {
-    if (isRedirect(error)) throw error
     console.error("[perfil] delete_my_profile falló", error)
     return { error: "No pudimos borrar tu cuenta. Probá de nuevo en un momento." }
   }
 
-  // El perfil ya no existe. Lo que sigue es limpieza: si falla, se registra y se sigue.
-  for (const bucket of [AVATAR_BUCKET, PROJECTS_BUCKET]) {
-    try {
-      await removeFolder(admin, bucket, userId)
-    } catch (error) {
-      console.error(`[perfil] no se pudieron borrar los archivos de ${bucket}`, error)
-    }
-  }
+  // Si algo de lo que sigue falla, no se cierra la sesión: el mismo formulario reintenta
+  // (delete_my_profile devuelve FORBIDDEN y se retoma desde acá).
   try {
+    // Fotos de perfil: todo. Portadas: solo las que ningún proyecto visible usa.
+    await removeFolder(admin, AVATAR_BUCKET, userId)
+    const { data: used, error: usedError } = await admin
+      .from("projects")
+      .select("cover_path")
+      .neq("status", "hidden")
+      .like("cover_path", `${userId}/%`)
+    if (usedError) throw usedError
+    const keep = new Set((used ?? []).map((r: { cover_path: string | null }) => r.cover_path))
+    await removeFolder(admin, PROJECTS_BUCKET, userId, 0, keep)
     const { error } = await admin.auth.admin.deleteUser(userId)
-    if (error) console.error("[perfil] deleteUser falló", error.message)
+    if (error) throw error
   } catch (error) {
-    console.error("[perfil] deleteUser falló", error)
+    console.error("[perfil] limpieza de la cuenta falló", error)
+    return { error: RETRY_ERROR }
   }
   try {
     await supabase.auth.signOut()
@@ -377,19 +382,35 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
   redirect("/entrar?cuenta=borrada")
 }
 
-/** Borra todos los objetos bajo `<prefix>/` (lista y quita, de a páginas; baja a subcarpetas). */
-async function removeFolder(admin: ReturnType<typeof createAdminClient>, bucket: string, prefix: string, depth = 0) {
+/** Borra los objetos bajo `<prefix>/` salvo los de `keep` (lista y quita; baja a subcarpetas). */
+async function removeFolder(
+  admin: ReturnType<typeof createAdminClient>,
+  bucket: string,
+  prefix: string,
+  depth = 0,
+  keep: Set<string | null> = new Set(),
+) {
   const storage = admin.storage.from(bucket)
+  let offset = 0
   for (let page = 0; page < 50; page++) {
-    const { data, error } = await storage.list(prefix, { limit: 100 })
+    const { data, error } = await storage.list(prefix, { limit: 100, offset })
     if (error) throw error
     if (!data || data.length === 0) return
     const files: string[] = []
+    let kept = 0
     for (const entry of data) {
+      const path = `${prefix}/${entry.name}`
       // Una carpeta no trae `id`.
-      if (entry.id === null && depth < 3) await removeFolder(admin, bucket, `${prefix}/${entry.name}`, depth + 1)
-      else files.push(`${prefix}/${entry.name}`)
+      if (entry.id === null) {
+        if (depth < 3) await removeFolder(admin, bucket, path, depth + 1, keep)
+      } else if (keep.has(path)) {
+        kept++
+      } else {
+        files.push(path)
+      }
     }
+    // Lo que se conserva sigue en la lista: se salta con el offset.
+    offset += kept
     if (files.length > 0) {
       const { error: removeError } = await storage.remove(files)
       if (removeError) throw removeError

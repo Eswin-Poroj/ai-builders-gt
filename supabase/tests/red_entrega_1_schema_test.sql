@@ -364,6 +364,16 @@ end $$;
 
 reset role;
 
+-- Un solo FK project_builders -> builders (si no, los embeds de PostgREST dan PGRST201).
+do $$
+begin
+  assert (select count(*) from pg_constraint
+          where contype = 'f'
+            and conrelid = 'public.project_builders'::regclass
+            and confrelid = 'public.builders'::regclass) = 1,
+    'exactamente una FK de project_builders a builders';
+end $$;
+
 select 'red_entrega_1_schema_test: OK' as result;
 
 rollback;

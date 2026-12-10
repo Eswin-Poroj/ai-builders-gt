@@ -170,8 +170,13 @@ alter table public.project_builders
     constraint project_builders_status_valid check (status in ('invited', 'accepted')),
   -- Quién mandó la invitación (lo muestra my_invites). null en los vínculos
   -- viejos y si esa persona borró su cuenta.
-  add column if not exists invited_by uuid
-    constraint project_builders_invited_by_fkey references public.builders (id) on delete set null;
+  -- Sin llave foránea a propósito: dos FK entre project_builders y builders
+  -- vuelven ambiguos los embeds de PostgREST (PGRST201). La integridad la
+  -- mantiene delete_my_profile, que pone invited_by en null al borrar la cuenta.
+  add column if not exists invited_by uuid;
+
+-- Corrige las bases que ya corrieron la versión anterior con la FK.
+alter table public.project_builders drop constraint if exists project_builders_invited_by_fkey;
 
 -- ---------------------------------------------------------------------------
 -- Tablas públicas nuevas
@@ -1262,6 +1267,9 @@ begin
     select pb.project_id from public.project_builders pb
     where pb.builder_id = v_b.id and pb.status = 'accepted'
   );
+
+  -- invited_by no tiene FK (ver arriba): se limpia a mano antes de borrar.
+  update public.project_builders set invited_by = null where invited_by = v_b.id;
 
   delete from public.builders where id = v_b.id;
 

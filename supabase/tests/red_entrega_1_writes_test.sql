@@ -40,14 +40,16 @@ $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
 -- ---------------------------------------------------------------- datos
--- A: su correo (con otras mayúsculas) reclama dos perfiles sin cuenta.
+-- A: su correo (confirmado, con otras mayúsculas) reclama dos perfiles sin cuenta.
 -- B, C: sin claim. D: perfil publicado ya ligado. E: cuenta sin perfil.
-insert into auth.users (id, email) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ana.Reclamada@Example.COM'),
-  ('bbbbbbbb-0000-0000-0000-000000000002', 'beto@example.com'),
-  ('cccccccc-0000-0000-0000-000000000003', 'ceci@example.com'),
-  ('dddddddd-0000-0000-0000-000000000004', 'dani@example.com'),
-  ('eeeeeeee-0000-0000-0000-000000000005', 'eli@example.com');
+-- F: su correo coincide con un claim pero no está confirmado.
+insert into auth.users (id, email, email_confirmed_at) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ana.Reclamada@Example.COM', now()),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'beto@example.com', now()),
+  ('cccccccc-0000-0000-0000-000000000003', 'ceci@example.com', now()),
+  ('dddddddd-0000-0000-0000-000000000004', 'dani@example.com', now()),
+  ('eeeeeeee-0000-0000-0000-000000000005', 'eli@example.com', now()),
+  ('ffffffff-0000-0000-0000-000000000006', 'Fede@Example.com', null);
 
 -- El duplicado se inserta primero pero es más nuevo: gana el más antiguo.
 insert into public.builders (id, handle, display_name, status, created_at, pinned_rank, avatar_path, last_active_at, speaker_key) values
@@ -59,11 +61,13 @@ insert into public.builders (id, handle, display_name, status, auth_user_id, ava
   ('30000000-0000-0000-0000-000000000011', 'extra-uno', 'Extra Uno', 'published', null, null),
   ('30000000-0000-0000-0000-000000000012', 'extra-dos', 'Extra Dos', 'published', null, null),
   ('30000000-0000-0000-0000-000000000013', 'extra-tres', 'Extra Tres', 'published', null, null),
-  ('30000000-0000-0000-0000-000000000014', 'extra-cuatro', 'Extra Cuatro', 'published', null, null);
+  ('30000000-0000-0000-0000-000000000014', 'extra-cuatro', 'Extra Cuatro', 'published', null, null),
+  ('30000000-0000-0000-0000-000000000015', 'fede-reclamado', 'Fede Reclamado', 'published', null, null);
 
 insert into private.builder_claims (builder_id, email) values
   ('30000000-0000-0000-0000-000000000001', 'ana.reclamada@example.com'),
-  ('30000000-0000-0000-0000-000000000002', 'ana.reclamada@example.com');
+  ('30000000-0000-0000-0000-000000000002', 'ana.reclamada@example.com'),
+  ('30000000-0000-0000-0000-000000000015', 'fede@example.com');
 insert into private.builder_contacts (builder_id, email) values
   ('30000000-0000-0000-0000-000000000004', 'dani@example.com');
 
@@ -110,9 +114,9 @@ declare
   r jsonb;
 begin
   r := public.link_or_create_profile();
-  assert r = '{"handle": "ana-reclamada", "status": "published"}'::jsonb, 'A liga su perfil reclamado: ' || r;
+  assert r = '{"handle": "ana-reclamada", "status": "published"}'::jsonb, 'A liga su perfil reclamado: ' || r::text;
   r := public.link_or_create_profile();
-  assert r = '{"handle": "ana-reclamada", "status": "published"}'::jsonb, 'segunda llamada devuelve el mismo: ' || r;
+  assert r = '{"handle": "ana-reclamada", "status": "published"}'::jsonb, 'segunda llamada devuelve el mismo: ' || r::text;
 end $$;
 
 -- B y C: sin claim, perfil pending con handle temporal.
@@ -122,13 +126,23 @@ declare
   r jsonb;
 begin
   r := public.link_or_create_profile();
-  assert r ->> 'status' = 'pending', 'B queda pending: ' || r;
-  assert r ->> 'handle' ~ '^u-[0-9a-f]{8}$', 'handle temporal u-…: ' || r;
+  assert r ->> 'status' = 'pending', 'B queda pending: ' || r::text;
+  assert r ->> 'handle' ~ '^u-[0-9a-f]{8}$', 'handle temporal u-…: ' || r::text;
   assert public.link_or_create_profile() = r, 'B: segunda llamada devuelve el mismo';
 end $$;
 
 select pg_temp.as_user('cccccccc-0000-0000-0000-000000000003');
 select public.link_or_create_profile();
+
+-- F: correo sin confirmar, aunque coincida con un claim, recibe un perfil nuevo.
+select pg_temp.as_user('ffffffff-0000-0000-0000-000000000006');
+do $$
+declare
+  r jsonb;
+begin
+  r := public.link_or_create_profile();
+  assert r ->> 'status' = 'pending' and r ->> 'handle' ~ '^u-[0-9a-f]{8}$', 'correo sin confirmar no liga el claim: ' || r::text;
+end $$;
 
 reset role;
 
@@ -137,6 +151,8 @@ begin
   assert (select auth_user_id from public.builders where handle = 'ana-reclamada') = 'aaaaaaaa-0000-0000-0000-000000000001',
     'ana-reclamada ligada a A';
   assert (select auth_user_id from public.builders where handle = 'ana-duplicada') is null, 'el otro claim queda sin ligar';
+  assert (select auth_user_id from public.builders where handle = 'fede-reclamado') is null,
+    'el perfil reclamado por un correo sin confirmar queda sin ligar';
   assert (select email from private.builder_contacts where builder_id = '30000000-0000-0000-0000-000000000001') = 'ana.reclamada@example.com',
     'contactos de A con su correo';
   assert (select display_name from public.builders where auth_user_id = 'bbbbbbbb-0000-0000-0000-000000000002') = 'beto',
@@ -175,7 +191,7 @@ begin
       "topics": ["agentes", "salud"], "avatar_path": "bbbbbbbb-0000-0000-0000-000000000002/b.jpg",
       "contacts": {"whatsapp": "+502 5555 1234", "share_whatsapp": true, "share_email": false},
       "status": "hidden", "pinned_rank": 5}');
-  assert r = '{"handle": "beto-builder"}'::jsonb, 'onboarding devuelve el handle: ' || r;
+  assert r = '{"handle": "beto-builder"}'::jsonb, 'onboarding devuelve el handle: ' || r::text;
 end $$;
 
 select pg_temp.expect_error($q$select public.complete_onboarding('{"display_name": "Beto Otra Vez", "handle": "beto-dos", "avatar_path": "bbbbbbbb-0000-0000-0000-000000000002/b.jpg"}')$q$,
@@ -238,13 +254,13 @@ declare
   r jsonb;
 begin
   r := public.get_my_settings();
-  assert r ->> 'email' = 'ana.reclamada@example.com', 'get_my_settings con su correo: ' || r;
-  assert (r ->> 'share_email')::boolean and (r ->> 'notify_invites')::boolean, 'defaults: ' || r;
+  assert r ->> 'email' = 'ana.reclamada@example.com', 'get_my_settings con su correo: ' || r::text;
+  assert (r ->> 'share_email')::boolean and (r ->> 'notify_invites')::boolean, 'defaults: ' || r::text;
   perform public.update_my_settings('{"notify_offers": false, "linkedin_url": "https://linkedin.com/in/ana", "share_linkedin": true, "email": "otro@x.com"}');
   r := public.get_my_settings();
   assert not (r ->> 'notify_offers')::boolean and (r ->> 'share_linkedin')::boolean
          and r ->> 'linkedin_url' = 'https://linkedin.com/in/ana' and r ->> 'email' = 'ana.reclamada@example.com',
-    'update_my_settings guarda y no cambia el correo: ' || r;
+    'update_my_settings guarda y no cambia el correo: ' || r::text;
 end $$;
 
 select pg_temp.expect_error($q$select public.update_my_settings('{"share_email": false, "share_linkedin": false}')$q$, 'VALIDATION', '22023');
@@ -280,7 +296,7 @@ begin
       "repo_url": "https://github.com/ana/p", "cover_path": "aaaaaaaa-0000-0000-0000-000000000001/c.jpg",
       "needs": [{"title": "Alguien de diseño", "detail": "Para la landing"}],
       "status": "published", "featured": true, "slug": "otro-slug"}');
-  assert r = '{"slug": "mi-proyecto", "status": "pending"}'::jsonb, 'primer proyecto queda pending: ' || r;
+  assert r = '{"slug": "mi-proyecto", "status": "pending"}'::jsonb, 'primer proyecto queda pending: ' || r::text;
 end $$;
 
 reset role;
@@ -333,11 +349,11 @@ begin
   r := public.create_project(
     '{"title": "Mi proyecto", "one_liner": "Otra línea", "problem": "Un problema real con suficiente detalle.",
       "stage": "idea", "topics": ["salud"], "demo_url": "https://demo.example.com"}');
-  assert r = '{"slug": "mi-proyecto-2", "status": "published"}'::jsonb, 'con uno publicado, el segundo se publica: ' || r;
+  assert r = '{"slug": "mi-proyecto-2", "status": "published"}'::jsonb, 'con uno publicado, el segundo se publica: ' || r::text;
   r := public.create_project(
     '{"title": "Solo de Ana", "one_liner": "Otra línea", "problem": "Un problema real con suficiente detalle.",
       "stage": "idea", "topics": ["salud"], "demo_url": "https://demo.example.com"}');
-  assert r ->> 'status' = 'published', 'tercero publicado: ' || r;
+  assert r ->> 'status' = 'published', 'tercero publicado: ' || r::text;
 end $$;
 
 select pg_temp.expect_error($q$select public.create_project('{"title": "Cuarto", "one_liner": "Otra línea", "problem": "Un problema real con suficiente detalle.", "stage": "idea", "topics": ["salud"], "demo_url": "https://demo.example.com"}')$q$,
@@ -432,7 +448,7 @@ declare
   r jsonb;
 begin
   r := public.my_invites();
-  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R."}]'::jsonb, 'my_invites de B: ' || r;
+  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R."}]'::jsonb, 'my_invites de B: ' || r::text;
   assert r::text !~ '@', 'my_invites no trae correos';
   assert not exists (select 1 from public.project_builders where builder_id = (select id from public.builders where handle = 'beto-builder')),
     'B no lee su invitación por RLS';
@@ -455,6 +471,16 @@ select public.invite_to_project('mi-proyecto', 'dani');
 select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
 select public.respond_to_invite('mi-proyecto', false);
 
+-- Un proyecto oculto no acepta respuestas a sus invitaciones.
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select public.invite_to_project('mi-proyecto-2', 'dani');
+reset role;
+update public.projects set status = 'hidden' where slug = 'mi-proyecto-2';
+set local role authenticated;
+select pg_temp.as_user('dddddddd-0000-0000-0000-000000000004');
+select pg_temp.expect_error($q$select public.respond_to_invite('mi-proyecto-2', true)$q$, 'FORBIDDEN', '42501');
+select pg_temp.expect_error($q$select public.respond_to_invite('mi-proyecto-2', false)$q$, 'FORBIDDEN', '42501');
+
 -- Equipo lleno: 2 aceptados + 4 invitados = 6.
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select public.invite_to_project('mi-proyecto', h) from unnest(array['extra-uno', 'extra-dos', 'extra-tres', 'extra-cuatro']) as h;
@@ -475,8 +501,12 @@ reset role;
 
 do $$
 begin
-  assert not exists (select 1 from public.project_builders where builder_id = '30000000-0000-0000-0000-000000000004'),
+  assert not exists (select 1 from public.project_builders pb join public.projects p on p.id = pb.project_id
+                     where pb.builder_id = '30000000-0000-0000-0000-000000000004' and p.slug = 'mi-proyecto'),
     'rechazar borra la invitación';
+  assert (select pb.status from public.project_builders pb join public.projects p on p.id = pb.project_id
+          where pb.builder_id = '30000000-0000-0000-0000-000000000004' and p.slug = 'mi-proyecto-2') = 'invited',
+    'la invitación al proyecto oculto sigue sin responder';
   assert (select one_liner from public.projects where slug = 'mi-proyecto') = 'Editado por Beto', 'B editó como miembro';
   assert (select invited_by from public.project_builders where builder_id = '30000000-0000-0000-0000-000000000011')
          = (select id from public.builders where handle = 'beto-builder'), 'invited_by guarda quién invitó';
@@ -492,7 +522,7 @@ begin
   r := public.create_project(
     '{"title": "De Beto", "one_liner": "Solo de Beto", "problem": "Un problema real con suficiente detalle.",
       "stage": "idea", "topics": ["agentes"], "repo_url": "https://github.com/beto/p"}');
-  assert r = '{"slug": "de-beto", "status": "pending"}'::jsonb, 'proyecto de B: ' || r;
+  assert r = '{"slug": "de-beto", "status": "pending"}'::jsonb, 'proyecto de B: ' || r::text;
 end $$;
 select public.delete_my_profile();
 select pg_temp.expect_error($q$select public.delete_my_profile()$q$, 'FORBIDDEN', '42501');

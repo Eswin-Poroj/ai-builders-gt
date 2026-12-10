@@ -1023,9 +1023,9 @@ revoke all on function private.replace_project_needs(uuid, jsonb) from public, a
 -- Perfil
 -- ---------------------------------------------------------------------------
 
--- Al entrar: devuelve el builder de la cuenta; si no tiene, liga el perfil
--- sin cuenta más antiguo cuyo claim coincide con el correo; si no, crea uno
--- `pending` con handle temporal u-xxxxxxxx.
+-- Al entrar: devuelve el builder de la cuenta; si no tiene y el correo está
+-- confirmado, liga el perfil sin cuenta más antiguo cuyo claim coincide con
+-- el correo; si no, crea uno `pending` con handle temporal u-xxxxxxxx.
 create or replace function public.link_or_create_profile()
 returns jsonb
 language plpgsql
@@ -1035,6 +1035,7 @@ as $$
 declare
   v_uid uuid := (select auth.uid());
   v_email text;
+  v_confirmed boolean;
   v_builder public.builders;
   v_name text;
   v_handle text;
@@ -1049,14 +1050,18 @@ begin
     return jsonb_build_object('handle', v_builder.handle, 'status', v_builder.status);
   end if;
 
-  select lower(trim(u.email)) into v_email from auth.users u where u.id = v_uid;
+  select lower(trim(u.email)), u.email_confirmed_at is not null
+    into v_email, v_confirmed
+    from auth.users u where u.id = v_uid;
   if v_email is null or char_length(v_email) not between 3 and 254 then
     perform private.fail('VALIDATION');
   end if;
 
+  -- Solo un correo confirmado reclama un perfil; sin confirmar, perfil nuevo.
   select * into v_builder
   from public.builders b
-  where b.auth_user_id is null
+  where v_confirmed
+    and b.auth_user_id is null
     and exists (select 1 from private.builder_claims c where c.builder_id = b.id and c.email = v_email)
   order by b.created_at, b.id
   limit 1
@@ -1438,6 +1443,7 @@ end;
 $$;
 
 -- La persona invitada acepta (pasa a `accepted`) o rechaza (se borra la fila).
+-- Solo en proyectos `pending` o `published`; en uno oculto o rechazado, FORBIDDEN.
 create or replace function public.respond_to_invite(p_slug text, p_accept boolean)
 returns void
 language plpgsql
@@ -1456,6 +1462,7 @@ begin
   from public.project_builders pb
   join public.projects p on p.id = pb.project_id
   where p.slug = p_slug and pb.builder_id = v_b.id and pb.status = 'invited'
+    and p.status in ('pending', 'published')
   for update of pb;
   if v_project_id is null then
     perform private.fail('FORBIDDEN');

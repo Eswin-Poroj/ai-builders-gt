@@ -88,6 +88,7 @@ end $$;
 -- ---------------------------------------------------------------- constraints
 select pg_temp.expect_error($q$update public.builders set topics = '{hardware}' where handle = 'luis-invitado'$q$, 'builders_topics_valid');
 select pg_temp.expect_error($q$update public.builders set topics = '{robots,agentes,producto,salud}' where handle = 'luis-invitado'$q$, 'builders_topics_valid');
+select pg_temp.expect_error($q$update public.builders set topics = '{salud,salud}' where handle = 'luis-invitado'$q$, 'builders_topics_valid');
 select pg_temp.expect_error($q$update public.builders set pinned_rank = 1 where handle = 'luis-invitado'$q$, 'builders_pinned_rank_key');
 select pg_temp.expect_error($q$update public.builders set pinned_rank = 25 where handle = 'luis-invitado'$q$, 'builders_pinned_rank_range');
 select pg_temp.expect_error($q$update public.builders set books = '{a,b,c,d,e,f}' where handle = 'luis-invitado'$q$, 'builders_books_valid');
@@ -116,6 +117,9 @@ select pg_temp.expect_error($q$insert into public.talk_recordings values ('2026-
 select pg_temp.expect_error(
   $q$insert into private.builder_contacts (builder_id, email, share_email) values ('10000000-0000-0000-0000-000000000003', 'l@x.co', false)$q$,
   'builder_contacts_share_one');
+select pg_temp.expect_error(
+  $q$insert into private.builder_claims (builder_id, email) values ('10000000-0000-0000-0000-000000000003', 'Luis@Example.com')$q$,
+  'builder_claims_email_lower');
 
 -- Borrar un builder borra sus hitos, contactos y claims; el proyecto queda sin created_by.
 do $$

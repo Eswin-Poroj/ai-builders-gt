@@ -23,16 +23,8 @@ export async function getSession(
   }
 }
 
-export type RpcErrorKind = "conflict" | "rate" | "forbidden" | "validation" | "other"
-
-/** Los códigos que devuelven las funciones SQL (private.fail). */
-export function rpcErrorKind(error: { code?: string; message?: string }): RpcErrorKind {
-  if (error.code === "23505" || error.message?.includes("CONFLICT")) return "conflict"
-  if (error.code === "P0001" || error.message?.includes("RATE_LIMIT")) return "rate"
-  if (error.code === "42501" || error.message?.includes("FORBIDDEN")) return "forbidden"
-  if (error.code === "22023" || error.message?.includes("VALIDATION")) return "validation"
-  return "other"
-}
+// Los códigos de las funciones SQL (private.fail): ver rpc-error.ts.
+export { rpcErrorKind, type RpcErrorKind } from "@/lib/actions/rpc-error"
 
 /** `redirect()` lanza un error especial que no hay que tragarse. */
 export function isRedirect(error: unknown) {

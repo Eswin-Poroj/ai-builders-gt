@@ -1,7 +1,9 @@
 import type { Metadata } from "next"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { SignInPanel } from "@/components/auth/sign-in-panel"
+import { LegalText } from "@/components/legal/legal-text"
 import { event } from "@/content/event"
+import { SIGN_IN_NOTICE } from "@/content/legal"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { listPublicBuilders } from "@/lib/builders/data"
 import "@/components/auth/entrar.css"
@@ -81,6 +83,9 @@ export default async function EntrarPage({
               </p>
             ) : null}
             <SignInPanel next={next} />
+            <p className="en-legal">
+              <LegalText parts={SIGN_IN_NOTICE} />
+            </p>
           </section>
         </div>
       </main>

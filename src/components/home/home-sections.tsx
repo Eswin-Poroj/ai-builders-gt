@@ -3,6 +3,7 @@ import Link from "next/link"
 import { event } from "@/content/event"
 import { pastCommunityEvents } from "@/content/events"
 import { FAQ, HOME_LINKS, SHOW_PATH } from "@/content/home"
+import { LEGAL_LINKS } from "@/content/legal"
 import { AccountButton } from "@/components/home/account-button"
 
 /** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
@@ -165,6 +166,11 @@ export function HomeFooter({ base = "" }: { base?: "" | "/" }) {
         </a>
         <a href={`${base}#eventos-pasados`}>Eventos pasados</a>
         <a href={`mailto:${event.footer.contactEmail}`}>Correo</a>
+        {LEGAL_LINKS.map((l) => (
+          <Link key={l.href} href={l.href}>
+            {l.text}
+          </Link>
+        ))}
       </span>
     </footer>
   )

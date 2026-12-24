@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { event } from "@/content/event"
+import { LEGAL_LINKS } from "@/content/legal"
 import "@/components/community.css"
 
 export function FooterSection() {
@@ -33,6 +34,11 @@ export function FooterSection() {
         <a href={`mailto:${event.footer.contactEmail}`}>
           {event.footer.contactEmail}
         </a>
+        {LEGAL_LINKS.map((l) => (
+          <Link key={l.href} href={l.href}>
+            {l.text}
+          </Link>
+        ))}
       </div>
       <a
         href={event.footer.whatsappUrl}

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { editionIndex, editionPath } from "@/content/edition-index"
+import { LEGAL_UPDATED_ISO, PRIVACY_PATH, TERMS_PATH } from "@/content/legal"
 import { projectsLaunch } from "@/content/projects"
 import { HACKATHON_REGISTER_PATH } from "@/lib/hackathon/constants"
 import { PROJECTS_PATH, builderPath, projectPath } from "@/lib/projects/constants"
@@ -22,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}${HACKATHON_REGISTER_PATH}`,
       lastModified: new Date("2026-09-19"),
     },
+    { url: `${SITE_URL}${PRIVACY_PATH}`, lastModified: new Date(LEGAL_UPDATED_ISO) },
+    { url: `${SITE_URL}${TERMS_PATH}`, lastModified: new Date(LEGAL_UPDATED_ISO) },
     ...projectEntries,
   ]
 }

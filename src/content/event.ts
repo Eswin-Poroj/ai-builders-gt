@@ -2,6 +2,7 @@ import {
   COMMUNITY_CTA_LABEL,
   COMMUNITY_WHATSAPP_URL,
 } from "./community"
+import { LEGAL_CONTACT_EMAIL } from "./legal"
 import type { EventContent } from "./types"
 
 const INSTAGRAM_URL = "https://instagram.com/aibuilders.gt_"
@@ -629,7 +630,7 @@ export const event: EventContent = {
     ],
   },
   footer: {
-    contactEmail: "eswinstuardporojcastro@gmail.com",
+    contactEmail: LEGAL_CONTACT_EMAIL,
     instagramHandle: "@aibuilders.gt_",
     instagramUrl: INSTAGRAM_URL,
     whatsappLabel: "WhatsApp",

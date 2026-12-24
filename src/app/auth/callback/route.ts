@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { createClient } from "@/lib/supabase/server"
 import { ENTRY_ERROR, entrarErrorPath, type EntryError } from "@/lib/auth/entry"
+import { BUILDER_STATUS } from "@/lib/status"
 
 // Los redirects usan el origen del request: así sirve en producción y en previews de Vercel.
 function to(request: NextRequest, path: string) {
@@ -27,11 +28,11 @@ export async function GET(request: NextRequest) {
     if (rpcError || !data || typeof data !== "object") return fail(request, next, ENTRY_ERROR.failed)
 
     const status = (data as { status?: string }).status
-    if (status === "hidden") {
+    if (status === BUILDER_STATUS.hidden) {
       await supabase.auth.signOut()
       return fail(request, next, ENTRY_ERROR.hidden)
     }
-    if (status === "pending") {
+    if (status === BUILDER_STATUS.pending) {
       return to(request, `/bienvenida?next=${encodeURIComponent(next)}`)
     }
     return to(request, next)

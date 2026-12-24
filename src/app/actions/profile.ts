@@ -18,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { parseTopics } from "@/lib/topics"
 import { ENTRAR_DELETED_PATH, ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
+import { BUILDER_STATUS, PROJECT_STATUS } from "@/lib/status"
 
 export type OnboardingState = {
   error?: string
@@ -226,8 +227,8 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
 
   const own = await loadOwnBuilder(supabase)
   if (!own) return { error: SAVE_ERROR }
-  if (own.status === "pending") redirect("/bienvenida")
-  if (own.status === "hidden") redirect(entrarErrorPath(ENTRY_ERROR.hidden))
+  if (own.status === BUILDER_STATUS.pending) redirect("/bienvenida")
+  if (own.status === BUILDER_STATUS.hidden) redirect(entrarErrorPath(ENTRY_ERROR.hidden))
 
   const avatarPath = text(formData, "avatar_path").trim()
   if (avatarPath && avatarPath !== own.avatar_path && !avatarPath.startsWith(`${userId}/`)) {
@@ -362,7 +363,7 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
     const { data: used, error: usedError } = await admin
       .from("projects")
       .select("cover_path")
-      .neq("status", "hidden")
+      .neq("status", PROJECT_STATUS.hidden)
       .like("cover_path", `${userId}/%`)
     if (usedError) throw usedError
     const keep = new Set((used ?? []).map((r: { cover_path: string | null }) => r.cover_path))

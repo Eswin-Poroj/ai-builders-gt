@@ -114,7 +114,15 @@ Fusionalo y esperá a que el deploy de producción quede **Ready**. Abrí `https
 
 Corré el archivo en el SQL Editor. No depende del orden con el deploy (se puede antes o después), pero **mientras falte no sale ningún correo de invitación**. La invitación igual aparece en `/perfil`.
 
-### 7. Webhook de publicación
+### 7. Aplicar `20261214120000_red_ajustes.sql`
+
+Corré el archivo en el SQL Editor. Se puede **antes o después del deploy** (paso 4) y no depende de los pasos 5 y 6: solo reemplaza funciones que ya existen. Es idempotente: si dudás si ya la corriste, corréla otra vez.
+
+- Publicar un proyecto ya no publica a integrantes sin foto (ni a quienes solo están invitados).
+- Un perfil oculto con una sesión abierta ya no edita proyectos, no invita ni acepta invitaciones, ni cambia su perfil.
+- En `/perfil`, una invitación enlaza a la página del proyecto solo si ya está publicado. Mientras falte esta migración, las invitaciones salen sin enlace (solo el título y los botones).
+
+### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.
 
@@ -124,7 +132,7 @@ Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se que
 - Tipo: HTTP Request, `POST` a `https://aibuildersgt.com/api/hooks/projects`
 - Header: `x-projects-secret` con el mismo valor de la variable `PROJECTS_SECRET` de Vercel (el mismo header que usa el de `/api/revalidate`).
 
-### 8. Agregarte como admin
+### 9. Agregarte como admin
 
 Primero entrá una vez al sitio con tu cuenta. Después:
 
@@ -133,12 +141,15 @@ select id, email from auth.users where lower(email) = lower('TU_CORREO');
 ```
 
 ```sql
-insert into private.admins (user_id) values ('TU_ID') on conflict do nothing;
+insert into private.admins (user_id) values ('TU_ID') on conflict do nothing
+returning user_id;
 ```
+
+Si no devuelve ninguna fila, ya estabas.
 
 Hoy ninguna pantalla ni política usa esta tabla: se modera desde Supabase. Queda lista para más adelante. No tiene relación con `ORGANIZER_EMAILS`, que solo decide quién recibe correos.
 
-### 9. Antes de anunciar
+### 10. Antes de anunciar
 
 1. Cargá el correo de cada persona precargada (ver "Entregar un perfil a su dueño").
 2. Sacá de público las filas de prueba (ver "Ocultar").
@@ -187,26 +198,33 @@ order by p.submitted_at;
 Te llega un correo por cada uno; igual revisá la cola cada martes, antes de Builders en Vivo. Mirá que los links existan y no sean maliciosos, y que el texto no traiga datos personales. Para publicar (o en Table Editor, cambiando `status`):
 
 ```sql
-update public.projects set status = 'published' where slug = 'SLUG' and status = 'pending';
+update public.projects set status = 'published' where slug = 'SLUG' and status = 'pending'
+returning slug, status;
 ```
 
-Para rechazar, `status = 'rejected'`. No sale correo y no hay campo para la nota: escribile a la persona.
+Tiene que devolver 1 fila con `published`. Si no devuelve ninguna, el slug no existe o ya no estaba en revisión.
+
+Para rechazar, lo mismo con `status = 'rejected'`. No sale correo y no hay campo para la nota: escribile a la persona.
 
 ### Ocultar
 
 Un proyecto:
 
 ```sql
-update public.projects set status = 'hidden' where slug = 'SLUG';
+update public.projects set status = 'hidden' where slug = 'SLUG'
+returning slug, status;
 ```
 
 El perfil de alguien con cuenta:
 
 ```sql
-update public.builders set status = 'hidden' where handle = 'HANDLE';
+update public.builders set status = 'hidden' where handle = 'HANDLE'
+returning handle, status;
 ```
 
-Ocultar el perfil no oculta sus proyectos: ocultalos aparte. La persona ya no puede volver a entrar, pero una sesión que ya tenga abierta todavía puede editar sus proyectos. Si es un abuso, además bloqueá la cuenta en Authentication → Users.
+En los dos casos tiene que devolver 1 fila; si no devuelve ninguna, revisá el slug o el handle.
+
+Ocultar el perfil no oculta sus proyectos: ocultalos aparte. La persona ya no puede volver a entrar, y con `20261214120000` aplicada una sesión que ya tenga abierta tampoco edita ni invita. Si es un abuso, además bloqueá la cuenta en Authentication → Users.
 
 Una fila sin cuenta que no debe aparecer (por ejemplo, de una prueba). Primero mirá cuáles hay:
 
@@ -219,10 +237,11 @@ order by b.created_at;
 ```
 
 ```sql
-update public.builders set status = 'pending' where handle = 'HANDLE' and auth_user_id is null;
+update public.builders set status = 'pending' where handle = 'HANDLE' and auth_user_id is null
+returning handle, status;
 ```
 
-Con `pending` deja de verse y, si tiene un correo cargado, la persona todavía puede reclamarlo y completarlo con foto. Con `hidden` no podría entrar. Ojo: publicar un proyecto donde esa fila es integrante la vuelve a publicar.
+Tiene que devolver 1 fila. Con `pending` deja de verse y, si tiene un correo cargado, la persona todavía puede reclamarlo y completarlo con foto. Con `hidden` no podría entrar. Ojo: si la fila tiene foto, publicar un proyecto donde es integrante aceptada la vuelve a publicar (sin foto ya no, desde `20261214120000`). Para que no vuelva nunca, usá `hidden`.
 
 ### Entregar un perfil a su dueño (`builder_claims`)
 
@@ -232,10 +251,11 @@ Cargá el correo **antes** de que la persona entre por primera vez: el de su cue
 insert into private.builder_claims (builder_id, email)
 select id, lower(trim('CORREO')) from public.builders
 where handle = 'HANDLE' and auth_user_id is null
-on conflict do nothing;
+on conflict do nothing
+returning builder_id, email;
 ```
 
-Tiene que decir 1 fila. Si dice 0, el handle no existe, ya tiene cuenta o el correo ya estaba. Quiénes faltan:
+Tiene que devolver 1 fila con el correo. Si no devuelve ninguna, el handle no existe, ya tiene cuenta o ese correo ya estaba cargado: revisalo antes de avisarle a la persona, o al entrar va a quedar con un perfil nuevo y vacío. Quiénes faltan:
 
 ```sql
 select b.handle, b.display_name from public.builders b
@@ -253,12 +273,15 @@ insert into public.builder_milestones (builder_id, happened_on, label, source)
 select id, date '2026-09-19', 'Speaker en el Building with AI Summit, en Xela', 'event'
 from public.builders
 where handle in ('HANDLE_1', 'HANDLE_2')
-on conflict do nothing;
+on conflict do nothing
+returning builder_id, label;
 ```
+
+Devuelve una fila por persona. Si falta alguna, revisá su handle (o ya tenía ese hito ese día).
 
 ### Unir perfiles duplicados
 
-Pasa cuando alguien entra con un correo distinto al cargado: queda el perfil precargado (sin cuenta) y uno nuevo (con cuenta). Esto le pasa la cuenta al precargado y borra el nuevo. Del nuevo se conservan contacto, avisos, proyectos, invitaciones e hitos; su nombre, foto y textos se pierden, así que avisale que los revise en `/perfil`. Cambiá los dos handles y corré el bloque completo:
+Pasa cuando alguien entra con un correo distinto al cargado: queda el perfil precargado (sin cuenta) y uno nuevo (con cuenta). Esto le pasa la cuenta al precargado y borra el nuevo. Del nuevo se conservan contacto, avisos, proyectos, invitaciones e hitos; si el precargado ya estaba en un proyecto como invitado y el nuevo como integrante, queda como integrante. La foto del nuevo se usa solo si el precargado no tenía; su nombre y textos se pierden, así que avisale que los revise en `/perfil`. Si al final ninguno de los dos tenía foto, el perfil queda `pending` y la persona lo termina en `/bienvenida`. Cambiá los dos handles y corré el bloque completo:
 
 ```sql
 do $$
@@ -266,10 +289,11 @@ declare
   v_keep uuid;
   v_drop uuid;
   v_user uuid;
+  v_avatar text;
 begin
   select id into v_keep from public.builders
     where handle = 'HANDLE_PRECARGADO' and auth_user_id is null;
-  select id, auth_user_id into v_drop, v_user from public.builders
+  select id, auth_user_id, avatar_path into v_drop, v_user, v_avatar from public.builders
     where handle = 'HANDLE_NUEVO' and auth_user_id is not null;
   if v_keep is null or v_drop is null then
     raise exception 'Revisá los handles: el precargado no debe tener cuenta y el nuevo sí';
@@ -281,7 +305,8 @@ begin
   insert into public.project_builders (project_id, builder_id, role, position, status, invited_by)
     select project_id, v_keep, role, position, status, invited_by
     from public.project_builders where builder_id = v_drop
-    on conflict (project_id, builder_id) do nothing;
+    on conflict (project_id, builder_id) do update set status = 'accepted'
+      where excluded.status = 'accepted';
   update public.project_builders set invited_by = v_keep where invited_by = v_drop;
   update public.projects set created_by = v_keep where created_by = v_drop;
 
@@ -291,9 +316,22 @@ begin
     on conflict do nothing;
 
   delete from public.builders where id = v_drop;
-  update public.builders set auth_user_id = v_user, status = 'published' where id = v_keep;
+  update public.builders set
+    auth_user_id = v_user,
+    avatar_path = coalesce(avatar_path, v_avatar),
+    status = (case when coalesce(avatar_path, v_avatar) is null then 'pending' else 'published' end)::public.builder_status
+  where id = v_keep;
 end $$;
 ```
+
+Comprobalo:
+
+```sql
+select handle, status, avatar_path, auth_user_id is not null as con_cuenta
+from public.builders where handle in ('HANDLE_PRECARGADO', 'HANDLE_NUEVO');
+```
+
+Tiene que salir una sola fila, la del precargado, con cuenta.
 
 ### Crear el perfil de un speaker aceptado
 
@@ -319,18 +357,22 @@ update public.builders set speaker_key = 'SPEAKER_KEY' where handle = 'HANDLE';
 
 ```sql
 insert into public.builders (handle, display_name, headline, avatar_path, status, speaker_key)
-values ('HANDLE', 'NOMBRE', 'Speaker de Builders en Vivo', 'speakers/SPEAKER_KEY.jpg', 'published', 'SPEAKER_KEY');
+values ('HANDLE', 'NOMBRE', 'Speaker de Builders en Vivo', 'speakers/SPEAKER_KEY.jpg', 'published', 'SPEAKER_KEY')
+returning id, handle;
 
 insert into private.builder_claims (builder_id, email)
 select id, lower(trim('CORREO')) from public.builders where handle = 'HANDLE'
-on conflict do nothing;
+on conflict do nothing
+returning builder_id, email;
 ```
+
+Cada `insert` tiene que devolver 1 fila. Si el segundo no devuelve ninguna, el handle está mal escrito o ese correo ya estaba.
 
 Si esa persona borra su cuenta, borrá a mano su foto de `speakers/`.
 
 ## Otra base (pruebas o proyecto nuevo)
 
-Aplicá, una vez cada una y en este orden: `20261203120000`, `20261205120000`, `20261210120000`, `20261210120100`, después desplegá el código, y por último `20261212120000` y `20261213120000` (en una base sin sitio en producción podés correr todo seguido, en orden de nombre).
+Aplicá, una vez cada una y en este orden: `20261203120000`, `20261205120000`, `20261210120000`, `20261210120100`, después desplegá el código, y por último `20261212120000`, `20261213120000` y `20261214120000` (en una base sin sitio en producción podés correr todo seguido, en orden de nombre). `20261214120000` puede ir antes o después del deploy y se puede volver a correr; las demás, una sola vez.
 
 **Antes de la carga inicial (`20261210120100`)** revisá si alguno de sus handles ya existe. La carga sobrescribe las filas sin cuenta que coincidan:
 

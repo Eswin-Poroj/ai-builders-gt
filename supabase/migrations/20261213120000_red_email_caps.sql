@@ -17,7 +17,7 @@ alter table private.invite_email_log force row level security;
 revoke all on table private.invite_email_log from public, anon, authenticated;
 
 -- true = hay que mandar el correo ahora (y queda anotado). false si no hay una
--- invitación pendiente, la persona no tiene cuenta o apagó esos avisos, o hoy
+-- invitación pendiente, el proyecto está oculto o rechazado, la persona no tiene cuenta o apagó esos avisos, o hoy
 -- ya se anotó uno. Solo la llama el servidor (service_role): el esquema
 -- `private` no se expone por la API.
 create or replace function public.claim_invite_email(p_project uuid, p_builder uuid)
@@ -31,10 +31,12 @@ begin
     select 1
     from public.project_builders pb
     join public.builders b on b.id = pb.builder_id
+    join public.projects p on p.id = pb.project_id
     left join private.builder_contacts c on c.builder_id = b.id
     where pb.project_id = p_project
       and pb.builder_id = p_builder
       and pb.status = 'invited'
+      and p.status in ('pending', 'published')
       and b.auth_user_id is not null
       and coalesce(c.notify_invites, true)
   ) then

@@ -64,6 +64,23 @@ begin
   assert public.claim_invite_email(p, beto), 'otro día sí';
 end $$;
 
+-- En un proyecto oculto o rechazado no sale correo ni se anota.
+delete from private.invite_email_log where sent_on = (now() at time zone 'America/Guatemala')::date;
+do $$
+declare
+  p constant uuid := '40000000-0000-0000-0000-000000000001';
+  beto constant uuid := '30000000-0000-0000-0000-000000000002';
+  s text;
+begin
+  foreach s in array array['hidden', 'rejected'] loop
+    update public.projects set status = s::public.project_status where id = p;
+    assert not public.claim_invite_email(p, beto), 'proyecto ' || s;
+    assert (select count(*) from private.invite_email_log) = 1, s || ' no anota';
+  end loop;
+  update public.projects set status = 'pending' where id = p;
+  assert public.claim_invite_email(p, beto), 'de vuelta en revisión sí';
+end $$;
+
 -- Volver a aplicar la migración no falla ni borra el registro.
 \ir ../migrations/20261213120000_red_email_caps.sql
 do $$

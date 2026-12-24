@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import { ProposeTalkForm } from "@/components/charlas/propose-talk-form"
-import { CHARLAS_SEASON, SPEAKER_PHOTOS } from "@/content/home"
+import { CHARLAS_SEASON } from "@/content/home"
 import { dayLabel, openTuesdays } from "@/lib/charlas/feed"
 import { getTalks } from "@/lib/charlas/luma-feed"
+import { getSpeakerPhotos } from "@/lib/charlas/speaker-photos"
 import "@/components/charlas/proponer.css"
 
 export const metadata: Metadata = {
@@ -18,9 +19,9 @@ export const metadata: Metadata = {
 export const revalidate = 3600
 
 export default async function ProponerCharlaPage() {
-  const talks = await getTalks()
+  const [talks, photos] = await Promise.all([getTalks(), getSpeakerPhotos()])
   const tuesdays = openTuesdays(talks, new Date(), CHARLAS_SEASON, 8).map((dateKey) => ({ dateKey, ...dayLabel(dateKey) }))
-  const faces = Object.entries(SPEAKER_PHOTOS)
+  const faces = Object.entries(photos)
 
   return (
     <div className="pc">
@@ -48,7 +49,7 @@ export default async function ProponerCharlaPage() {
           <p className="pc-faces-label">Ya pasaron por aquí</p>
           <div className="pc-faces">
             {faces.map(([slug, src]) => (
-              <Image key={slug} src={src} alt="" width={104} height={104} sizes="52px" />
+              <Image key={slug} src={src} alt="" width={104} height={104} sizes="52px" unoptimized={src.startsWith("http")} />
             ))}
           </div>
         </aside>

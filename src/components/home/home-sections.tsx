@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { event } from "@/content/event"
 import { pastCommunityEvents } from "@/content/events"
-import { BUILDERS, FAQ, HOME_LINKS } from "@/content/home"
+import { FAQ, HOME_LINKS } from "@/content/home"
 
 /** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
 export function HomeNav({ base = "" }: { base?: "" | "/" }) {
@@ -117,7 +117,7 @@ export function Faq() {
   )
 }
 
-export function JoinCta() {
+export function JoinCta({ faces = [] }: { faces?: string[] }) {
   return (
     <section id="grupo" className="hm-join-wrap" aria-labelledby="hm-join-title">
       <div className="hm-join">
@@ -131,11 +131,13 @@ export function JoinCta() {
           </p>
         </div>
         <div className="hm-join-side">
-          <div className="hm-faces" aria-hidden="true">
-            {BUILDERS.slice(0, 6).map((b) => (
-              <Image key={b.id} src={b.photo} alt="" width={104} height={104} sizes="52px" />
-            ))}
-          </div>
+          {faces.length > 0 && (
+            <div className="hm-faces" aria-hidden="true">
+              {faces.slice(0, 6).map((src) => (
+                <Image key={src} src={src} alt="" width={104} height={104} sizes="52px" unoptimized={src.startsWith("http")} />
+              ))}
+            </div>
+          )}
           <a href={HOME_LINKS.whatsapp} target="_blank" rel="noreferrer" className="hm-btn hm-btn-mint hm-btn-lg">
             Unite a la comunidad
           </a>

@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { event } from "@/content/event"
 import { pastCommunityEvents } from "@/content/events"
-import { FAQ, HOME_LINKS } from "@/content/home"
+import { FAQ, HOME_LINKS, SHOW_PATH } from "@/content/home"
 import { AccountButton } from "@/components/home/account-button"
 
 /** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
@@ -42,9 +42,9 @@ export function Paths() {
             <span className="hm-path-cta">Ver charlas</span>
           </a>
           <Link href={HOME_LINKS.submitProject} className="hm-path hm-path-show">
-            <span className="hm-serif hm-path-title">Quiero mostrar lo que hice</span>
-            <span>Mandá tu proyecto. Lo revisamos y aparecés en el mapa con tu nombre.</span>
-            <span className="hm-path-cta">Mandá tu proyecto</span>
+            <span className="hm-serif hm-path-title">{SHOW_PATH.title}</span>
+            <span>{SHOW_PATH.body}</span>
+            <span className="hm-path-cta">{SHOW_PATH.cta}</span>
           </Link>
           <Link href={HOME_LINKS.proposeTalk} className="hm-path hm-path-talk">
             <span className="hm-serif hm-path-title">Quiero dar una charla</span>

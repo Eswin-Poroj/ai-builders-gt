@@ -10,6 +10,14 @@ export const HOME_LINKS = {
   whatsapp: COMMUNITY_WHATSAPP_URL,
 }
 
+/* ---------- ¿Por dónde empezás? ---------- */
+
+export const SHOW_PATH = {
+  title: "Quiero mostrar lo que hice",
+  body: "Entrá con Google, GitHub o un enlace a tu correo, armá tu perfil con foto y subí tu proyecto. El primero lo revisamos antes de publicarlo.",
+  cta: "Subí tu proyecto",
+}
+
 /* ---------- Charlas ---------- */
 
 /** Pausas y fechas apartadas de Builders en Vivo. Editar cada temporada. */

@@ -8,6 +8,7 @@ import { gtDateKey, longDateLabel, pastSpeakers, type Talk } from "@/lib/charlas
 import { LINK_LABEL, PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
 import { createPublicClient } from "@/lib/supabase/public"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
+import { BUILDER_STATUS, PROJECT_STATUS } from "@/lib/status"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
 
@@ -72,7 +73,7 @@ const fetchSkyRows = unstable_cache(
     const { data, error } = await createPublicClient()
       .from("builders")
       .select(SKY_COLUMNS)
-      .eq("status", "published")
+      .eq("status", BUILDER_STATUS.published)
     if (error) throw new Error(error.message)
     return (data ?? []) as unknown as RawSkyBuilder[]
   },
@@ -122,7 +123,7 @@ async function buildConstellation(
       }
       const projects = (row.project_builders ?? [])
         .map((link) => link.projects)
-        .filter((p): p is NonNullable<typeof p> => Boolean(p) && p!.status === "published")
+        .filter((p): p is NonNullable<typeof p> => Boolean(p) && p!.status === PROJECT_STATUS.published)
         .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
       for (const p of projects) {
         if (p.published_at) steps.push({ date: dateKeyOf(p.published_at), what: `Publicó ${p.title}` })
@@ -157,7 +158,7 @@ const fetchCards = unstable_cache(
     const { data, error } = await createPublicClient()
       .from("builders")
       .select(CARD_COLUMNS)
-      .eq("status", "published")
+      .eq("status", BUILDER_STATUS.published)
     if (error) throw new Error(error.message)
     const url = getSupabasePublicEnv().url
     return ((data ?? []) as unknown as RawCard[])
@@ -183,7 +184,7 @@ const fetchSpeakerPhotos = unstable_cache(
     const { data, error } = await createPublicClient()
       .from("builders")
       .select("speaker_key, avatar_path")
-      .eq("status", "published")
+      .eq("status", BUILDER_STATUS.published)
       .not("speaker_key", "is", null)
     if (error) throw new Error(error.message)
     const url = getSupabasePublicEnv().url

@@ -1,0 +1,315 @@
+/* /bienvenida. Usa los tokens de .hm (home.css). */
+.bv {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background:
+    radial-gradient(50% 32% at 92% 0%, rgba(91, 33, 182, 0.5), transparent 70%),
+    radial-gradient(40% 30% at 0% 60%, rgba(15, 118, 110, 0.25), transparent 70%),
+    var(--ink);
+}
+.bv-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 120px var(--gutter) 72px;
+}
+.bv-center .bv-main {
+  display: grid;
+  place-items: center;
+}
+.bv-head {
+  margin-bottom: 28px;
+}
+.bv-title {
+  margin: 0;
+  font-size: clamp(38px, 5vw, 60px);
+  line-height: 1.02;
+  font-weight: 600;
+}
+.bv-lede {
+  margin: 12px 0 0;
+  max-width: 40rem;
+  font-size: 18px;
+  color: var(--mist);
+}
+.bv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  align-items: start;
+}
+.bv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+.bv-card-narrow {
+  max-width: 520px;
+  align-items: flex-start;
+}
+.bv-photo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.bv-photo-circle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  overflow: hidden;
+  cursor: pointer;
+  color: var(--mist);
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  background: rgba(15, 10, 30, 0.6);
+}
+.bv-photo-circle:not([data-empty]) {
+  border-style: solid;
+  border-color: var(--mint);
+}
+.bv-photo-circle img,
+.bv-star-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bv-photo-title {
+  font-weight: 700;
+  cursor: pointer;
+}
+.bv-req {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--mist);
+}
+.bv-photo-circle:has(+ .hm-sr:focus-visible) {
+  outline: 3px solid var(--mint);
+  outline-offset: 3px;
+}
+.bv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bv-field label,
+.bv-fieldset legend {
+  font-size: 15px;
+  font-weight: 600;
+}
+.bv-label-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.bv-count {
+  font-weight: 400;
+  color: var(--mist);
+}
+.bv-field input,
+.bv-field select,
+.bv-sub {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 10, 30, 0.6);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.bv-field select option {
+  color: #0f0a1e;
+}
+.bv-field input:focus-visible,
+.bv-field select:focus-visible,
+.bv-sub:focus-visible,
+.bv-chip:focus-visible,
+.bv-check input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.bv-help {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mist);
+}
+.bv-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.bv-contact {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(94, 234, 212, 0.6);
+}
+.bv-contact legend {
+  padding: 0 8px;
+}
+.bv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bv-chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.bv-chip[aria-pressed="true"] {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--ink);
+  font-weight: 700;
+}
+.bv-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.bv-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.bv-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mint);
+}
+.bv-sub {
+  margin-left: 30px;
+}
+.bv-field-error {
+  font-size: 14px;
+  color: #fda4af;
+}
+[data-bad] > input,
+[data-bad] > select,
+[data-bad] .bv-photo-circle {
+  border-color: #f43f5e;
+}
+.bv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mint);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bv-error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.5);
+  font-size: 15px;
+}
+.bv-submit {
+  align-self: flex-start;
+  cursor: pointer;
+}
+.bv-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.bv-preview {
+  position: sticky;
+  top: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bv-preview-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+.bv-star {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 24px;
+  text-align: center;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: radial-gradient(70% 60% at 50% 0%, rgba(94, 234, 212, 0.14), transparent 70%), rgba(255, 255, 255, 0.04);
+}
+.bv-star-photo {
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  overflow: hidden;
+  color: var(--mist);
+  background: rgba(15, 10, 30, 0.6);
+  box-shadow: 0 0 0 4px var(--ink), 0 0 0 7px var(--mint), 0 0 40px rgba(94, 234, 212, 0.35);
+  margin-bottom: 14px;
+}
+.bv-star-name {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bv-star-line {
+  margin: 0;
+  color: var(--mist);
+  overflow-wrap: anywhere;
+}
+.bv-star-loc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mint-soft);
+}
+.bv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bv-tags li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  border: 1px solid rgba(94, 234, 212, 0.5);
+  color: var(--mint-soft);
+}
+@media (max-width: 860px) {
+  .bv-grid {
+    grid-template-columns: 1fr;
+  }
+  .bv-preview {
+    position: static;
+    order: -1;
+  }
+}

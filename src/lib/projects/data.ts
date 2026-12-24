@@ -10,6 +10,8 @@ import type {
   ProjectSummary,
 } from "@/lib/projects/types"
 import type { ProjectCategory, ProjectStage } from "@/lib/projects/validate"
+import { avatarUrl } from "@/lib/builders/avatar"
+import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { createPublicClient, publicStorageUrl } from "@/lib/supabase/public"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
@@ -172,7 +174,7 @@ const fetchBuilder = unstable_cache(
       headline: row.headline,
       location: row.location,
       bio: row.bio,
-      avatarUrl: publicStorageUrl(PROJECTS_BUCKET, row.avatar_path),
+      avatarUrl: avatarUrl(row.avatar_path, getSupabasePublicEnv().url),
       links: row.links ?? {},
       projects,
     }

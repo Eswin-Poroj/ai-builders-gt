@@ -1,4 +1,13 @@
-// Piezas puras de los correos (sin imports: las corre `node --test`).
+// Piezas puras de los correos. Solo imports de tipos (se borran al correr
+// `node --test`): los estados se escriben aquí, tipados contra ProjectStatus, y
+// helpers.test.ts los compara con PROJECT_STATUS.
+import type { ProjectStatus } from "@/lib/status"
+
+/** El paso que avisa "ya está publicado": de en revisión a publicado. */
+export const PUBLISH_TRANSITION = {
+  from: "pending" satisfies ProjectStatus,
+  to: "published" satisfies ProjectStatus,
+} as const
 
 /** `ORGANIZER_EMAILS`: separados por coma, recortados, sin vacíos ni repetidos. */
 export function parseEmailList(value: string | undefined): string[] {
@@ -21,7 +30,7 @@ export function publishedProject(payload: unknown): PublishedProject | null {
   if (!body || body.type !== "UPDATE" || body.table !== "projects" || body.schema !== "public") return null
   const record = asObject(body.record)
   const old = asObject(body.old_record)
-  if (!record || !old || old.status !== "pending" || record.status !== "published") return null
+  if (!record || !old || old.status !== PUBLISH_TRANSITION.from || record.status !== PUBLISH_TRANSITION.to) return null
   const id = asText(record.id)
   const slug = asText(record.slug)
   const title = asText(record.title)

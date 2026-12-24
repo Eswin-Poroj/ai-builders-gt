@@ -1,7 +1,8 @@
 // Corre con: npm test (node --test con tipos removidos; sin dependencias).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { parseEmailList, publishedProject, studioHint } from "./helpers.ts"
+import { PROJECT_STATUS } from "../status.ts"
+import { PUBLISH_TRANSITION, parseEmailList, publishedProject, studioHint } from "./helpers.ts"
 
 test("parseEmailList recorta, quita vacíos y repetidos", () => {
   assert.deepEqual(parseEmailList(" a@x.gt, ,b@x.gt,, a@x.gt "), ["a@x.gt", "b@x.gt"])
@@ -40,4 +41,9 @@ test("studioHint enlaza al editor del proyecto de Supabase cuando se puede", () 
   assert.match(studioHint("ojo", "https://abcd.supabase.co"), /https:\/\/supabase\.com\/dashboard\/project\/abcd\/editor/)
   assert.match(studioHint("ojo", undefined), /projects.*ojo.*published/)
   assert.doesNotMatch(studioHint("ojo", "http://localhost:54321"), /supabase\.com/)
+})
+
+test("PUBLISH_TRANSITION usa los valores de PROJECT_STATUS", () => {
+  assert.equal(PUBLISH_TRANSITION.from, PROJECT_STATUS.pending)
+  assert.equal(PUBLISH_TRANSITION.to, PROJECT_STATUS.published)
 })

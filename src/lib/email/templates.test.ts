@@ -38,14 +38,16 @@ test("cada plantilla trae la URL completa y por qué llega", () => {
   }
 })
 
-test("los avisos a miembros enlazan a /perfil; el de organizadores no", () => {
+test("solo la invitación enlaza a los avisos de /perfil (es el único aviso que se apaga ahí)", () => {
   const [published, invite, review] = all("Ojo de roya", "Ana")
-  for (const mail of [published, invite]) {
-    assert.ok(mail.html.includes(`href="${SITE}/perfil"`), mail.html)
-    assert.match(mail.text, /https:\/\/aibuildersgt\.com\/perfil$/m)
+  assert.ok(invite.html.includes(`href="${SITE}/perfil"`), invite.html)
+  assert.match(invite.text, /https:\/\/aibuildersgt\.com\/perfil$/m)
+  assert.ok(invite.text.includes("Tus avisos por correo se manejan en tu perfil"))
+  for (const mail of [published, review]) {
+    assert.ok(!mail.html.includes("/perfil"), mail.html)
+    assert.ok(!mail.text.includes("/perfil"), mail.text)
+    assert.ok(!mail.text.includes("Tus avisos por correo"), mail.text)
   }
-  assert.ok(!review.html.includes("/perfil"))
-  assert.ok(!review.text.includes("/perfil"))
 })
 
 test("el asunto es una sola línea", () => {

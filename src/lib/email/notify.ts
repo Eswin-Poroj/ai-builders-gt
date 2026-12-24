@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email/send"
 import { inviteEmail, projectPublishedEmail, reviewPendingEmail } from "@/lib/email/templates"
 import { projectPath } from "@/lib/projects/constants"
 import { SITE_URL } from "@/lib/site"
+import { BUILDER_STATUS, MEMBER_STATUS } from "@/lib/status"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 type Admin = ReturnType<typeof createAdminClient>
@@ -102,26 +103,27 @@ export async function notifyInvite(slug: string, inviteeId: string, inviterId: s
   }
 }
 
-/** Proyecto publicado → un correo a cada miembro aceptado con cuenta. */
+/** Proyecto publicado → un correo a cada miembro aceptado con cuenta y perfil no oculto. */
 export async function notifyPublished(project: PublishedProject) {
   try {
     const admin = createAdminClient()
     const { data, error } = await admin
       .from("project_builders")
-      .select("builders!inner(display_name, auth_user_id)")
+      .select("builders!inner(display_name, auth_user_id, status)")
       .eq("project_id", project.id)
-      .eq("status", "accepted")
+      .eq("status", MEMBER_STATUS.accepted)
     if (error) {
       logFailure("leer el equipo", error)
       return
     }
-    type Member = { display_name: string; auth_user_id: string | null }
+    type Member = { display_name: string; auth_user_id: string | null; status: string }
     const rows = (data ?? []) as unknown as { builders: Member }[]
     const url = `${SITE_URL}${projectPath(project.slug)}`
     // De uno en uno: Resend limita las peticiones por segundo.
     for (const { builders: member } of rows) {
       try {
-        if (!member.auth_user_id) continue
+        // Un perfil oculto por moderación no recibe avisos.
+        if (!member.auth_user_id || member.status === BUILDER_STATUS.hidden) continue
         const to = await accountEmail(admin, member.auth_user_id)
         if (!to) continue
         await sendEmail({ to, ...projectPublishedEmail({ name: member.display_name, title: project.title, url }) })

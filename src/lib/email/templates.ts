@@ -73,8 +73,8 @@ export function projectPublishedEmail({ name, title, url }: { name: string; titl
     title: "Tu proyecto ya está publicado",
     lines: [`Hola, ${name}.`, `${title} ya se puede ver en la red de builders. Compartilo con quien quieras.`],
     action: { url, label: "Ver el proyecto" },
+    // Sin el enlace a los avisos del perfil: este correo no se puede apagar desde ahí.
     reason: "Te llegó este correo porque sos parte del equipo de este proyecto en AI Builders GT.",
-    settingsUrl: profileUrl(url),
   })
 }
 

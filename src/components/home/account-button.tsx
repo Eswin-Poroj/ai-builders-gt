@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import type { User } from "@supabase/supabase-js"
+import { ENTRAR_PATH, entrarNextPath } from "@/lib/auth/entry"
 import { createClient } from "@/lib/supabase/client"
 
 type State = { status: "loading" } | { status: "out" } | { status: "in"; user: User }
@@ -45,9 +46,9 @@ export function AccountButton() {
   }
 
   if (state.status === "out") {
-    const next = pathname && pathname !== "/entrar" ? `?next=${encodeURIComponent(pathname)}` : ""
+    const href = pathname && pathname !== ENTRAR_PATH ? entrarNextPath(pathname) : ENTRAR_PATH
     return (
-      <Link href={`/entrar${next}`} prefetch={false}>
+      <Link href={href} prefetch={false}>
         Entrar
       </Link>
     )

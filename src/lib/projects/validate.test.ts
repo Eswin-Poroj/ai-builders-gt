@@ -1,8 +1,11 @@
 // Corre con: npm test (node --test con tipos removidos; sin dependencias).
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { NEED_STATUS } from "../status.ts"
 import { TOPICS } from "../topics.ts"
 import {
+  NEED_OPEN,
+  NEED_RESOLVED,
   PROJECT_TOPICS,
   classifyLink,
   isHttpsUrl,
@@ -181,4 +184,9 @@ test("helpers de URL", () => {
   assert.equal(classifyLink("https://github.com/x"), "github")
   assert.equal(classifyLink("https://gt.linkedin.com/in/x"), "linkedin")
   assert.equal(classifyLink("https://yeffrimic.github.io/hermes"), "website")
+})
+
+test("NEED_OPEN y NEED_RESOLVED son los valores de NEED_STATUS", () => {
+  assert.equal(NEED_OPEN, NEED_STATUS.open)
+  assert.equal(NEED_RESOLVED, NEED_STATUS.resolved)
 })

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+import { MEMBER_STATUS } from "@/lib/status"
 
 // Lee la cookie de sesión: es dinámica a propósito. La página del proyecto sigue
 // siendo estática; solo el botón "Editar" consulta aquí, ya montado el cliente.
@@ -27,7 +28,7 @@ export async function GET(_request: Request, { params }: Context) {
     const { data: rows, error } = await createAdminClient()
       .from("project_builders")
       .select("project_id, projects!inner(slug), builders!inner(auth_user_id)")
-      .eq("status", "accepted")
+      .eq("status", MEMBER_STATUS.accepted)
       .eq("projects.slug", slug)
       .eq("builders.auth_user_id", data.user.id)
       .limit(1)

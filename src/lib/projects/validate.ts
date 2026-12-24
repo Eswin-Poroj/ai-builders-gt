@@ -1,7 +1,9 @@
 // Validación del formulario de proyectos (/proyectos/nuevo y /editar).
-// Sin imports a propósito: se prueba con `npm test` (Node sin bundler).
+// Sin imports de valores a propósito: se prueba con `npm test` (Node sin
+// bundler). Los de tipos se borran al correr.
 // Espeja las reglas de public.create_project / update_project / set_project_needs;
 // la base vuelve a validar todo.
+import type { NeedStatus } from "@/lib/status"
 
 /** Los temas (igual que TOPICS en src/lib/topics.ts; una prueba los compara). */
 export const PROJECT_TOPICS = [
@@ -189,7 +191,9 @@ export function parseProject(formData: FormData): ProjectParse {
 
 /* ---------- ¿Qué buscás? ---------- */
 
-export type NeedStatus = "open" | "resolved"
+/** Los valores de NEED_STATUS (src/lib/status.ts), tipados contra él; validate.test.ts los compara. */
+export const NEED_OPEN = "open" satisfies NeedStatus
+export const NEED_RESOLVED = "resolved" satisfies NeedStatus
 
 export type NeedInput = { id?: string; title: string; detail: string | null; status?: NeedStatus }
 
@@ -216,8 +220,8 @@ export function parseNeeds(
       return { ok: false, error: "El detalle de una búsqueda puede tener hasta 200 caracteres." }
     }
     const status: NeedStatus | undefined =
-      row.status === "resolved" ? "resolved" : row.status === "open" ? "open" : undefined
-    if (status !== "resolved") open += 1
+      row.status === NEED_RESOLVED ? NEED_RESOLVED : row.status === NEED_OPEN ? NEED_OPEN : undefined
+    if (status !== NEED_RESOLVED) open += 1
     const id = row.id ? String(row.id) : undefined
     out.push({
       ...(id ? { id } : {}),

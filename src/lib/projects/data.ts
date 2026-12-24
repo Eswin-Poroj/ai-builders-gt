@@ -13,7 +13,7 @@ import type {
 import type { ProjectStage } from "@/lib/projects/validate"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { createPublicClient, publicStorageUrl } from "@/lib/supabase/public"
-import { PROJECT_STATUS } from "@/lib/status"
+import { NEED_STATUS, PROJECT_STATUS } from "@/lib/status"
 import { isTopic } from "@/lib/topics"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
@@ -85,7 +85,7 @@ function toBuilders(rows: RawProjectBuilder[] | null): ProjectBuilderRef[] {
 /** Solo las búsquedas abiertas, en el orden que les dio el equipo. */
 function openNeeds(rows: RawNeed[] | null): { title: string; detail: string | null }[] {
   return (rows ?? [])
-    .filter((need) => need.status === "open")
+    .filter((need) => need.status === NEED_STATUS.open)
     .sort((a, b) => a.position - b.position)
     .map((need) => ({ title: need.title, detail: need.detail }))
 }

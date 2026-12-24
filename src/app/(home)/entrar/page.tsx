@@ -5,6 +5,7 @@ import { event } from "@/content/event"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { listPublicBuilders } from "@/lib/builders/data"
 import "@/components/auth/entrar.css"
+import { ACCOUNT_DELETED, ENTRY_ERROR, isEntryError, type EntryError } from "@/lib/auth/entry"
 
 export const metadata: Metadata = {
   title: "Entrar | AI Builders GT",
@@ -25,12 +26,14 @@ async function faces(): Promise<{ handle: string; photo: string }[]> {
   }
 }
 
+const ERROR_MESSAGES: Record<EntryError, string> = {
+  [ENTRY_ERROR.failed]: "No pudimos completar tu entrada. El enlace pudo haber vencido: probá de nuevo.",
+  [ENTRY_ERROR.hidden]: `Tu perfil está oculto. Escribinos a ${event.footer.contactEmail} para revisarlo.`,
+}
+
 function errorMessage(code: string | undefined) {
   if (!code) return null
-  if (code === "oculto") {
-    return `Tu perfil está oculto. Escribinos a ${event.footer.contactEmail} para revisarlo.`
-  }
-  return "No pudimos completar tu entrada. El enlace pudo haber vencido: probá de nuevo."
+  return ERROR_MESSAGES[isEntryError(code) ? code : ENTRY_ERROR.failed]
 }
 
 export default async function EntrarPage({
@@ -42,7 +45,7 @@ export default async function EntrarPage({
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const next = safeNextPath(first(sp.next) ?? null)
   const message = errorMessage(first(sp.error))
-  const deleted = first(sp.cuenta) === "borrada"
+  const deleted = first(sp.cuenta) === ACCOUNT_DELETED
   const people = await faces()
 
   return (

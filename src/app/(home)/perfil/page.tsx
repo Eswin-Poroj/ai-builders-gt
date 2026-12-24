@@ -10,6 +10,7 @@ import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
 import "@/components/auth/perfil.css"
+import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 
 export const metadata: Metadata = {
   title: "Mi perfil | AI Builders GT",
@@ -74,7 +75,7 @@ export default async function PerfilPage() {
     return <Unavailable />
   }
   if (status === "pending") redirect("/bienvenida?next=%2Fperfil")
-  if (status === "hidden") redirect("/entrar?error=oculto")
+  if (status === "hidden") redirect(entrarErrorPath(ENTRY_ERROR.hidden))
 
   let row: Row | null = null
   let settings: Settings | null = null

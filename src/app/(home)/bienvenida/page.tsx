@@ -10,6 +10,7 @@ import { toHandle } from "@/lib/builders/validate"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
+import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 
 export const metadata: Metadata = {
   title: "Armá tu perfil | AI Builders GT",
@@ -71,7 +72,7 @@ export default async function BienvenidaPage({
   }
 
   if (status === "published") redirect("/perfil")
-  if (status === "hidden") redirect("/entrar?error=oculto")
+  if (status === "hidden") redirect(entrarErrorPath(ENTRY_ERROR.hidden))
 
   let row: Row | null = null
   try {

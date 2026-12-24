@@ -17,6 +17,7 @@ import { PROJECTS_BUCKET } from "@/lib/projects/constants"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { parseTopics } from "@/lib/topics"
+import { ENTRAR_DELETED_PATH, ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 
 export type OnboardingState = {
   error?: string
@@ -226,7 +227,7 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
   const own = await loadOwnBuilder(supabase)
   if (!own) return { error: SAVE_ERROR }
   if (own.status === "pending") redirect("/bienvenida")
-  if (own.status === "hidden") redirect("/entrar?error=oculto")
+  if (own.status === "hidden") redirect(entrarErrorPath(ENTRY_ERROR.hidden))
 
   const avatarPath = text(formData, "avatar_path").trim()
   if (avatarPath && avatarPath !== own.avatar_path && !avatarPath.startsWith(`${userId}/`)) {
@@ -379,7 +380,7 @@ export async function deleteAccount(_prev: DeleteState, formData: FormData): Pro
   }
   revalidateProfile()
   revalidatePath("/proyectos")
-  redirect("/entrar?cuenta=borrada")
+  redirect(ENTRAR_DELETED_PATH)
 }
 
 /** Borra los objetos bajo `<prefix>/` salvo los de `keep` (lista y quita; baja a subcarpetas). */

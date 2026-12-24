@@ -303,7 +303,7 @@ reset role;
 
 do $$
 begin
-  assert (select created_by = '30000000-0000-0000-0000-000000000001' and categories = '{otro}' and topics = '{agro,pymes}'
+  assert (select created_by = '30000000-0000-0000-0000-000000000001' and topics = '{agro,pymes}'
             and models = '{Claude}' and not featured and status = 'pending' and published_at is null
             and cover_path = 'aaaaaaaa-0000-0000-0000-000000000001/c.jpg'
           from public.projects where slug = 'mi-proyecto'), 'proyecto creado con sus datos';
@@ -448,7 +448,7 @@ declare
   r jsonb;
 begin
   r := public.my_invites();
-  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R."}]'::jsonb, 'my_invites de B: ' || r::text;
+  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R.", "status": "published"}]'::jsonb, 'my_invites de B: ' || r::text;
   assert r::text !~ '@', 'my_invites no trae correos';
   assert not exists (select 1 from public.project_builders where builder_id = (select id from public.builders where handle = 'beto-builder')),
     'B no lee su invitación por RLS';

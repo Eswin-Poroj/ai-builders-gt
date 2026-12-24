@@ -1,4 +1,5 @@
-import type { LinkKind, ProjectCategory, ProjectStage } from "@/lib/projects/validate"
+import type { LinkKind, ProjectStage } from "@/lib/projects/validate"
+import type { Topic } from "@/lib/topics"
 
 export type BuilderLinkKind = LinkKind | "x" | "instagram"
 export type BuilderLinks = Partial<Record<BuilderLinkKind, string>>
@@ -15,14 +16,17 @@ export type ProjectSummary = {
   title: string
   oneLiner: string
   stage: ProjectStage
-  categories: ProjectCategory[]
+  topics: Topic[]
   models: string[]
   coverUrl: string | null
   featured: boolean
   builders: ProjectBuilderRef[]
+  /** Búsquedas abiertas ("Busca: ..."). */
+  needs: { title: string }[]
 }
 
-export type ProjectDetail = ProjectSummary & {
+export type ProjectDetail = Omit<ProjectSummary, "needs"> & {
+  needs: { title: string; detail: string | null }[]
   problem: string
   stack: string[]
   repoUrl: string | null
@@ -41,5 +45,11 @@ export type BuilderProfile = {
   bio: string | null
   avatarUrl: string | null
   links: BuilderLinks
+  topics: Topic[]
+  books: string[]
+  speakerKey: string | null
+  /** Hitos cargados por organizadores (los de proyecto salen de `projectDates`). */
+  milestones: { happenedOn: string; label: string }[]
+  projectDates: { slug: string; title: string; publishedAt: string }[]
   projects: ProjectSummary[]
 }

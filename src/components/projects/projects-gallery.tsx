@@ -4,15 +4,12 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { ProjectCard } from "@/components/projects/project-card"
 import { projectsCopy } from "@/content/projects"
-import { CATEGORY_LABEL, PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
+import { PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
+import { filterProjects, modelKey } from "@/lib/projects/filter"
 import type { ProjectSummary } from "@/lib/projects/types"
-import { CATEGORIES, type ProjectCategory } from "@/lib/projects/validate"
+import { TOPICS, TOPIC_LABEL, isTopic, type Topic } from "@/lib/topics"
 
 const MAX_MODEL_FILTERS = 8
-
-function modelKey(model: string) {
-  return model.trim().toLowerCase()
-}
 
 /** Modelos más usados primero, con la grafía más común de cada uno. */
 function topModels(projects: ProjectSummary[]) {
@@ -32,41 +29,42 @@ function topModels(projects: ProjectSummary[]) {
 
 export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
   const copy = projectsCopy
-  const [category, setCategory] = useState<ProjectCategory | null>(null)
+  const [category, setCategory] = useState<Topic | null>(null)
   const [model, setModel] = useState<string | null>(null)
+  const [seeksHelp, setSeeksHelp] = useState(false)
 
   const categories = useMemo(
-    () => CATEGORIES.filter((item) => projects.some((project) => project.categories.includes(item))),
+    () => TOPICS.filter((item) => projects.some((project) => project.topics.includes(item))),
     [projects],
   )
   const models = useMemo(() => topModels(projects), [projects])
 
-  // Estado inicial desde la URL (?categoria=&modelo=) para que un filtro se pueda compartir.
+  // Estado inicial desde la URL (?tema=&modelo=) para que un filtro se pueda compartir.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const fromUrl = params.get("categoria")
-    if (fromUrl && (CATEGORIES as readonly string[]).includes(fromUrl)) {
-      setCategory(fromUrl as ProjectCategory)
+    const fromUrl = params.get("tema")
+    if (isTopic(fromUrl)) {
+      setCategory(fromUrl)
     }
     const modelFromUrl = params.get("modelo")
     if (modelFromUrl) setModel(modelKey(modelFromUrl))
+    if (params.get("busca") === "1") setSeeksHelp(true)
   }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (category) params.set("categoria", category)
-    else params.delete("categoria")
+    if (category) params.set("tema", category)
+    else params.delete("tema")
     if (model) params.set("modelo", model)
     else params.delete("modelo")
+    if (seeksHelp) params.set("busca", "1")
+    else params.delete("busca")
     const query = params.toString()
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
-  }, [category, model])
+  }, [category, model, seeksHelp])
 
-  const visible = projects.filter(
-    (project) =>
-      (!category || project.categories.includes(category)) &&
-      (!model || project.models.some((item) => modelKey(item) === model)),
-  )
+  const visible = filterProjects(projects, { topic: category, model, seeksHelp })
+  const anySeeksHelp = projects.some((project) => project.needs.length > 0)
 
   if (projects.length === 0) {
     return (
@@ -102,7 +100,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
               >
-                {CATEGORY_LABEL[item]}
+                {TOPIC_LABEL[item]}
               </button>
             ))}
           </div>
@@ -129,6 +127,19 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
                 {item.label}
               </button>
             ))}
+          </div>
+        ) : null}
+        {anySeeksHelp || seeksHelp ? (
+          <div className="pr-filter-row">
+            <span className="pr-filter-label">{copy.helpLabel}</span>
+            <button
+              type="button"
+              className="hm-chip"
+              aria-pressed={seeksHelp}
+              onClick={() => setSeeksHelp((value) => !value)}
+            >
+              {copy.seeksHelp}
+            </button>
           </div>
         ) : null}
       </div>

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { EditProjectLink } from "@/components/projects/edit-project-link"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCover } from "@/components/projects/project-cover"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
@@ -8,7 +9,6 @@ import { projectsCopy } from "@/content/projects"
 import { editionPath } from "@/content/edition-index"
 import { getEdition } from "@/content/editions"
 import {
-  CATEGORY_LABEL,
   PROJECTS_PATH,
   STAGE_LABEL,
   builderPath,
@@ -16,6 +16,7 @@ import {
 } from "@/lib/projects/constants"
 import { getPublishedProject, listPublishedProjects } from "@/lib/projects/data"
 import { projectsMetadata } from "@/lib/projects/seo"
+import { TOPIC_LABEL } from "@/lib/topics"
 import { youtubeVideoId } from "@/lib/youtube"
 import "@/components/projects/proyectos.css"
 
@@ -73,6 +74,7 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.title}
             </h1>
             <p className="pr-lede">{project.oneLiner}</p>
+            <EditProjectLink slug={project.slug} label={copy.edit} />
             {primary ? (
               <a className="hm-btn hm-btn-mint hm-btn-lg" href={primary[1]} data-cta="proyecto" {...EXTERNAL}>
                 {primary[0]} ↗
@@ -100,6 +102,23 @@ export default async function ProjectPage({ params }: PageProps) {
                   <YoutubeFacade videoId={videoId} title={project.title} />
                 </>
               ) : null}
+              {project.needs.length > 0 ? (
+                <>
+                  <h2 className="hm-serif pr-h2 pr-gap">
+                    {project.title} {copy.seeksHeading}
+                  </h2>
+                  <p>{copy.seeksLede}</p>
+                  <ul className="pr-needs">
+                    {project.needs.map((need, index) => (
+                      // Los títulos se pueden repetir: la llave es la posición.
+                      <li key={index}>
+                        <span className="pr-need-title">{need.title}</span>
+                        {need.detail ? <span className="pr-need-detail">{need.detail}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
             </div>
 
             <aside className="pr-facts-card" aria-label={copy.madeWith}>
@@ -111,7 +130,7 @@ export default async function ProjectPage({ params }: PageProps) {
                 </div>
                 <div>
                   <dt>{copy.category}</dt>
-                  <dd>{project.categories.map((category) => CATEGORY_LABEL[category]).join(", ")}</dd>
+                  <dd>{project.topics.map((topic) => TOPIC_LABEL[topic]).join(", ")}</dd>
                 </div>
                 {project.models.length > 0 ? (
                   <div>

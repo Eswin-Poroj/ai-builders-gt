@@ -1,15 +1,18 @@
 // Corre con: npm test (node --test con tipos removidos; sin dependencias).
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { NEED_STATUS } from "../status.ts"
+import { TOPICS } from "../topics.ts"
 import {
+  NEED_OPEN,
+  NEED_RESOLVED,
+  PROJECT_TOPICS,
   classifyLink,
   isHttpsUrl,
   isYouTubeUrl,
-  parseSubmission,
+  parseNeeds,
+  parseProject,
   splitList,
-  draftToFormData,
-  projectStepError,
-  type ProjectDraft,
 } from "./validate.ts"
 
 type Fields = Record<string, string | string[]>
@@ -20,20 +23,14 @@ function form(overrides: Fields = {}): FormData {
     one_liner: "Detecta roya en hojas de café con una foto",
     problem: "Los caficultores pierden cosecha porque detectan la roya tarde.",
     stage: "prototipo",
-    categories: ["rural-agricola"],
+    topic: ["agro"],
     models: "Modelo local, YOLO",
     stack: "Python",
     repo_url: "https://github.com/ejemplo/roya",
     demo_url: "",
     video_url: "",
     press_url: "",
-    member_name: ["Marta Ejemplo"],
-    member_role: ["Visión"],
-    member_headline: ["Agrónoma y dev"],
-    member_link: ["https://www.linkedin.com/in/marta"],
-    contact: "marta@example.com",
-    consent_publish: "on",
-    consent_team: "on",
+    cover_path: "",
     website: "",
   }
   const fields = { ...base, ...overrides }
@@ -44,118 +41,133 @@ function form(overrides: Fields = {}): FormData {
   return data
 }
 
-function fail(result: ReturnType<typeof parseSubmission>) {
+function fail(result: ReturnType<typeof parseProject>) {
   assert.equal(result.ok, false)
   if (result.ok) throw new Error("unreachable")
-  return result
+  return result.errors
 }
 
+test("la lista de temas del proyecto es la de src/lib/topics.ts", () => {
+  assert.deepEqual([...PROJECT_TOPICS], [...TOPICS])
+})
+
 test("caso feliz arma el payload de la RPC", () => {
-  const result = parseSubmission(form())
+  const result = parseProject(form())
   assert.equal(result.ok, true)
   if (!result.ok) return
-  assert.equal(result.data.project.title, "Ojo de roya")
-  assert.deepEqual(result.data.project.models, ["Modelo local", "YOLO"])
-  assert.equal(result.data.project.repo_url, "https://github.com/ejemplo/roya")
-  assert.equal(result.data.project.demo_url, null)
-  assert.deepEqual(result.data.team, [
-    {
-      name: "Marta Ejemplo",
-      role: "Visión",
-      headline: "Agrónoma y dev",
-      links: { linkedin: "https://www.linkedin.com/in/marta" },
-    },
-  ])
-  assert.equal(result.data.contact, "marta@example.com")
+  assert.equal(result.value.title, "Ojo de roya")
+  assert.deepEqual(result.value.topics, ["agro"])
+  assert.deepEqual(result.value.models, ["Modelo local", "YOLO"])
+  assert.deepEqual(result.value.stack, ["Python"])
+  assert.equal(result.value.repo_url, "https://github.com/ejemplo/roya")
+  assert.equal(result.value.demo_url, null)
+  assert.equal(result.value.cover_path, undefined)
 })
 
-test("honeypot lleno se rechaza sin decir por qué", () => {
-  const result = fail(parseSubmission(form({ website: "http://spam.example" })))
-  assert.equal(result.field, undefined)
+test("la portada solo viaja si hay una", () => {
+  const result = parseProject(form({ cover_path: "abc/def.jpg" }))
+  assert.equal(result.ok && result.value.cover_path, "abc/def.jpg")
 })
 
-test("falta el título", () => {
-  assert.equal(fail(parseSubmission(form({ title: " " }))).field, "title")
+test("temas vacíos o fuera de la lista", () => {
+  assert.equal(fail(parseProject(form({ topic: [] }))).topics, "Elegí de 1 a 3 temas de la lista.")
+  assert.ok(fail(parseProject(form({ topic: ["hardware"] }))).topics)
+  assert.ok(fail(parseProject(form({ topic: ["agro", "hardware"] }))).topics)
 })
 
-test("problema demasiado corto", () => {
-  assert.equal(fail(parseSubmission(form({ problem: "corto" }))).field, "problem")
+test("hasta tres temas, sin repetidos", () => {
+  assert.equal(parseProject(form({ topic: ["agro", "salud", "pymes"] })).ok, true)
+  assert.ok(fail(parseProject(form({ topic: ["agro", "salud", "pymes", "robots"] }))).topics)
+  const dup = parseProject(form({ topic: ["agro", "agro"] }))
+  assert.equal(dup.ok && dup.value.topics.length, 1)
 })
 
-test("sin ningún link", () => {
-  assert.equal(fail(parseSubmission(form({ repo_url: "" }))).field, "links")
+test("falta el título o es muy largo", () => {
+  assert.ok(fail(parseProject(form({ title: " " }))).title)
+  assert.ok(fail(parseProject(form({ title: "x".repeat(81) }))).title)
 })
 
-test("link http se rechaza", () => {
-  assert.equal(fail(parseSubmission(form({ repo_url: "http://github.com/x" }))).field, "repo_url")
+test("línea vacía o de más de 120", () => {
+  assert.ok(fail(parseProject(form({ one_liner: "" }))).one_liner)
+  assert.ok(fail(parseProject(form({ one_liner: "x".repeat(121) }))).one_liner)
 })
 
-test("javascript: se rechaza", () => {
-  assert.equal(fail(parseSubmission(form({ demo_url: "javascript:alert(1)" }))).field, "demo_url")
-})
-
-test("video que no es YouTube", () => {
-  assert.equal(fail(parseSubmission(form({ video_url: "https://vimeo.com/1" }))).field, "video_url")
-})
-
-test("categoría desconocida o ninguna", () => {
-  assert.equal(fail(parseSubmission(form({ categories: ["deportes"] }))).field, "categories")
-  assert.equal(fail(parseSubmission(form({ categories: [] }))).field, "categories")
+test("problema demasiado corto o largo", () => {
+  assert.ok(fail(parseProject(form({ problem: "muy corto" }))).problem)
+  assert.ok(fail(parseProject(form({ problem: "x".repeat(801) }))).problem)
 })
 
 test("etapa desconocida", () => {
-  assert.equal(fail(parseSubmission(form({ stage: "listo" }))).field, "stage")
+  assert.ok(fail(parseProject(form({ stage: "listo" }))).stage)
 })
 
-test("seis personas es demasiado", () => {
-  const six = Array.from({ length: 6 }, (_, i) => `Persona ${i + 1}`)
-  const blank = six.map(() => "")
-  const result = fail(
-    parseSubmission(
-      form({ member_name: six, member_role: blank, member_headline: blank, member_link: blank }),
-    ),
-  )
-  assert.equal(result.field, "team")
+test("sin ningún link", () => {
+  assert.ok(fail(parseProject(form({ repo_url: "" }))).links)
 })
 
-test("filas vacías del equipo se ignoran", () => {
-  const result = parseSubmission(
-    form({
-      member_name: ["Marta Ejemplo", " "],
-      member_role: ["", ""],
-      member_headline: ["", ""],
-      member_link: ["", ""],
-    }),
-  )
+test("link http y javascript: se rechazan", () => {
+  assert.ok(fail(parseProject(form({ repo_url: "http://github.com/x/y" }))).repo_url)
+  assert.ok(fail(parseProject(form({ demo_url: "javascript:alert(1)" }))).demo_url)
+})
+
+test("video que no es YouTube", () => {
+  assert.ok(fail(parseProject(form({ video_url: "https://vimeo.com/1" }))).video_url)
+  assert.equal(parseProject(form({ video_url: "https://youtu.be/abc" })).ok, true)
+})
+
+test("modelos y stack con demasiados items", () => {
+  assert.ok(fail(parseProject(form({ models: "a,b,c,d,e,f,g,h,i" }))).models)
+  assert.ok(fail(parseProject(form({ stack: "x".repeat(31) }))).stack)
+})
+
+test("parseNeeds: caso feliz recorta y ignora filas vacías", () => {
+  const result = parseNeeds([
+    { title: "  Alguien de diseño ", detail: " Para el logo " },
+    { title: "", detail: "" },
+    { title: "Mentoría", detail: "" },
+  ])
   assert.equal(result.ok, true)
-  if (result.ok) assert.equal(result.data.team.length, 1)
+  if (!result.ok) return
+  assert.deepEqual(result.value, [
+    { title: "Alguien de diseño", detail: "Para el logo" },
+    { title: "Mentoría", detail: null },
+  ])
 })
 
-test("persona con link pero sin nombre", () => {
-  const result = fail(
-    parseSubmission(
-      form({
-        member_name: ["Marta Ejemplo", ""],
-        member_role: ["", ""],
-        member_headline: ["", ""],
-        member_link: ["", "https://github.com/alguien"],
-      }),
-    ),
-  )
-  assert.equal(result.field, "member_name-1")
+test("parseNeeds: seis es demasiado, cinco está bien", () => {
+  const row = (n: number) => ({ title: `Necesidad ${n}`, detail: "" })
+  assert.equal(parseNeeds([1, 2, 3, 4, 5].map(row)).ok, true)
+  const six = parseNeeds([1, 2, 3, 4, 5, 6].map(row))
+  assert.equal(six.ok, false)
 })
 
-test("contacto inválido", () => {
-  assert.equal(fail(parseSubmission(form({ contact: "hola" }))).field, "contact")
-  assert.equal(parseSubmission(form({ contact: "+502 5555-1234" })).ok, true)
+test("parseNeeds: al editar conserva id y estado, y solo cuenta las abiertas", () => {
+  const id = "11111111-1111-1111-1111-111111111111"
+  const rows = [1, 2, 3, 4, 5].map((n) => ({ title: `Abierta ${n}`, detail: "", status: "open" }))
+  const withResolved = parseNeeds([...rows, { id, title: "Ya resuelta", detail: "", status: "resolved" }])
+  assert.equal(withResolved.ok, true)
+  if (withResolved.ok) assert.deepEqual(withResolved.value[5], { id, title: "Ya resuelta", detail: null, status: "resolved" })
+  assert.equal(parseNeeds([...rows, { title: "Una más", detail: "", status: "open" }]).ok, false)
 })
 
-test("consentimientos obligatorios", () => {
-  assert.equal(fail(parseSubmission(form({ consent_team: "" }))).field, "consent")
+test("parseNeeds: título de 2 caracteres o de más de 80, detalle de más de 200", () => {
+  assert.equal(parseNeeds([{ title: "ab", detail: "" }]).ok, false)
+  assert.equal(parseNeeds([{ title: "x".repeat(81), detail: "" }]).ok, false)
+  assert.equal(parseNeeds([{ title: "abc", detail: "x".repeat(201) }]).ok, false)
+  assert.equal(parseNeeds([{ title: "abc", detail: "x".repeat(200) }]).ok, true)
+})
+
+test("parseNeeds: detalle sin título es un error", () => {
+  assert.equal(parseNeeds([{ title: "", detail: "algo" }]).ok, false)
+})
+
+test("parseNeeds: vacío es válido (sin búsquedas)", () => {
+  const result = parseNeeds([])
+  assert.equal(result.ok && result.value.length, 0)
 })
 
 test("splitList recorta, quita vacíos y duplicados sin distinguir mayúsculas", () => {
-  assert.deepEqual(splitList(" Claude, ,GPT-4o ,claude"), ["Claude", "GPT-4o"])
+  assert.deepEqual(splitList(" a, b ,, A ,c"), ["a", "b", "c"])
 })
 
 test("splitList rechaza más de 8 o items largos", () => {
@@ -174,52 +186,7 @@ test("helpers de URL", () => {
   assert.equal(classifyLink("https://yeffrimic.github.io/hermes"), "website")
 })
 
-const DRAFT: ProjectDraft = {
-  title: "Hermes",
-  line: "Robot humanoide con IA para enseñar robótica",
-  categories: ["salud-educacion"],
-  stage: "prototipo",
-  problem: "Los colegios no tienen cómo enseñar robótica con algo que se mueva y hable.",
-  models: ["Claude", "Whisper"],
-  stack: "Python, Arduino",
-  links: { repo: "https://github.com/yeffri/hermes", demo: "", video: "", press: "" },
-  team: [{ name: "Yeffri Salazar", role: "Hardware", link: "https://www.linkedin.com/in/yeffrimic" }, { name: "", role: "", link: "" }],
-  contact: "yeffri@example.com",
-  consentPublish: true,
-  consentTeam: true,
-}
-
-test("los pasos aceptan un borrador completo y parseSubmission también", () => {
-  for (let step = 0; step < 4; step++) assert.equal(projectStepError(step, DRAFT), null, `paso ${step}`)
-  const parsed = parseSubmission(draftToFormData(DRAFT))
-  assert.equal(parsed.ok, true)
-  if (parsed.ok) {
-    assert.deepEqual(parsed.data.project.models, ["Claude", "Whisper"])
-    assert.equal(parsed.data.team.length, 1)
-    assert.deepEqual(parsed.data.team[0].links, { linkedin: "https://www.linkedin.com/in/yeffrimic" })
-  }
-})
-
-test("cada paso marca su primer campo con problema", () => {
-  assert.equal(projectStepError(0, { ...DRAFT, title: "H" })?.field, "title")
-  assert.equal(projectStepError(0, { ...DRAFT, categories: [] })?.field, "categories")
-  assert.equal(projectStepError(1, { ...DRAFT, problem: "corto" })?.field, "problem")
-  assert.equal(projectStepError(1, { ...DRAFT, models: Array(9).fill("x").map((x, i) => x + i) })?.field, "models")
-  assert.equal(projectStepError(2, { ...DRAFT, links: { repo: "", demo: "", video: "", press: "" } })?.field, "links")
-  assert.equal(projectStepError(2, { ...DRAFT, links: { ...DRAFT.links, video: "https://vimeo.com/1" } })?.field, "video_url")
-  assert.equal(projectStepError(2, { ...DRAFT, team: [{ name: "", role: "Diseño", link: "" }] })?.field, "team-0")
-  assert.equal(projectStepError(2, { ...DRAFT, team: [{ name: "", role: "", link: "" }] })?.field, "team")
-  assert.equal(projectStepError(3, { ...DRAFT, contact: "nope" })?.field, "contact")
-  assert.equal(projectStepError(3, { ...DRAFT, consentTeam: false })?.field, "consent")
-})
-
-test("lo que rechaza un paso también lo rechaza parseSubmission", () => {
-  for (const bad of [
-    { ...DRAFT, title: "H" },
-    { ...DRAFT, problem: "corto" },
-    { ...DRAFT, links: { repo: "http://x.com", demo: "", video: "", press: "" } },
-    { ...DRAFT, contact: "nope" },
-  ]) {
-    assert.equal(parseSubmission(draftToFormData(bad)).ok, false)
-  }
+test("NEED_OPEN y NEED_RESOLVED son los valores de NEED_STATUS", () => {
+  assert.equal(NEED_OPEN, NEED_STATUS.open)
+  assert.equal(NEED_RESOLVED, NEED_STATUS.resolved)
 })

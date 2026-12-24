@@ -28,3 +28,15 @@ export const MEMBER_STATUS = {
   accepted: "accepted",
 } as const
 export type MemberStatus = (typeof MEMBER_STATUS)[keyof typeof MEMBER_STATUS]
+
+/** `project_needs.status` (check `project_needs_status_valid`). */
+export const NEED_STATUS = {
+  open: "open",
+  resolved: "resolved",
+} as const
+export type NeedStatus = (typeof NEED_STATUS)[keyof typeof NEED_STATUS]
+
+/** ¿Es uno de los valores de `public.project_status`? */
+export function isProjectStatus(value: unknown): value is ProjectStatus {
+  return Object.values(PROJECT_STATUS).some((status) => status === value)
+}

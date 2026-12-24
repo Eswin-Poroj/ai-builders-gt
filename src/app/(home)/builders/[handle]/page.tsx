@@ -4,14 +4,20 @@ import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCard } from "@/components/projects/project-card"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { projectsCopy } from "@/content/projects"
+import { getTalkRecordings } from "@/lib/builders/data"
+import { buildTrail } from "@/lib/builders/trail"
+import { getTalks } from "@/lib/charlas/luma-feed"
+import { gtDateKey, longDateLabel, pastSpeakers, type Talk } from "@/lib/charlas/feed"
 import {
   LINK_LABEL,
   PROJECTS_PATH,
   PROJECTS_SUBMIT_PATH,
   builderPath,
+  projectPath,
 } from "@/lib/projects/constants"
 import { getPublishedBuilder, listPublishedBuilderHandles } from "@/lib/projects/data"
 import { projectsMetadata } from "@/lib/projects/seo"
+import { TOPIC_LABEL } from "@/lib/topics"
 import "@/components/projects/proyectos.css"
 
 export const revalidate = 3600
@@ -50,6 +56,24 @@ export default async function BuilderPage({ params }: PageProps) {
   })
   const firstName = builder.name.split(/\s+/)[0]
 
+  const [talks, recordings] = await Promise.all([
+    builder.speakerKey ? getTalks() : Promise.resolve([] as Talk[]),
+    builder.speakerKey ? getTalkRecordings() : Promise.resolve({} as Record<string, string>),
+  ])
+  const speaker = builder.speakerKey
+    ? pastSpeakers(talks, new Date()).find((item) => item.slug === builder.speakerKey)
+    : undefined
+  const trail = buildTrail({
+    milestones: builder.milestones,
+    talks: speaker?.talks ?? [],
+    recordings,
+    projects: builder.projectDates.map((project) => ({
+      title: project.title,
+      href: projectPath(project.slug),
+      date: gtDateKey(new Date(project.publishedAt)),
+    })),
+  })
+
   return (
     <div className="pr">
       <HomeNav base="/" />
@@ -70,6 +94,29 @@ export default async function BuilderPage({ params }: PageProps) {
                 </p>
               ) : null}
               {builder.bio ? <p className="pr-lede">{builder.bio}</p> : null}
+              {builder.topics.length > 0 ? (
+                <p className="hm-tags" aria-label={copy.topics}>
+                  {builder.topics.map((topic) => (
+                    <span key={topic} className="hm-tag">
+                      {TOPIC_LABEL[topic]}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+              {builder.books.length > 0 ? (
+                <dl className="pr-builder-facts">
+                  <div>
+                    <dt>{copy.books}</dt>
+                    <dd>
+                      <ul className="pr-books">
+                        {builder.books.map((book) => (
+                          <li key={book}>{book}</li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
               {links.length > 0 ? (
                 <p className="hm-tags">
                   {links.map(([kind, href]) => (
@@ -99,6 +146,35 @@ export default async function BuilderPage({ params }: PageProps) {
                 <ProjectCard key={project.slug} project={project} />
               ))}
             </div>
+          </section>
+        ) : null}
+
+        {trail.length > 0 ? (
+          <section className="hm-wrap pr-list" aria-labelledby="builder-trail">
+            <h2 id="builder-trail" className="hm-serif hm-h2 hm-h2-sm">
+              {copy.trail}
+            </h2>
+            <ol className="pr-trail">
+              {trail.map((entry, index) => (
+                <li key={`${entry.date}-${index}`}>
+                  <time dateTime={entry.date}>{longDateLabel(entry.date)}</time>
+                  <span>
+                    {entry.href ? (
+                      entry.href.startsWith("/") ? (
+                        <Link href={entry.href}>{entry.what}</Link>
+                      ) : (
+                        <a href={entry.href} target="_blank" rel="noopener noreferrer">
+                          {entry.what}
+                          {entry.kind === "charla" ? ` · ${copy.watchTalk}` : ""} ↗
+                        </a>
+                      )
+                    ) : (
+                      entry.what
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </section>
         ) : null}
 

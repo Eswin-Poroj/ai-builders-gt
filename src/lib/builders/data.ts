@@ -74,6 +74,8 @@ const fetchSkyRows = unstable_cache(
       .from("builders")
       .select(SKY_COLUMNS)
       .eq("status", BUILDER_STATUS.published)
+      // Sin foto no hay perfil público (spec §7.1): ni estrella ni cuenta en el total.
+      .not("avatar_path", "is", null)
     if (error) throw new Error(error.message)
     return (data ?? []) as unknown as RawSkyBuilder[]
   },
@@ -82,7 +84,8 @@ const fetchSkyRows = unstable_cache(
 )
 
 /**
- * Hasta 24 builders con su lugar en la constelación, y cuántos hay en total.
+ * Hasta 24 builders (publicados y con foto) con su lugar en la constelación, y
+ * cuántos hay en total.
  * Durante el build, ante cualquier error devuelve vacío para que la home
  * construya (los perfiles siguen en /builders); en runtime lanza.
  */
@@ -159,6 +162,7 @@ const fetchCards = unstable_cache(
       .from("builders")
       .select(CARD_COLUMNS)
       .eq("status", BUILDER_STATUS.published)
+      .not("avatar_path", "is", null)
     if (error) throw new Error(error.message)
     const url = getSupabasePublicEnv().url
     return ((data ?? []) as unknown as RawCard[])
@@ -215,7 +219,7 @@ const fetchRecordings = unstable_cache(
   CACHE,
 )
 
-/** Todos los perfiles publicados, para /builders. Vacío si la base no responde. */
+/** Todos los perfiles publicados con foto, para /builders. Vacío si la base no responde. */
 export function listPublicBuilders(): Promise<BuilderCard[]> {
   return guard("listPublicBuilders", [] as BuilderCard[], () => fetchCards())
 }

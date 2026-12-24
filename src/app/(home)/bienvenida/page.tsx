@@ -10,7 +10,7 @@ import { toHandle } from "@/lib/builders/validate"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
-import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
+import { ENTRAR_PATH, ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 import { BUILDER_STATUS } from "@/lib/status"
 
 export const metadata: Metadata = {
@@ -37,7 +37,7 @@ function Unavailable() {
         <div className="bv-card bv-card-narrow">
           <h1 className="hm-serif bv-title">No pudimos preparar tu perfil</h1>
           <p className="bv-lede">Algo falló de nuestro lado. Probá de nuevo en un momento.</p>
-          <Link href="/entrar" className="hm-btn hm-btn-mint">
+          <Link href={ENTRAR_PATH} className="hm-btn hm-btn-mint">
             Volver a entrar
           </Link>
         </div>
@@ -98,7 +98,7 @@ export default async function BienvenidaPage({
         <header className="bv-head">
           <h1 className="hm-serif bv-title">Armá tu perfil</h1>
           <p className="bv-lede">
-            Es lo que ve la comunidad cuando reaccionás, comentás o subís un proyecto. Lo podés cambiar cuando querás.
+            Es lo que ve la comunidad en la red de builders y en los proyectos donde participás. Lo podés cambiar cuando querás.
           </p>
         </header>
         <OnboardingForm

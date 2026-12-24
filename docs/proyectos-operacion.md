@@ -4,45 +4,24 @@ Guía para organizadores. Diseño y decisión: `docs/specs/2026-12-01-proyectos-
 
 ## Puesta en marcha (una sola vez)
 
-1. **Aplicar la migración** `supabase/migrations/20261203120000_projects_builders.sql` en el proyecto de Supabase (SQL Editor o `supabase db push`). Crea las tablas, las políticas, la función `submit_project` y el bucket `project-covers`.
-2. **Probarla** (opcional, en local o en un branch, nunca en producción): `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/projects_builders_test.sql`. Corre en una transacción que se revierte y termina con `projects_builders_test: OK`.
-3. **Variable de entorno en Vercel** (Production y Preview): `PROJECTS_SECRET`, un texto aleatorio de 32 caracteres o más (`openssl rand -hex 32`). Sin ella el formulario responde con error y el webhook con 401.
+1. **Migraciones.** Producción ya pasó por este paso. En una base nueva, aplicalas en el orden de `docs/red-operacion.md`, sección "Otra base (pruebas o proyecto nuevo)": ahí están todas, con lo que va antes y después del deploy.
+2. **Probarlas** (opcional, en local, nunca en producción): `bash supabase/tests/run.sh`.
+3. **Variable de entorno en Vercel** (Production y Preview): `PROJECTS_SECRET`, un texto aleatorio de 32 caracteres o más (`openssl rand -hex 32`). Sin ella los webhooks responden 401.
 4. **Database Webhook en Supabase** (Database → Webhooks → Create):
-   - Tablas: `projects`, `builders` y `project_builders` (un webhook por tabla, o uno por tabla con la misma configuración).
+   - Tablas: `projects`, `builders` y `project_builders` (un webhook por tabla con la misma configuración).
    - Eventos: Insert, Update, Delete.
    - Tipo: HTTP Request, `POST` a `https://aibuildersgt.com/api/revalidate`.
    - Header: `x-projects-secret: <el mismo valor de PROJECTS_SECRET>`.
    Sin webhook, lo publicado igual aparece, pero puede tardar hasta una hora.
+5. **Migraciones de la red de builders** (`20261212120000` en adelante): seguí `docs/red-operacion.md`, pasos 4 a 7. `20261212120000` va solo DESPUÉS del deploy del PR de proyectos propios.
 
-## Revisar la cola (cada martes, antes de Builders en Vivo)
+## Cuentas, perfiles y proyectos
 
-1. Supabase Studio → Table Editor → `projects`, filtrar `status = pending`.
-2. Para cada envío revisar:
-   - Que los links existan y no sean maliciosos.
-   - Que el texto no tenga datos personales (teléfonos, correos, direcciones).
-   - El contacto y los consentimientos están en `private.project_submissions` (mismo `project_id`). Ese contacto **nunca** se publica.
-3. **Publicar:** cambiar `status` a `published`. Sus builders en `pending` se publican solos. `published_at` se llena solo. Opcional: `featured = true` para que salga primero.
-4. **Rechazar:** `status = rejected` y una nota en `private.project_submissions.review_note`. No se muestra en ningún lado.
-5. **Ocultar algo ya publicado:** `status = hidden` (en `projects` o en `builders`). Un builder oculto desaparece de los proyectos donde aparecía.
-6. Avisar a la persona por el contacto que dejó.
+El formulario sin cuenta ya no existe: cada persona entra, arma su perfil y sube sus proyectos (con foto y portada) desde el sitio. La configuración de cuentas y correos, la revisión de proyectos, ocultar, entregar perfiles y unir duplicados están en `docs/red-operacion.md`.
 
-## Portadas y avatares
+Envíos viejos del formulario anónimo: el contacto que dejaron está en `private.project_submissions` y **nunca** se publica.
 
-El formulario no sube imágenes. Si alguien manda una portada (por WhatsApp o correo):
-
-1. Storage → bucket `project-covers` → subir la imagen (JPG, PNG o WebP, hasta 2 MB) en `covers/<slug>.jpg`.
-2. En `projects`, poner `cover_path = covers/<slug>.jpg`.
-
-Avatares igual, en `avatars/<handle>.jpg` y `builders.avatar_path`. Sin portada se usa la portada tipográfica con el nombre del proyecto.
-
-## Builders repetidos
-
-Cada envío crea builders nuevos en `pending` (así nadie puede colgarse de un perfil ajeno desde el formulario). Si alguien que ya tiene perfil manda otro proyecto, va a aparecer como `nombre-2`:
-
-1. En `project_builders`, cambiar el `builder_id` del vínculo nuevo al del perfil existente.
-2. Borrar el builder duplicado (o dejarlo en `hidden`).
-
-Para completar un perfil (ubicación, bio, más links), editar la fila en `builders`. `links` es un objeto con claves `github`, `linkedin`, `website`, `x`, `instagram` y valores `https://`.
+Para destacar un proyecto, `featured = true` en `projects`. Para completar un perfil sin cuenta, editá la fila en `builders`; `links` es un objeto con claves `github`, `linkedin`, `website`, `x`, `instagram` y valores `https://`.
 
 ## Lanzar la pestaña
 

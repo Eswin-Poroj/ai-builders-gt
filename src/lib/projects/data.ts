@@ -1,6 +1,7 @@
 import "server-only"
 import { unstable_cache } from "next/cache"
 import { PHASE_PRODUCTION_BUILD } from "next/constants"
+import { avatarUrl } from "@/lib/builders/avatar"
 import { PROJECTS_BUCKET, PROJECTS_TAG } from "@/lib/projects/constants"
 import type {
   BuilderLinks,
@@ -9,18 +10,19 @@ import type {
   ProjectDetail,
   ProjectSummary,
 } from "@/lib/projects/types"
-import type { ProjectCategory, ProjectStage } from "@/lib/projects/validate"
-import { avatarUrl } from "@/lib/builders/avatar"
+import type { ProjectStage } from "@/lib/projects/validate"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { createPublicClient, publicStorageUrl } from "@/lib/supabase/public"
-import { PROJECT_STATUS } from "@/lib/status"
+import { NEED_STATUS, PROJECT_STATUS } from "@/lib/status"
+import { isTopic } from "@/lib/topics"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
 
 // Columnas que anon puede leer (ver grants de la migración). Nunca "*" en builders.
 const BUILDER_REF = "handle, display_name, headline"
-const PROJECT_SUMMARY = `slug, title, one_liner, stage, categories, models, cover_path, featured, published_at,
-  project_builders ( position, role, builders ( ${BUILDER_REF} ) )`
+const PROJECT_SUMMARY = `slug, title, one_liner, stage, topics, models, cover_path, featured, published_at,
+  project_builders ( position, role, builders ( ${BUILDER_REF} ) ),
+  project_needs ( title, detail, status, position )`
 
 type RawBuilderRef = { handle: string; display_name: string; headline: string | null }
 
@@ -30,17 +32,20 @@ type RawProjectBuilder = {
   builders: RawBuilderRef | null
 }
 
+type RawNeed = { title: string; detail: string | null; status: string; position: number }
+
 type RawProject = {
   slug: string
   title: string
   one_liner: string
   stage: ProjectStage
-  categories: ProjectCategory[] | null
+  topics: string[] | null
   models: string[] | null
   cover_path: string | null
   featured: boolean
   published_at: string | null
   project_builders: RawProjectBuilder[] | null
+  project_needs: RawNeed[] | null
   problem?: string
   stack?: string[] | null
   repo_url?: string | null
@@ -58,6 +63,10 @@ type RawBuilder = {
   bio: string | null
   avatar_path: string | null
   links: BuilderLinks | null
+  topics: string[] | null
+  books: string[] | null
+  speaker_key: string | null
+  builder_milestones: { happened_on: string; label: string; source: string }[] | null
   project_builders: { projects: RawProject | null }[] | null
 }
 
@@ -73,17 +82,26 @@ function toBuilders(rows: RawProjectBuilder[] | null): ProjectBuilderRef[] {
     }))
 }
 
+/** Solo las búsquedas abiertas, en el orden que les dio el equipo. */
+function openNeeds(rows: RawNeed[] | null): { title: string; detail: string | null }[] {
+  return (rows ?? [])
+    .filter((need) => need.status === NEED_STATUS.open)
+    .sort((a, b) => a.position - b.position)
+    .map((need) => ({ title: need.title, detail: need.detail }))
+}
+
 function toSummary(row: RawProject): ProjectSummary {
   return {
     slug: row.slug,
     title: row.title,
     oneLiner: row.one_liner,
     stage: row.stage,
-    categories: row.categories ?? [],
+    topics: (row.topics ?? []).filter(isTopic),
     models: row.models ?? [],
     coverUrl: publicStorageUrl(PROJECTS_BUCKET, row.cover_path),
     featured: row.featured,
     builders: toBuilders(row.project_builders),
+    needs: openNeeds(row.project_needs).map(({ title }) => ({ title })),
   }
 }
 
@@ -137,6 +155,7 @@ const fetchProject = unstable_cache(
     const row = data as unknown as RawProject
     return {
       ...toSummary(row),
+      needs: openNeeds(row.project_needs),
       problem: row.problem ?? "",
       stack: row.stack ?? [],
       repoUrl: row.repo_url ?? null,
@@ -156,7 +175,8 @@ const fetchBuilder = unstable_cache(
     const { data, error } = await createPublicClient()
       .from("builders")
       .select(
-        `handle, display_name, headline, location, bio, avatar_path, links,
+        `handle, display_name, headline, location, bio, avatar_path, links, topics, books, speaker_key,
+         builder_milestones ( happened_on, label, source ),
          project_builders ( projects ( ${PROJECT_SUMMARY} ) )`,
       )
       .eq("handle", handle)
@@ -164,11 +184,11 @@ const fetchBuilder = unstable_cache(
     if (error) throw new Error(error.message)
     if (!data) return null
     const row = data as unknown as RawBuilder
-    const projects = (row.project_builders ?? [])
+    const rawProjects = (row.project_builders ?? [])
       .map((link) => link.projects)
       .filter((project): project is RawProject => Boolean(project))
       .sort(byFeaturedThenRecent)
-      .map(toSummary)
+    const projects = rawProjects.map(toSummary)
     return {
       handle: row.handle,
       name: row.display_name,
@@ -177,6 +197,16 @@ const fetchBuilder = unstable_cache(
       bio: row.bio,
       avatarUrl: avatarUrl(row.avatar_path, getSupabasePublicEnv().url),
       links: row.links ?? {},
+      topics: (row.topics ?? []).filter(isTopic),
+      books: row.books ?? [],
+      speakerKey: row.speaker_key,
+      // Los hitos de proyecto salen de los proyectos publicados, abajo.
+      milestones: (row.builder_milestones ?? [])
+        .filter((m) => m.source !== "project")
+        .map((m) => ({ happenedOn: m.happened_on, label: m.label })),
+      projectDates: rawProjects
+        .filter((p) => p.published_at)
+        .map((p) => ({ slug: p.slug, title: p.title, publishedAt: p.published_at as string })),
       projects,
     }
   },

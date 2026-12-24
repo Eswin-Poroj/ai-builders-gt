@@ -2,6 +2,8 @@ import Link from "next/link"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCover } from "@/components/projects/project-cover"
 import { STAGE_LABEL, projectPath } from "@/lib/projects/constants"
+import { projectsCopy } from "@/content/projects"
+import { needsSummary } from "@/lib/projects/filter"
 import type { ProjectSummary } from "@/lib/projects/types"
 
 export function ProjectCard({ project }: { project: ProjectSummary }) {
@@ -13,6 +15,11 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
       <span className="pr-card-body">
         <span className="hm-serif pr-card-title">{project.title}</span>
         <span className="pr-card-line">{project.oneLiner}</span>
+        {project.needs.length > 0 ? (
+          <span className="pr-card-seeks">
+            <strong>{projectsCopy.seeks}</strong> {needsSummary(project.needs)}
+          </span>
+        ) : null}
         {project.models.length > 0 ? (
           <span className="hm-tags pr-card-tags">
             {project.models.map((model) => (

@@ -6,8 +6,10 @@
 2. El comité la revisa en Supabase Studio y cambia `status` a `aceptada` o `descartada`. `notes` es para comentarios internos.
 3. Si se acepta:
    - Crear el evento en el calendario de Luma de AI Builders GT con el título **exacto** `Builders en Vivo: [Tema] con [Speaker]`. Varios speakers: `con Ana y Luis`. El nombre tiene que ser el mismo que puso en el formulario.
-   - Descargar la foto de `talk-proposal-photos` y subirla al bucket público `speaker-photos` como `<nombre-en-minusculas-con-guiones>.jpg`, por ejemplo `ana-lopez.jpg` para «Ana López» (sin tildes ni eñes: «Rocio Magaña» → `rocio-magana.jpg`).
+   - Crear su perfil en la red (foto en `builder-avatars`, `speaker_key` y su correo para que pueda reclamarlo): pasos en `docs/red-operacion.md`, «Crear el perfil de un speaker aceptado». Si ya tiene perfil, solo se le pone el `speaker_key`.
 4. En una hora como máximo, la home muestra la charla con la foto y el formulario deja de ofrecer ese martes.
+
+Las fotos que ya estaban en el bucket `speaker-photos` se siguen usando mientras esa persona no tenga perfil con `speaker_key`.
 
 ## Temporadas
 

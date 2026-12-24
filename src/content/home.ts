@@ -5,9 +5,17 @@ import type { SeasonConfig } from "@/lib/charlas/feed"
 
 export const HOME_LINKS = {
   proposeTalk: "/charlas/proponer",
-  submitProject: "/proyectos/enviar",
+  submitProject: "/proyectos/nuevo",
   recordings: "https://www.youtube.com/@AIBuildersGT",
   whatsapp: COMMUNITY_WHATSAPP_URL,
+}
+
+/* ---------- ¿Por dónde empezás? ---------- */
+
+export const SHOW_PATH = {
+  title: "Quiero mostrar lo que hice",
+  body: "Entrá con Google, GitHub o un enlace a tu correo, armá tu perfil con foto y subí tu proyecto. El primero lo revisamos antes de publicarlo.",
+  cta: "Subí tu proyecto",
 }
 
 /* ---------- Charlas ---------- */
@@ -55,5 +63,5 @@ export const FAQ: [string, string][] = [
     "Builders en Vivo es en línea por Google Meet, los martes a las 6:00 pm. Los presenciales, como Xela 2026, se anuncian primero en el grupo.",
   ],
   ["¿Cómo doy una charla?", "Proponela en el formulario de charlas: contás el tema, quién sos y qué martes te quedan bien. Armamos la agenda por temporadas."],
-  ["¿Cómo aparezco en el mapa?", "Mandá un proyecto que hayás construido con IA. Cuando lo publicamos, aparecés con tu perfil."],
+  ["¿Cómo aparezco en el mapa?", "Entrá con Google, GitHub o tu correo y armá tu perfil con foto. Ahí ya quedás en la lista de builders; en el mapa de la portada caben 24 en computadora y 14 en celular."],
 ]

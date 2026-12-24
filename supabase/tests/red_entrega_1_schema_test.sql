@@ -52,11 +52,11 @@ insert into public.builders (id, handle, display_name, status, auth_user_id, top
   ('10000000-0000-0000-0000-000000000003', 'luis-invitado', 'Luis Invitado', 'published', null, '{}', '{}', 2, null),
   ('10000000-0000-0000-0000-000000000004', 'otra-pendiente', 'Otra Pendiente', 'pending', null, '{}', '{}', null, null);
 
-insert into public.projects (id, slug, title, one_liner, problem, stage, categories, topics, repo_url, status) values
+insert into public.projects (id, slug, title, one_liner, problem, stage, topics, repo_url, status) values
   ('20000000-0000-0000-0000-000000000001', 'proyecto-publico', 'Proyecto público', 'Una línea',
-   'Un problema real con suficiente detalle.', 'prototipo', '{otro}', '{agentes}', 'https://github.com/x/y', 'published'),
+   'Un problema real con suficiente detalle.', 'prototipo', '{agentes}', 'https://github.com/x/y', 'published'),
   ('20000000-0000-0000-0000-000000000002', 'proyecto-pendiente', 'Proyecto pendiente', 'Una línea',
-   'Un problema real con suficiente detalle.', 'idea', '{pymes}', '{pymes}', 'https://github.com/x/z', 'pending');
+   'Un problema real con suficiente detalle.', 'idea', '{pymes}', 'https://github.com/x/z', 'pending');
 
 insert into public.project_builders (project_id, builder_id, position, status) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000002', 0, 'accepted'),
@@ -140,22 +140,12 @@ begin
     values ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 1, 'invited');
 end $$;
 
--- ---------------------------------------------------------------- categories → topics
--- Mientras el formulario anónimo siga vivo, un proyecto que solo trae categories
--- recibe sus topics al insertarse.
-insert into public.projects (slug, title, one_liner, problem, stage, categories, repo_url)
-values ('solo-categorias', 'Solo categorías', 'Una línea', 'Un problema real con suficiente detalle.', 'idea',
-        '{rural-agricola,otro,pymes,salud-educacion}', 'https://x.co');
-
-do $$
-begin
-  assert (select topics from public.projects where slug = 'solo-categorias') = '{agro,pymes,salud}',
-    'topics desde categories (máx. 3, en orden): ' || (select topics::text from public.projects where slug = 'solo-categorias');
-end $$;
-
+-- ---------------------------------------------------------------- base anterior (con categories)
 -- Datos de antes de la migración: proyecto con categories y sin topics, un
 -- proyecto publicado que solo tenía `otro`, y envíos anónimos con contacto.
-alter table public.projects disable trigger projects_topics_from_categories;
+-- Se vuelve al esquema de antes de 20261212120000_red_retire_anon_submit.sql: la
+-- columna `categories` (con su constraint) existe y el trigger no.
+alter table public.projects add column categories text[] not null default '{}';
 alter table public.projects drop constraint projects_topics_valid;
 
 insert into public.builders (id, handle, display_name) values
@@ -202,7 +192,7 @@ begin
   assert (select status from public.builders where handle = 'vieja-uno') = 'pending', 'builders del formulario siguen pending';
   -- El publicado sin temas no rompe la migración: la constraint queda sin validar.
   assert (select not convalidated from pg_constraint where conname = 'projects_topics_valid'), 'constraint not valid con datos viejos';
-  assert (select tgenabled = 'O' from pg_trigger where tgname = 'projects_topics_from_categories'), 'trigger activo de nuevo';
+  assert exists (select 1 from pg_trigger where tgname = 'projects_topics_from_categories'), 'trigger de categorías creado por la migración vieja';
 end $$;
 
 -- La constraint sigue aplicando a escrituras nuevas.
@@ -218,6 +208,23 @@ begin
             '10000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006',
             '10000000-0000-0000-0000-000000000007')) = 1,
     'volver a aplicar la migración no agrega claims';
+end $$;
+
+-- ---------------------------------------------------------------- retiro del formulario anónimo
+-- 20261212120000 sobre esa base: borra categories, el trigger y submit_project; valida la constraint.
+\ir ../migrations/20261212120000_red_retire_anon_submit.sql
+\ir ../migrations/20261212120000_red_retire_anon_submit.sql
+
+do $$
+begin
+  assert not exists (select 1 from information_schema.columns
+                     where table_schema = 'public' and table_name = 'projects' and column_name = 'categories'), 'categories borrada';
+  assert not exists (select 1 from pg_trigger where tgname = 'projects_topics_from_categories'), 'trigger borrado';
+  assert to_regprocedure('private.categories_to_topics(text[])') is null, 'categories_to_topics borrada';
+  assert to_regprocedure('public.submit_project(text, jsonb, jsonb, text)') is null, 'submit_project borrada';
+  assert (select convalidated from pg_constraint where conname = 'projects_topics_valid'), 'constraint validada al retirar';
+  assert (select topics from public.projects where slug = 'viejo-salud') = '{salud,educacion}', 'los temas se conservan';
+  assert exists (select 1 from private.project_submissions), 'el historial de envíos se conserva';
 end $$;
 
 -- ---------------------------------------------------------------- helpers
@@ -264,8 +271,8 @@ end $$;
 select pg_temp.expect_error($q$select auth_user_id from public.builders$q$, 'permission denied');
 select pg_temp.expect_error($q$insert into public.builders (handle, display_name) values ('nuevo-x', 'Nuevo')$q$, 'permission denied');
 select pg_temp.expect_error(
-  $q$insert into public.projects (slug, title, one_liner, problem, stage, categories, topics, repo_url)
-     values ('xx', 'xx', 'x', 'un problema de prueba suficientemente largo', 'idea', '{otro}', '{agro}', 'https://x.co')$q$,
+  $q$insert into public.projects (slug, title, one_liner, problem, stage, topics, repo_url)
+     values ('xx', 'xx', 'x', 'un problema de prueba suficientemente largo', 'idea', '{agro}', 'https://x.co')$q$,
   'permission denied');
 select pg_temp.expect_error($q$insert into public.project_needs (project_id, title) values ('20000000-0000-0000-0000-000000000001', 'Algo')$q$, 'permission denied');
 select pg_temp.expect_error($q$insert into public.builder_milestones (builder_id, happened_on, label, source) values ('10000000-0000-0000-0000-000000000002', current_date, 'Algo más', 'event')$q$, 'permission denied');

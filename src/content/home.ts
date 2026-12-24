@@ -55,5 +55,5 @@ export const FAQ: [string, string][] = [
     "Builders en Vivo es en línea por Google Meet, los martes a las 6:00 pm. Los presenciales, como Xela 2026, se anuncian primero en el grupo.",
   ],
   ["¿Cómo doy una charla?", "Proponela en el formulario de charlas: contás el tema, quién sos y qué martes te quedan bien. Armamos la agenda por temporadas."],
-  ["¿Cómo aparezco en el mapa?", "Mandá un proyecto que hayás construido con IA. Cuando lo publicamos, aparecés con tu perfil."],
+  ["¿Cómo aparezco en el mapa?", "Entrá con Google, GitHub o tu correo y armá tu perfil con foto. Ahí ya quedás en la lista de builders; en el mapa de la portada caben 24."],
 ]

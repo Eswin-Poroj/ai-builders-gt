@@ -34,7 +34,7 @@ export const projectsCopy = {
   emptyCta: "Subí el tuyo",
   midHeading: "¿Construiste algo con IA?",
   midLede:
-    "Repo, demo, video o nota de prensa: lo que tengás. Lo revisamos y lo publicamos con tu nombre. Los proyectos de aquí pueden llegar a Builders en Vivo los martes.",
+    "Repo, demo, video o nota de prensa: lo que tengás. Entrás con tu cuenta y lo subís; el primero lo revisamos antes de publicarlo. Los proyectos de aquí pueden llegar a Builders en Vivo los martes.",
   detail: {
     back: "Proyectos",
     problem: "El problema",
@@ -63,6 +63,6 @@ export const projectsCopy = {
     trail: "Su paso por la comunidad",
     watchTalk: "Ver charla",
     midHeading: "¿Y vos qué estás construyendo?",
-    midLede: "Tu perfil aparece cuando publicamos tu primer proyecto. Sin cuenta, sin contraseña.",
+    midLede: "Entrá con Google, GitHub o un enlace a tu correo, armá tu perfil y subí lo tuyo. Sin contraseñas.",
   },
 }

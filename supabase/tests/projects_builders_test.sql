@@ -53,10 +53,12 @@ end $$;
 
 -- ---------------------------------------------------------------- datos de prueba
 -- Dos proyectos pending, cada uno con su builder pending (como los dejaba el envío anónimo).
-insert into public.builders (id, handle, display_name, headline, links, status) values
+-- El primero tiene foto: desde 20261214120000 solo se publica con el proyecto quien la tiene
+-- (sin foto, ver red_ajustes_test).
+insert into public.builders (id, handle, display_name, headline, links, avatar_path, status) values
   ('a0000000-0000-0000-0000-000000000001', 'yeffri-salazar', 'Yeffri Salazar', 'Builder',
-   '{"linkedin": "https://www.linkedin.com/in/ejemplo"}', 'pending'),
-  ('a0000000-0000-0000-0000-000000000002', 'yeffri-salazar-2', 'Yeffri Salazar', 'Builder', '{}', 'pending');
+   '{"linkedin": "https://www.linkedin.com/in/ejemplo"}', '/home/builders/yeffri-salazar.jpg', 'pending'),
+  ('a0000000-0000-0000-0000-000000000002', 'yeffri-salazar-2', 'Yeffri Salazar', 'Builder', '{}', null, 'pending');
 
 insert into public.projects (id, slug, title, one_liner, problem, stage, topics, models, stack, repo_url, status) values
   ('b0000000-0000-0000-0000-000000000001', 'hermes', 'Hermes', 'Una línea que explica el proyecto',
@@ -100,7 +102,7 @@ update public.projects set status = 'published' where slug = 'hermes';
 do $$
 begin
   assert (select published_at from public.projects where slug = 'hermes') is not null, 'published_at al publicar';
-  assert (select status from public.builders where handle = 'yeffri-salazar') = 'published', 'builder pending se publica con el proyecto';
+  assert (select status from public.builders where handle = 'yeffri-salazar') = 'published', 'builder pending con foto se publica con el proyecto';
   assert (select status from public.builders where handle = 'yeffri-salazar-2') = 'pending', 'builder de otro proyecto sigue pending';
 end $$;
 

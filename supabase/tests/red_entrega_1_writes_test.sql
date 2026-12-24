@@ -448,7 +448,7 @@ declare
   r jsonb;
 begin
   r := public.my_invites();
-  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R."}]'::jsonb, 'my_invites de B: ' || r::text;
+  assert r = '[{"slug": "mi-proyecto", "title": "Mi proyecto v2", "invited_by": "Ana R.", "status": "published"}]'::jsonb, 'my_invites de B: ' || r::text;
   assert r::text !~ '@', 'my_invites no trae correos';
   assert not exists (select 1 from public.project_builders where builder_id = (select id from public.builders where handle = 'beto-builder')),
     'B no lee su invitación por RLS';

@@ -10,6 +10,7 @@ import {
   rpcErrorKind,
   type SupabaseServer,
 } from "@/lib/actions/rpc"
+import { notifyInvite, notifyReviewPending } from "@/lib/email/notify"
 import { PROJECTS_PATH, PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
 import {
   LIMITS,
@@ -20,9 +21,8 @@ import {
   type ProjectInput,
 } from "@/lib/projects/validate"
 
-// Los correos (invitaciones, proyecto en revisión) son de la tarea 12: cada acción
-// llama la RPC, y solo si salió bien está el punto donde agregar el aviso (ver
-// `created`, `invited` y `updated` más abajo).
+// Los correos (invitaciones, proyecto en revisión) salen solo cuando la RPC salió
+// bien, y nunca hacen fallar la acción (ver src/lib/email/notify.ts).
 
 const SAVE_ERROR = "No pudimos guardar tu proyecto. Probá de nuevo en un momento."
 const DAILY_LIMIT_ERROR = "Ya subiste 3 proyectos hoy. Probá mañana."
@@ -124,16 +124,21 @@ function checkCover(value: ProjectInput, userId: string): string | null {
 }
 
 /** Invita por usuario a cada persona de la lista; sigue con las demás si una falla. */
-async function sendInvites(supabase: SupabaseServer, slug: string, handles: string[]): Promise<InviteResult[]> {
+async function sendInvites(
+  supabase: SupabaseServer,
+  userId: string,
+  slug: string,
+  handles: string[],
+): Promise<InviteResult[]> {
   const results: InviteResult[] = []
   for (const handle of handles) {
     try {
-      const { error } = await supabase.rpc("invite_to_project", { p_slug: slug, p_handle: handle })
+      const { data: inviteeId, error } = await supabase.rpc("invite_to_project", { p_slug: slug, p_handle: handle })
       if (error) {
         results.push({ handle, ok: false, error: inviteRpcError(error) })
       } else {
         results.push({ handle, ok: true })
-        // Tarea 12: aquí, `await notifyInvite(slug, handle)` (la RPC salió bien).
+        if (typeof inviteeId === "string") await notifyInvite(slug, inviteeId, userId)
       }
     } catch (error) {
       console.error("[proyectos] invite_to_project falló", error)
@@ -190,9 +195,11 @@ export async function createProject(_prev: ProjectFormState, formData: FormData)
     console.error("[proyectos] create_project falló", error)
     return { error: SAVE_ERROR }
   }
-  // Tarea 12: aquí, `await notifyProjectCreated(created)` (en revisión → a los organizadores).
+  if (created.status === "pending") {
+    await notifyReviewPending({ slug: created.slug, title: parsed.value.title }, userId)
+  }
 
-  const invites = await sendInvites(supabase, created.slug, handles)
+  const invites = await sendInvites(supabase, userId, created.slug, handles)
   revalidateProjects(created.slug)
 
   const allInvited = invites.every((i) => i.ok)
@@ -266,7 +273,7 @@ export async function inviteMember(slug: string, _prev: InviteState, formData: F
   const handle = cleanHandle(text(formData, "handle"))
   if (!handle) return { error: "Escribí el usuario de la persona que querés invitar." }
 
-  const [result] = await sendInvites(session.supabase, String(slug), [handle])
+  const [result] = await sendInvites(session.supabase, session.userId, String(slug), [handle])
   if (!result.ok) return { error: result.error }
   revalidatePath(`${projectPath(String(slug))}/editar`)
   return { invited: handle }

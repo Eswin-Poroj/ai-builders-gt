@@ -138,6 +138,18 @@
   border: 1px solid rgba(244, 63, 94, 0.5);
   font-size: 15px;
 }
+.en-legal {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mist);
+}
+.en-legal a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+.en-legal a:hover {
+  color: var(--lilac);
+}
 .en-note {
   margin: 0;
   padding: 12px 14px;

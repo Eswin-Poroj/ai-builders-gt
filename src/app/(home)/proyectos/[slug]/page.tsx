@@ -109,8 +109,9 @@ export default async function ProjectPage({ params }: PageProps) {
                   </h2>
                   <p>{copy.seeksLede}</p>
                   <ul className="pr-needs">
-                    {project.needs.map((need) => (
-                      <li key={need.title}>
+                    {project.needs.map((need, index) => (
+                      // Los títulos se pueden repetir: la llave es la posición.
+                      <li key={index}>
                         <span className="pr-need-title">{need.title}</span>
                         {need.detail ? <span className="pr-need-detail">{need.detail}</span> : null}
                       </li>

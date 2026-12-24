@@ -11,6 +11,7 @@ import type {
 } from "@/lib/projects/types"
 import type { ProjectCategory, ProjectStage } from "@/lib/projects/validate"
 import { createPublicClient, publicStorageUrl } from "@/lib/supabase/public"
+import { PROJECT_STATUS } from "@/lib/status"
 
 const CACHE = { tags: [PROJECTS_TAG], revalidate: 3600 }
 
@@ -111,7 +112,7 @@ const fetchProjects = unstable_cache(
     const { data, error } = await createPublicClient()
       .from("projects")
       .select(PROJECT_SUMMARY)
-      .eq("status", "published")
+      .eq("status", PROJECT_STATUS.published)
     if (error) throw new Error(error.message)
     return ((data ?? []) as unknown as RawProject[]).sort(byFeaturedThenRecent).map(toSummary)
   },
@@ -126,7 +127,7 @@ const fetchProject = unstable_cache(
       .select(
         `${PROJECT_SUMMARY}, problem, stack, repo_url, demo_url, video_url, press_url, edition_slug`,
       )
-      .eq("status", "published")
+      .eq("status", PROJECT_STATUS.published)
       .eq("slug", slug)
       .maybeSingle()
     if (error) throw new Error(error.message)

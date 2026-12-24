@@ -353,8 +353,6 @@ export type SettingsInitial = {
   shareEmail: boolean
   shareWhatsapp: boolean
   shareLinkedin: boolean
-  notifyOffers: boolean
-  notifyComments: boolean
   notifyInvites: boolean
 }
 
@@ -365,8 +363,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   const [shareLinkedin, setShareLinkedin] = useState(initial.shareLinkedin)
   const [whatsapp, setWhatsapp] = useState(initial.whatsapp)
   const [linkedin, setLinkedin] = useState(initial.linkedinUrl)
-  const [notifyOffers, setNotifyOffers] = useState(initial.notifyOffers)
-  const [notifyComments, setNotifyComments] = useState(initial.notifyComments)
   const [notifyInvites, setNotifyInvites] = useState(initial.notifyInvites)
   const [localError, setLocalError] = useState("")
   const [dirty, setDirty] = useState(false)
@@ -392,8 +388,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
     if (shareEmail) fd.set("share_email", "on")
     if (shareWhatsapp) fd.set("share_whatsapp", "on")
     if (shareLinkedin) fd.set("share_linkedin", "on")
-    if (notifyOffers) fd.set("notify_offers", "on")
-    if (notifyComments) fd.set("notify_comments", "on")
     if (notifyInvites) fd.set("notify_invites", "on")
     startTransition(() => dispatch(fd))
   }
@@ -450,14 +444,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
 
       <fieldset className="bv-fieldset">
         <legend>Avisos por correo</legend>
-        <label className="bv-check">
-          <input type="checkbox" checked={notifyOffers} onChange={(e) => touch(setNotifyOffers)(e.target.checked)} />
-          <span>Cuando alguien ofrece una mano en mis proyectos</span>
-        </label>
-        <label className="bv-check">
-          <input type="checkbox" checked={notifyComments} onChange={(e) => touch(setNotifyComments)(e.target.checked)} />
-          <span>Cuando comentan en mis proyectos</span>
-        </label>
         <label className="bv-check">
           <input type="checkbox" checked={notifyInvites} onChange={(e) => touch(setNotifyInvites)(e.target.checked)} />
           <span>Cuando me invitan a un equipo</span>

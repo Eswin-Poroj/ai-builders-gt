@@ -53,7 +53,7 @@ export const projectsCopy = {
     edition: "Salió de",
     edit: "Editar",
     seeksHeading: "busca",
-    seeksLede: "Si podés echar una mano, escribile a alguien del equipo.",
+    seeksLede: "Si podés echar una mano, buscá a alguien del equipo en su perfil.",
   },
   builder: {
     eyebrow: "Builder",

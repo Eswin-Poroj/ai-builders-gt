@@ -145,8 +145,6 @@ export default async function PerfilPage() {
         shareEmail: settings.share_email,
         shareWhatsapp: settings.share_whatsapp,
         shareLinkedin: settings.share_linkedin,
-        notifyOffers: settings.notify_offers,
-        notifyComments: settings.notify_comments,
         notifyInvites: settings.notify_invites,
       }
     : null

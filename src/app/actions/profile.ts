@@ -262,8 +262,8 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     const { error } = await supabase.rpc("update_my_settings", {
       p: {
         ...contacts.value,
-        notify_offers: text(formData, "notify_offers") === "on",
-        notify_comments: text(formData, "notify_comments") === "on",
+        // Solo el aviso de invitaciones: ofrecer una mano y comentar llegan en la
+        // entrega 2 (las columnas notify_offers / notify_comments quedan como están).
         notify_invites: text(formData, "notify_invites") === "on",
       },
     })

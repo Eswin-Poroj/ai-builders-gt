@@ -11,7 +11,7 @@ import {
   type SupabaseServer,
 } from "@/lib/actions/rpc"
 import { notifyInvite, notifyReviewPending } from "@/lib/email/notify"
-import { PROJECTS_PATH, PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
+import { PROJECTS_PATH, PROJECTS_SUBMIT_PATH, PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
 import {
   LIMITS,
   parseNeeds,
@@ -20,6 +20,7 @@ import {
   type ProjectErrors,
   type ProjectInput,
 } from "@/lib/projects/validate"
+import { PROJECT_STATUS } from "@/lib/status"
 
 // Los correos (invitaciones, proyecto en revisión) salen solo cuando la RPC salió
 // bien, y nunca hacen fallar la acción (ver src/lib/email/notify.ts).
@@ -30,13 +31,16 @@ const COVER_ERROR = "No pudimos usar esa portada. Probá con otra JPG o PNG."
 const FORBIDDEN_ERROR = "No podés editar este proyecto."
 const TEAM_FULL_ERROR = "El equipo ya tiene 6 personas, contando a quienes invitaste."
 
+/** `create_project` devuelve uno de estos dos: queda en revisión o ya publicado. */
+type CreatedStatus = typeof PROJECT_STATUS.pending | typeof PROJECT_STATUS.published
+
 export type ProjectFormState = {
   error?: string
   fieldErrors?: ProjectErrors & { needs?: string; cover_path?: string }
   /** Editar: se guardó. */
   saved?: boolean
   /** Crear: el proyecto existe. `pending` = lo revisamos antes; `published` sin avisos se va directo a la página. */
-  created?: { slug: string; title: string; status: "pending" | "published"; invites: InviteResult[] }
+  created?: { slug: string; title: string; status: CreatedStatus; invites: InviteResult[] }
 }
 
 export type InviteResult = { handle: string; ok: boolean; error?: string }
@@ -172,7 +176,7 @@ export async function createProject(_prev: ProjectFormState, formData: FormData)
     return { error: TEAM_FULL_ERROR }
   }
 
-  let created: { slug: string; status: "pending" | "published" }
+  let created: { slug: string; status: CreatedStatus }
   try {
     const { data, error } = await supabase.rpc("create_project", {
       p: { ...parsed.value, needs: needs.value.map(toNeedPayload) },
@@ -180,12 +184,12 @@ export async function createProject(_prev: ProjectFormState, formData: FormData)
     if (error) {
       if (rpcErrorKind(error) === "forbidden") {
         // Sin perfil terminado: /bienvenida lo resuelve y vuelve acá.
-        redirect(`/bienvenida?next=${encodeURIComponent("/proyectos/nuevo")}`)
+        redirect(`/bienvenida?next=${encodeURIComponent(PROJECTS_SUBMIT_PATH)}`)
       }
       return { error: projectRpcError("create_project", error) }
     }
     const out = data as { slug?: string; status?: string } | null
-    if (!out?.slug || (out.status !== "pending" && out.status !== "published")) {
+    if (!out?.slug || (out.status !== PROJECT_STATUS.pending && out.status !== PROJECT_STATUS.published)) {
       console.error("[proyectos] create_project devolvió algo inesperado", data)
       return { error: SAVE_ERROR }
     }
@@ -195,7 +199,7 @@ export async function createProject(_prev: ProjectFormState, formData: FormData)
     console.error("[proyectos] create_project falló", error)
     return { error: SAVE_ERROR }
   }
-  if (created.status === "pending") {
+  if (created.status === PROJECT_STATUS.pending) {
     await notifyReviewPending({ slug: created.slug, title: parsed.value.title }, userId)
   }
 
@@ -203,7 +207,7 @@ export async function createProject(_prev: ProjectFormState, formData: FormData)
   revalidateProjects(created.slug)
 
   const allInvited = invites.every((i) => i.ok)
-  if (created.status === "published" && allInvited) redirect(projectPath(created.slug))
+  if (created.status === PROJECT_STATUS.published && allInvited) redirect(projectPath(created.slug))
   return { created: { slug: created.slug, title: parsed.value.title, status: created.status, invites } }
 }
 

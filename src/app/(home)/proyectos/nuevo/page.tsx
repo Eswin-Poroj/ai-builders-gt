@@ -3,8 +3,10 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { ProjectForm } from "@/components/projects/project-form"
+import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 import { requireUser } from "@/lib/auth/session"
 import { PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
+import { BUILDER_STATUS } from "@/lib/status"
 import "@/components/auth/bienvenida.css"
 
 export const metadata: Metadata = {
@@ -45,8 +47,8 @@ export default async function NuevoProyectoPage() {
     return <Unavailable />
   }
   // Sin perfil terminado no se sube un proyecto: /bienvenida y de vuelta acá.
-  if (status === "pending") redirect(`/bienvenida?next=${encodeURIComponent(PROJECTS_SUBMIT_PATH)}`)
-  if (status === "hidden") redirect("/entrar?error=oculto")
+  if (status === BUILDER_STATUS.pending) redirect(`/bienvenida?next=${encodeURIComponent(PROJECTS_SUBMIT_PATH)}`)
+  if (status === BUILDER_STATUS.hidden) redirect(entrarErrorPath(ENTRY_ERROR.hidden))
 
   let name = ""
   try {
@@ -64,7 +66,7 @@ export default async function NuevoProyectoPage() {
         <header className="bv-head">
           <h1 className="hm-serif bv-title">Subí tu proyecto</h1>
           <p className="bv-lede">
-            Contá qué hiciste y qué te falta. La gente que puede ayudarte lo va a ver en su inicio.
+            Contá qué hiciste y qué te falta. Lo que buscás sale en la página del proyecto, para que quien pueda ayudar te encuentre.
           </p>
         </header>
         <ProjectForm mode="create" userId={user.id} authorName={name} />

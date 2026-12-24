@@ -23,13 +23,14 @@ import {
   type ProjectErrors,
   type ProjectStage,
 } from "@/lib/projects/validate"
+import { MEMBER_STATUS, NEED_STATUS, PROJECT_STATUS, type MemberStatus, type NeedStatus } from "@/lib/status"
 import { TOPICS, TOPIC_LABEL, type Topic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
 import "@/components/auth/perfil.css"
 import "@/components/projects/proyectos.css"
 import "@/components/projects/nuevo.css"
 
-export type NeedRow = { id?: string; status?: "open" | "resolved"; title: string; detail: string }
+export type NeedRow = { id?: string; status?: NeedStatus; title: string; detail: string }
 
 export type ProjectInitial = {
   title: string
@@ -222,10 +223,10 @@ export function ProjectForm(props: Props) {
     return (
       <div className="bv-card bv-card-narrow pn-done" role="status">
         <h2 className="hm-serif bv-title pn-done-title">
-          {made.title} {made.status === "pending" ? "quedó en revisión" : "ya está publicado"}
+          {made.title} {made.status === PROJECT_STATUS.pending ? "quedó en revisión" : "ya está publicado"}
         </h2>
         <p className="bv-lede">
-          {made.status === "pending"
+          {made.status === PROJECT_STATUS.pending
             ? "Lo revisamos antes de publicarlo y te avisamos por correo. Mientras tanto lo ves y lo editás desde tu perfil, en Tus proyectos."
             : "Ya lo puede ver toda la comunidad."}
         </p>
@@ -242,7 +243,7 @@ export function ProjectForm(props: Props) {
           <Link href={projectEditPath(made.slug)} className="hm-btn hm-btn-mint">
             Editar el proyecto
           </Link>
-          {made.status === "published" ? (
+          {made.status === PROJECT_STATUS.published ? (
             <Link href={projectPath(made.slug)} className="hm-btn hm-btn-ghost">
               Verlo publicado
             </Link>
@@ -534,13 +535,13 @@ function NeedsFields({
   error?: string
   editing?: boolean
 }) {
-  const open = needs.filter((n) => n.status !== "resolved").length
+  const open = needs.filter((n) => n.status !== NEED_STATUS.resolved).length
   const patch = (i: number, change: Partial<NeedRow>) =>
     setNeeds((cur) => cur.map((n, j) => (j === i ? { ...n, ...change } : n)))
   return (
     <fieldset className="bv-fieldset bv-contact pn-needs" data-bad={error ? "" : undefined}>
       <legend>¿Qué buscás?</legend>
-      <p className="bv-help">Una mano concreta: diseño, datos, un mentor. La gente que puede ayudar lo ve en su inicio.</p>
+      <p className="bv-help">Una mano concreta: diseño, datos, un mentor. Sale en la página del proyecto cuando está publicado.</p>
       {needs.map((n, i) => (
         <div key={n.id ?? i} className="pn-need">
           <input
@@ -564,8 +565,8 @@ function NeedsFields({
               <label className="bv-check">
                 <input
                   type="checkbox"
-                  checked={n.status === "resolved"}
-                  onChange={(e) => patch(i, { status: e.target.checked ? "resolved" : "open" })}
+                  checked={n.status === NEED_STATUS.resolved}
+                  onChange={(e) => patch(i, { status: e.target.checked ? NEED_STATUS.resolved : NEED_STATUS.open })}
                 />
                 <span>Ya la resolvimos</span>
               </label>
@@ -581,7 +582,7 @@ function NeedsFields({
           type="button"
           className="hm-btn hm-btn-ghost hm-btn-sm"
           disabled={open >= LIMITS.needsMax}
-          onClick={() => setNeeds((cur) => [...cur, { status: "open", title: "", detail: "" }])}
+          onClick={() => setNeeds((cur) => [...cur, { status: NEED_STATUS.open, title: "", detail: "" }])}
         >
           Agregar una búsqueda
         </button>
@@ -616,7 +617,7 @@ export function NeedsPanel({ slug, initial }: { slug: string; initial: NeedRow[]
       fd.append("need_title", n.title)
       fd.append("need_detail", n.detail)
       fd.append("need_id", n.id ?? "")
-      fd.append("need_status", n.status ?? "open")
+      fd.append("need_status", n.status ?? NEED_STATUS.open)
     }
     startTransition(() => dispatch(fd))
   }
@@ -641,7 +642,7 @@ export function NeedsPanel({ slug, initial }: { slug: string; initial: NeedRow[]
   )
 }
 
-export type TeamMember = { handle: string; name: string; status: "accepted" | "invited"; isMe: boolean }
+export type TeamMember = { handle: string; name: string; status: MemberStatus; isMe: boolean }
 
 export function TeamPanel({ slug, team }: { slug: string; team: TeamMember[] }) {
   const [state, dispatch, pending] = useActionState<InviteState, FormData>(inviteMember.bind(null, slug), {})
@@ -659,10 +660,10 @@ export function TeamPanel({ slug, team }: { slug: string; team: TeamMember[] }) 
       </h2>
       <ul className="pn-team">
         {team.map((m) => (
-          <li key={m.handle} className={m.status === "invited" ? "pn-member pn-member-invited" : "pn-member"}>
+          <li key={m.handle} className={m.status === MEMBER_STATUS.invited ? "pn-member pn-member-invited" : "pn-member"}>
             {m.name}
             {m.isMe ? " (vos)" : ""}
-            {m.status === "invited" ? <span className="pn-member-note"> · invitación enviada</span> : null}
+            {m.status === MEMBER_STATUS.invited ? <span className="pn-member-note"> · invitación enviada</span> : null}
           </li>
         ))}
       </ul>

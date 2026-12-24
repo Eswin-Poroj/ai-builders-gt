@@ -98,7 +98,7 @@ export default async function BienvenidaPage({
         <header className="bv-head">
           <h1 className="hm-serif bv-title">Armá tu perfil</h1>
           <p className="bv-lede">
-            Es lo que ve la comunidad cuando reaccionás, comentás o subís un proyecto. Lo podés cambiar cuando querás.
+            Es lo que ve la comunidad en la red de builders y en los proyectos donde participás. Lo podés cambiar cuando querás.
           </p>
         </header>
         <OnboardingForm

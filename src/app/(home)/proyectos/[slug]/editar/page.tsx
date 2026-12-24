@@ -10,9 +10,12 @@ import {
   type ProjectInitial,
   type TeamMember,
 } from "@/components/projects/project-form"
+import { event } from "@/content/event"
+import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
 import { requireUser } from "@/lib/auth/session"
 import { PROJECTS_BUCKET, projectEditPath, projectPath } from "@/lib/projects/constants"
 import { STAGES, type ProjectStage } from "@/lib/projects/validate"
+import { BUILDER_STATUS, MEMBER_STATUS, NEED_STATUS, PROJECT_STATUS } from "@/lib/status"
 import { publicStorageUrl } from "@/lib/supabase/public"
 import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
@@ -63,6 +66,28 @@ function Unavailable({ slug }: { slug: string }) {
   )
 }
 
+/** Qué pasa con el proyecto según su estado (solo lo ve el equipo). */
+function StatusNote({ status, slug }: { status: string; slug: string }) {
+  const contact = event.footer.contactEmail
+  switch (status) {
+    case PROJECT_STATUS.published:
+      return (
+        <>
+          Está publicado.{" "}
+          <Link href={projectPath(slug)} className="bv-link">
+            Ver el proyecto
+          </Link>
+        </>
+      )
+    case PROJECT_STATUS.rejected:
+      return <>No lo publicamos. Lo ven solo vos y tu equipo. Si tenés dudas, escribinos a {contact}.</>
+    case PROJECT_STATUS.hidden:
+      return <>Está oculto: no se ve en público. Si querés que vuelva a verse, escribinos a {contact}.</>
+    default:
+      return <>Está en revisión: lo ven solo vos y tu equipo hasta que lo publiquemos.</>
+  }
+}
+
 export default async function EditarProyectoPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params
   const { supabase, user } = await requireUser(projectEditPath(slug))
@@ -75,7 +100,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
     if (rpc.error) return <Unavailable slug={slug} />
     link = rpc.data as { handle?: string; status?: string } | null
     if (!link?.handle || !link.status) return <Unavailable slug={slug} />
-    if (link.status === "published") {
+    if (link.status === BUILDER_STATUS.published) {
       // Los miembros leen su proyecto (aunque esté en revisión), su equipo y sus búsquedas por RLS.
       const [own, project] = await Promise.all([
         supabase.from("builders").select("display_name").eq("handle", link.handle).maybeSingle(),
@@ -99,8 +124,8 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
   } catch {
     return <Unavailable slug={slug} />
   }
-  if (link?.status === "pending") redirect(`/bienvenida?next=${encodeURIComponent(projectEditPath(slug))}`)
-  if (link?.status === "hidden") redirect("/entrar?error=oculto")
+  if (link?.status === BUILDER_STATUS.pending) redirect(`/bienvenida?next=${encodeURIComponent(projectEditPath(slug))}`)
+  if (link?.status === BUILDER_STATUS.hidden) redirect(entrarErrorPath(ENTRY_ERROR.hidden))
   const myHandle = link?.handle ?? ""
   const myName = mine?.display_name ?? ""
 
@@ -111,10 +136,10 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
     .map<TeamMember>((m) => ({
       handle: m.builders!.handle,
       name: m.builders!.display_name,
-      status: m.status === "accepted" ? "accepted" : "invited",
+      status: m.status === MEMBER_STATUS.accepted ? MEMBER_STATUS.accepted : MEMBER_STATUS.invited,
       isMe: m.builders!.handle === myHandle,
     }))
-  if (!row || !team.some((m) => m.isMe && m.status === "accepted")) notFound()
+  if (!row || !team.some((m) => m.isMe && m.status === MEMBER_STATUS.accepted)) notFound()
 
   const needs: NeedRow[] = [...(row.project_needs ?? [])]
     .sort((a, b) => a.position - b.position)
@@ -122,7 +147,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
       id: n.id,
       title: n.title,
       detail: n.detail ?? "",
-      status: n.status === "resolved" ? "resolved" : "open",
+      status: n.status === NEED_STATUS.resolved ? NEED_STATUS.resolved : NEED_STATUS.open,
     }))
   const stage: ProjectStage = (STAGES as readonly string[]).includes(row.stage) ? (row.stage as ProjectStage) : "prototipo"
   const initial: ProjectInitial = {
@@ -147,16 +172,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
         <header className="bv-head">
           <h1 className="hm-serif bv-title">Editar {row.title}</h1>
           <p className="bv-lede">
-            {row.status === "published" ? (
-              <>
-                Está publicado.{" "}
-                <Link href={projectPath(row.slug)} className="bv-link">
-                  Ver el proyecto
-                </Link>
-              </>
-            ) : (
-              "Está en revisión: lo ves solo vos y tu equipo hasta que lo publiquemos."
-            )}
+            <StatusNote status={row.status} slug={row.slug} />
           </p>
         </header>
         <ProjectForm mode="edit" userId={user.id} authorName={myName} slug={row.slug} initial={initial} />

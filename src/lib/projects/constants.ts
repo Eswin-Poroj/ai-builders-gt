@@ -1,4 +1,5 @@
 import type { ProjectStage } from "@/lib/projects/validate"
+import { PROJECT_STATUS, type ProjectStatus } from "@/lib/status"
 
 export const PROJECTS_PATH = "/proyectos"
 export const PROJECTS_SUBMIT_PATH = "/proyectos/nuevo"
@@ -22,6 +23,14 @@ export const STAGE_LABEL: Record<ProjectStage, string> = {
   prototipo: "Prototipo",
   "en-uso": "En uso",
   negocio: "Negocio",
+}
+
+/** Cómo se le dice a cada estado en /perfil y /editar. */
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+  [PROJECT_STATUS.pending]: "En revisión",
+  [PROJECT_STATUS.published]: "Publicado",
+  [PROJECT_STATUS.rejected]: "No publicado",
+  [PROJECT_STATUS.hidden]: "Oculto",
 }
 
 export const LINK_LABEL: Record<string, string> = {

@@ -226,7 +226,7 @@ export function ProjectForm(props: Props) {
         </h2>
         <p className="bv-lede">
           {made.status === "pending"
-            ? "Lo revisamos antes de publicarlo y te avisamos por correo. Mientras tanto lo ves y lo editás desde acá."
+            ? "Lo revisamos antes de publicarlo y te avisamos por correo. Mientras tanto lo ves y lo editás desde tu perfil, en Tus proyectos."
             : "Ya lo puede ver toda la comunidad."}
         </p>
         {failed.length > 0 ? (

@@ -3,8 +3,11 @@
 import Link from "next/link"
 import { useState, useTransition } from "react"
 import { respondInvite } from "@/app/actions/profile"
+import { projectPath } from "@/lib/projects/constants"
+import { PROJECT_STATUS } from "@/lib/status"
 
-export type Invite = { slug: string; title: string; invited_by: string | null }
+/** Lo que devuelve `my_invites()`. `status` (del proyecto) llega desde 20261214120000. */
+export type Invite = { slug: string; title: string; invited_by: string | null; status?: string }
 
 export function InvitesList({ invites }: { invites: Invite[] }) {
   const [pending, startTransition] = useTransition()
@@ -31,9 +34,14 @@ export function InvitesList({ invites }: { invites: Invite[] }) {
         {invites.map((i) => (
           <li key={i.slug} className="pf-invite">
             <div>
-              <Link href={`/proyectos/${i.slug}`} className="pf-invite-title">
-                {i.title}
-              </Link>
+              {/* Un proyecto en revisión no tiene página pública todavía: solo el título. */}
+              {i.status === PROJECT_STATUS.published ? (
+                <Link href={projectPath(i.slug)} className="pf-invite-title">
+                  {i.title}
+                </Link>
+              ) : (
+                <span className="pf-project-title">{i.title}</span>
+              )}
               {i.invited_by ? <p className="bv-help">Te invitó {i.invited_by}</p> : null}
             </div>
             <div className="pf-actions">

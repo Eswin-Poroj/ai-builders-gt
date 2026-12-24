@@ -2,8 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { InvitesList, type Invite } from "@/components/auth/invites-list"
+import { MyProjectsList, type MyProject } from "@/components/auth/my-projects-list"
 import { DeleteAccountForm, ProfileForm, SettingsForm, type SettingsInitial } from "@/components/auth/profile-form"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
+import type { SupabaseServer } from "@/lib/actions/rpc"
 import { requireUser } from "@/lib/auth/session"
 import { avatarUrl } from "@/lib/builders/avatar"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
@@ -11,7 +13,7 @@ import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
 import "@/components/auth/perfil.css"
 import { ENTRY_ERROR, entrarErrorPath } from "@/lib/auth/entry"
-import { BUILDER_STATUS } from "@/lib/status"
+import { BUILDER_STATUS, MEMBER_STATUS, isProjectStatus } from "@/lib/status"
 
 export const metadata: Metadata = {
   title: "Mi perfil | AI Builders GT",
@@ -19,6 +21,7 @@ export const metadata: Metadata = {
 }
 
 type Row = {
+  id: string
   handle: string
   display_name: string
   headline: string | null
@@ -60,6 +63,37 @@ function Unavailable() {
   )
 }
 
+type MemberRow = { projects: { slug: string; title: string; status: string; submitted_at: string | null } | null }
+
+/**
+ * Proyectos donde la persona es miembro aceptado, también los que están en
+ * revisión: RLS (`projects_member_read`) deja leer los propios y nada ajeno.
+ * null si la lectura falla (la sección no se muestra; el resto del perfil sí).
+ */
+async function loadMyProjects(
+  supabase: SupabaseServer,
+  builderId: string,
+): Promise<MyProject[] | null> {
+  try {
+    const { data, error } = await supabase
+      .from("project_builders")
+      .select("projects!inner ( slug, title, status, submitted_at )")
+      .eq("builder_id", builderId)
+      .eq("status", MEMBER_STATUS.accepted)
+    if (error) {
+      console.error("[perfil] leer mis proyectos falló", error.code)
+      return null
+    }
+    return ((data ?? []) as unknown as MemberRow[])
+      .map((r) => r.projects)
+      .filter((p): p is NonNullable<MemberRow["projects"]> => p !== null)
+      .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""))
+      .flatMap((p): MyProject[] => (isProjectStatus(p.status) ? [{ slug: p.slug, title: p.title, status: p.status }] : []))
+  } catch {
+    return null
+  }
+}
+
 export default async function PerfilPage() {
   const { supabase, user } = await requireUser("/perfil")
 
@@ -85,7 +119,7 @@ export default async function PerfilPage() {
     const [rowRes, settingsRes, invitesRes] = await Promise.all([
       supabase
         .from("builders")
-        .select("handle, display_name, headline, location, bio, topics, books, links, avatar_path")
+        .select("id, handle, display_name, headline, location, bio, topics, books, links, avatar_path")
         .eq("handle", handle)
         .maybeSingle(),
       supabase.rpc("get_my_settings"),
@@ -98,6 +132,8 @@ export default async function PerfilPage() {
     return <Unavailable />
   }
   if (!row) return <Unavailable />
+
+  const projects = await loadMyProjects(supabase, row.id)
 
   const { url } = getSupabasePublicEnv()
   const links = row.links ?? {}
@@ -138,6 +174,8 @@ export default async function PerfilPage() {
 
         <div className="pf-main">
           {invites.length > 0 ? <InvitesList invites={invites} /> : null}
+
+          {projects ? <MyProjectsList projects={projects} /> : null}
 
           <ProfileForm
             userId={user.id}

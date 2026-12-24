@@ -83,6 +83,13 @@
 .pf-invite p {
   margin: 2px 0 0;
 }
+.pf-project {
+  border-color: rgba(244, 241, 251, 0.16);
+}
+.pf-project-title {
+  font-weight: 700;
+  color: var(--text);
+}
 .pf-ok {
   margin: 0;
   padding: 12px 14px;

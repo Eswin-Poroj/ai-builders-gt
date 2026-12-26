@@ -13,6 +13,8 @@
   --mist: #d9cff2;
   --text: #f6f2ff;
   --gutter: clamp(20px, 6vw, 80px);
+  /* Alto del menú en reposo. Solo lo usa la home, para que su fondo pase por debajo. */
+  --nav-space: 82px;
 
   background: var(--ink);
   color: var(--text);
@@ -139,16 +141,18 @@
   color: var(--text);
 }
 
-/* ---------- Nav ---------- */
+/* ---------- Nav ----------
+   Va en el flujo de la página: si crece, empuja el contenido en vez de taparlo.
+   Ver docs/adr/0002-menu-en-flujo-y-paginas-legales.md. */
 .hm-nav-wrap {
-  position: absolute;
-  inset: 0 0 auto;
+  position: relative;
   z-index: 10;
   display: flex;
   justify-content: center;
   padding: 18px clamp(12px, 4vw, 40px) 0;
 }
 .hm-nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -211,7 +215,8 @@
   max-width: 1280px;
   margin: 0 auto;
   min-height: 660px;
-  padding-top: 88px;
+  margin-top: calc(-1 * var(--nav-space));
+  padding-top: calc(var(--nav-space) + 6px);
 }
 #builders {
   max-width: none;
@@ -383,6 +388,13 @@
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+/* Agranda el área táctil de las caras chicas sin cambiar cómo se ven. */
+.hm-star::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
 .hm-star img {
   display: block;
   width: 100%;
@@ -509,6 +521,9 @@
   font-weight: 600;
 }
 .hm-tag-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: var(--text);
@@ -1169,7 +1184,12 @@ a.hm-inperson-card:hover {
 .hm-footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 0 20px;
+}
+.hm-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .hm-footer a:hover {
   color: var(--lilac);
@@ -1177,9 +1197,6 @@ a.hm-inperson-card:hover {
 
 /* ---------- Responsive y movimiento ---------- */
 @media (max-width: 720px) {
-  .hm-hero {
-    padding-top: 120px;
-  }
   .hm-sky {
     min-height: 420px;
   }
@@ -1194,8 +1211,38 @@ a.hm-inperson-card:hover {
   .hm-path-show {
     margin-top: 0;
   }
+}
+/* Celular: marca y cuenta arriba, secciones abajo. Siempre dos filas. */
+@media (max-width: 680px) {
+  .hm {
+    --nav-space: 134px;
+  }
   .hm-nav {
+    padding: 8px 10px;
     border-radius: 28px;
+  }
+  .hm-brand {
+    min-height: 44px;
+    padding-left: 6px;
+  }
+  .hm-nav nav {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .hm-nav nav a {
+    padding: 10px 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .hm-nav nav .hm-nav-cta {
+    padding: 11px 16px;
+  }
+  /* AccountButton: «Entrar», la foto o el hueco mientras carga. */
+  .hm-nav nav > :last-child {
+    position: absolute;
+    top: 8px;
+    right: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1219,8 +1266,8 @@ a.hm-inperson-card:hover {
 .hm-nav nav .hm-account {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-left: 4px;
   padding: 0;
   border-radius: 50%;

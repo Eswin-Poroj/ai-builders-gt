@@ -1,80 +1,200 @@
 /* /privacidad y /condiciones. Usa los tokens de .hm (home.css) y .pr (proyectos.css). */
-.lg-wrap {
-  padding-top: 148px;
-  padding-bottom: 96px;
+
+/* ---------- Encabezado ---------- */
+.lg .lg-head {
+  padding-top: 48px;
+  padding-bottom: 40px;
 }
-.lg-head,
-.lg-toc,
-.lg-body {
-  max-width: 70ch;
+.lg-docs {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 28px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panel);
 }
-.lg-head .hm-kicker {
-  margin-bottom: 14px;
+.lg-docs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--mist);
 }
-.lg-updated {
-  margin: 18px 0 0;
+.lg-docs a:hover {
+  color: var(--text);
+}
+.lg-docs a[aria-current] {
+  background: var(--text);
+  color: var(--panel);
+}
+
+/* ---------- Resumen: lo primero que alguien quiere saber ---------- */
+.lg-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+}
+.lg-summary-group {
+  padding: 28px;
+}
+.lg-summary-group:nth-of-type(1) {
+  border-radius: 40px 12px 40px 40px;
+  background: radial-gradient(120% 140% at 0% 100%, var(--teal), #0b4f4a);
+}
+.lg-summary-group:nth-of-type(2) {
+  border-radius: 40px;
+  background: radial-gradient(120% 120% at 100% 0%, var(--brand), var(--panel-deep) 65%);
+}
+.lg-summary-group:nth-of-type(3) {
+  border-radius: 40px 40px 40px 12px;
+  background: var(--lilac-soft);
+  color: var(--panel);
+}
+.lg-summary h3 {
+  margin: 0 0 14px;
+  font-size: 28px;
+  line-height: 1.08;
+  font-weight: 600;
+}
+.lg-summary ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-summary li {
+  line-height: 1.4;
+}
+.lg-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin: 20px 0 0;
   font-size: 15px;
   color: var(--mist);
 }
 
-.lg-toc {
-  margin-top: 40px;
-  padding: 22px 26px;
-  border-radius: 20px;
+/* ---------- Texto completo ---------- */
+.lg-sheet {
+  padding: 72px 0 96px;
+  border-radius: 48px 48px 0 0;
   background: var(--panel);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-grid {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(40px, 7vw, 96px);
+}
+.lg-toc {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
 }
 .lg-toc-title {
-  margin: 0 0 10px;
+  margin: 0 0 8px 16px;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--mist);
 }
 .lg-toc ol {
   margin: 0;
-  padding-left: 1.4em;
-  columns: 2 16rem;
-  column-gap: 32px;
-}
-.lg-toc li {
-  break-inside: avoid;
-  padding: 2px 0;
+  padding: 0;
+  list-style: none;
 }
 .lg-toc a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.3;
   text-decoration: none;
+  color: var(--mist);
 }
 .lg-toc a:hover {
-  color: var(--lilac);
-  text-decoration: underline;
+  color: var(--text);
+}
+.lg-toc a[aria-current] {
+  background: var(--panel-deep);
+  color: var(--text);
+  font-weight: 600;
+}
+/* El contorno de foco no se corta contra el borde de la zona con scroll. */
+.lg-toc a:focus-visible {
+  outline-offset: -3px;
 }
 
 .lg-body {
-  margin-top: 24px;
+  max-width: 42rem;
+  color: #ece6fb;
+}
+.lg-body section {
+  scroll-margin-top: 32px;
+}
+.lg-body section + section {
+  margin-top: 64px;
 }
 .lg-h2 {
-  margin: 48px 0 12px;
-  font-size: clamp(26px, 2.6vw, 34px);
+  margin: 0 0 16px;
+  font-size: clamp(28px, 3vw, 36px);
   line-height: 1.1;
   font-weight: 600;
-  scroll-margin-top: 24px;
+  color: var(--text);
 }
 .lg-body p,
-.lg-body ul {
-  margin: 0 0 14px;
+.lg-body ul,
+.lg-terms {
+  margin: 0 0 16px;
 }
 .lg-body ul {
-  padding-left: 1.3em;
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
 }
 .lg-body li {
-  margin-bottom: 8px;
+  position: relative;
+  padding-left: 24px;
 }
-.lg-body li::marker {
-  color: var(--mint);
+.lg-body li::before {
+  content: "";
+  position: absolute;
+  top: 0.6em;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mint);
 }
-.lg-body strong {
-  font-weight: 600;
+.lg-terms > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-terms > div:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.lg-terms dt {
+  font-weight: 700;
+  color: var(--text);
+}
+.lg-terms dd {
+  margin: 0;
+}
+.lg-terms dd::first-letter {
+  text-transform: uppercase;
 }
 .lg-body a {
   color: var(--mint-soft);
@@ -83,4 +203,79 @@
 }
 .lg-body a:hover {
   color: var(--lilac);
+}
+/* El pie ya comparte color con la hoja: sin las esquinas redondeadas de las demás páginas. */
+.pr.lg main + .hm-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0;
+}
+
+@media (max-width: 860px) {
+  .lg .lg-head {
+    padding-top: 32px;
+  }
+  .lg-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .lg-summary-group {
+    padding: 22px 24px;
+  }
+  .lg-summary h3 {
+    margin-bottom: 10px;
+    font-size: 25px;
+  }
+  .lg-sheet {
+    padding: 20px 0 64px;
+    border-radius: 36px 36px 0 0;
+  }
+  .lg-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  /* Índice como tira fija arriba, de borde a borde. */
+  .lg-toc {
+    top: 0;
+    z-index: 5;
+    margin: 0 calc(-1 * var(--gutter));
+    overflow: visible;
+    background: var(--panel);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .lg-toc-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .lg-toc ol {
+    display: flex;
+    gap: 4px;
+    padding: 8px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .lg-toc ol::-webkit-scrollbar {
+    display: none;
+  }
+  .lg-toc li {
+    flex: none;
+  }
+  .lg-toc a {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .lg-body section {
+    scroll-margin-top: 88px;
+  }
+  .lg-body section + section {
+    margin-top: 48px;
+  }
+}
+@media (max-width: 560px) {
+  .lg-terms > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

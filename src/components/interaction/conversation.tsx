@@ -174,7 +174,7 @@ function CommentForm({ label, parentId, onDone }: { label: string; parentId?: st
 }
 
 function CommentItem({ comment, viewer, canReply = false }: { comment: PublicComment; viewer: Viewer | null | undefined; canReply?: boolean }) {
-  const { replaceComment, removeComment } = useInteraction()
+  const { slug, replaceComment, removeComment } = useInteraction()
   const [mode, setMode] = useState<"view" | "edit" | "reply" | "report" | "reported">("view")
   const [draft, setDraft] = useState(comment.body)
   const [reason, setReason] = useState("")
@@ -323,7 +323,7 @@ function CommentItem({ comment, viewer, canReply = false }: { comment: PublicCom
                 type="button"
                 className="hm-btn hm-btn-mint"
                 disabled={pending}
-                onClick={() => run(() => reportComment(comment.id, reason), () => setMode("reported"))}
+                onClick={() => run(() => reportComment(comment.id, reason, slug), () => setMode("reported"))}
               >
                 {copy.reportSend}
               </button>

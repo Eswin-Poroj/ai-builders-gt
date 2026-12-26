@@ -1,5 +1,6 @@
 import "server-only"
 import { unstable_cache } from "next/cache"
+import type { ProjectStats } from "@/lib/interaction/rules"
 import { PHASE_PRODUCTION_BUILD } from "next/constants"
 import { avatarUrl } from "@/lib/builders/avatar"
 import { parseBooks } from "@/lib/builders/books"
@@ -224,6 +225,33 @@ const fetchBuilderHandles = unstable_cache(
   ["projects:builder-handles"],
   CACHE,
 )
+
+export const PROJECT_STATS_TAG = "project-stats"
+
+const fetchProjectStats = unstable_cache(
+  async (): Promise<Record<string, ProjectStats>> => {
+    const { data, error } = await createPublicClient().from("project_stats").select("slug, probe_count, usaria_count")
+    if (error) throw new Error(error.message)
+    const out: Record<string, ProjectStats> = {}
+    for (const row of (data ?? []) as { slug: string; probe_count: number; usaria_count: number }[]) {
+      out[row.slug] = { probe: Number(row.probe_count), usaria: Number(row.usaria_count) }
+    }
+    return out
+  },
+  ["projects:stats"],
+  // Los conteos no tienen webhook: se refrescan cada 10 minutos.
+  { tags: [PROJECT_STATS_TAG], revalidate: 600 },
+)
+
+/** Conteos de reacciones por slug. Si la vista falta (migración pendiente) o falla, las tarjetas se ven como antes. */
+export async function listProjectStats(): Promise<Record<string, ProjectStats>> {
+  try {
+    return await fetchProjectStats()
+  } catch (error) {
+    console.error("[proyectos] conteos no disponibles", error instanceof Error ? error.message : "desconocido")
+    return {}
+  }
+}
 
 export function listPublishedProjects() {
   return guard("listPublishedProjects", [] as ProjectSummary[], () => fetchProjects())

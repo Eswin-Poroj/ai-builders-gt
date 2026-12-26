@@ -8,6 +8,7 @@ import { PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
 import { filterProjects, modelKey } from "@/lib/projects/filter"
 import type { ProjectSummary } from "@/lib/projects/types"
 import { TOPICS, TOPIC_LABEL, isTopic, type Topic } from "@/lib/topics"
+import type { ProjectStats } from "@/lib/interaction/rules"
 
 const MAX_MODEL_FILTERS = 8
 
@@ -27,7 +28,13 @@ function topModels(projects: ProjectSummary[]) {
     .map(([key, value]) => ({ key, label: value.label }))
 }
 
-export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
+export function ProjectsGallery({
+  projects,
+  stats = {},
+}: {
+  projects: ProjectSummary[]
+  stats?: Record<string, ProjectStats>
+}) {
   const copy = projectsCopy
   const [category, setCategory] = useState<Topic | null>(null)
   const [model, setModel] = useState<string | null>(null)
@@ -151,7 +158,7 @@ export function ProjectsGallery({ projects }: { projects: ProjectSummary[] }) {
       {visible.length > 0 ? (
         <div className="pr-grid">
           {visible.map((project) => (
-            <ProjectCard key={project.slug} project={project} />
+            <ProjectCard key={project.slug} project={project} stats={stats[project.slug]} />
           ))}
         </div>
       ) : (

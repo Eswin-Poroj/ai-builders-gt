@@ -38,8 +38,33 @@ export function publishedProject(payload: unknown): PublishedProject | null {
 }
 
 /** Cómo aprobar un proyecto desde Studio, para el correo a los organizadores. */
-export function studioHint(slug: string, supabaseUrl: string | undefined): string {
+function studioUrl(supabaseUrl: string | undefined): string {
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/.exec(supabaseUrl ?? "")?.[1]
-  const where = ref ? `https://supabase.com/dashboard/project/${ref}/editor` : "Supabase Studio"
-  return `Para publicarlo, abrí la tabla projects, buscá el slug ${slug} y cambiá status a published: ${where}`
+  return ref ? `https://supabase.com/dashboard/project/${ref}/editor` : "Supabase Studio"
+}
+
+export function studioHint(slug: string, supabaseUrl: string | undefined): string {
+  return `Para publicarlo, abrí la tabla projects, buscá el slug ${slug} y cambiá status a published: ${studioUrl(supabaseUrl)}`
+}
+
+/** Para un reporte: cómo ocultar el comentario en Studio. */
+export function moderationHint(commentId: string, supabaseUrl: string | undefined): string {
+  return `Para ocultarlo, abrí la tabla comments, buscá el id ${commentId} y cambiá status a hidden. Los reportes están en private.reports: ${studioUrl(supabaseUrl)}`
+}
+
+type DigestRecipient = { email: string; projects: { comments: { id: string }[] }[] }
+
+/**
+ * Qué comentarios marcar como resumidos después de mandar el resumen diario:
+ * los que les llegaron a todas las personas que los esperaban. Si a alguien no
+ * le salió (tope del día, error), esos comentarios vuelven al día siguiente.
+ */
+export function digestIdsToMark(recipients: DigestRecipient[], sent: Set<string>): string[] {
+  const pending = new Set<string>()
+  const delivered = new Set<string>()
+  for (const r of recipients) {
+    const ids = r.projects.flatMap((p) => p.comments.map((c) => c.id))
+    for (const id of ids) (sent.has(r.email) ? delivered : pending).add(id)
+  }
+  return [...delivered].filter((id) => !pending.has(id))
 }

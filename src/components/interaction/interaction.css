@@ -387,3 +387,160 @@ div.ix-status-error p {
 .ix-older {
   align-self: center;
 }
+
+/* ------------------------------------------------------------- te echo la mano */
+.ix-react-mano {
+  grid-column: 1 / -1;
+}
+.ix-ricon-mano {
+  background: rgba(153, 246, 228, 0.16);
+  color: var(--mint-soft);
+}
+.ix-need-btn {
+  margin-top: 10px;
+}
+
+.ix-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding: 12px 12px 12px 18px;
+  border-radius: 20px;
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ix-notice .ix-link {
+  color: var(--ink);
+}
+.ix-notice-soft {
+  background: rgba(15, 118, 110, 0.35);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  color: var(--text);
+}
+.ix-notice-soft .ix-link {
+  color: var(--mint-soft);
+}
+
+/* La hoja: en celular sube desde abajo a todo el ancho. */
+.ix-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ix-sheet::backdrop {
+  background: rgba(15, 10, 30, 0.75);
+}
+.ix-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 18px calc(20px + env(safe-area-inset-bottom));
+}
+.ix-sheet-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.ix-sheet-lede {
+  margin: 0;
+  color: var(--mist);
+}
+.ix-needs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ix-needs legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.ix-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+}
+.ix-opt input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--mint);
+  flex: none;
+}
+.ix-opt-on {
+  border-color: var(--mint);
+  background: rgba(15, 118, 110, 0.25);
+}
+.ix-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(15, 118, 110, 0.18);
+  font-size: 15px;
+}
+.ix-privacy p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ix-privacy a {
+  color: var(--mint-soft);
+}
+.ix-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+@media (min-width: 640px) {
+  .ix-react-mano {
+    grid-column: auto;
+  }
+  .ix-sheet {
+    width: min(560px, calc(100% - 40px));
+    margin: auto;
+    border-radius: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .ix-sheet-body {
+    padding: 32px;
+  }
+  .ix-sheet-actions {
+    flex-direction: row;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ix-sheet[open] {
+    animation: ix-sheet-in 0.2s ease-out;
+  }
+}
+@keyframes ix-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

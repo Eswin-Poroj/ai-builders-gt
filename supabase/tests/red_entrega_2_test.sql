@@ -382,6 +382,7 @@ begin
   assert not exists (
     select 1 from jsonb_array_elements(d -> 'recipients' -> 0 -> 'projects' -> 0 -> 'comments') c where c ->> 'author' = 'Ana'
   ), 'sin sus propios comentarios';
+  assert d -> 'recipients' -> 0 -> 'projects' -> 0 -> 'comments' -> 0 ? 'id', 'cada comentario trae su id';
   select array_agg(value::uuid) into v_ids from jsonb_array_elements_text(d -> 'comment_ids');
   assert cardinality(v_ids) > 0, 'hay ids para marcar';
   perform public.mark_comments_digested(v_ids);

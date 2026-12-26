@@ -125,3 +125,15 @@ export function timeAgo(iso: string, now: Date = new Date()): string {
   const local = new Date(then.getTime() - GT_OFFSET)
   return `${local.getUTCDate()} ${MONTHS[local.getUTCMonth()]} ${local.getUTCFullYear()}`
 }
+
+export type ProjectStats = Record<ReactionKind, number>
+
+/** "14 lo probaron · 9 lo usarían" en la tarjeta del proyecto; null si no hay nada que contar. */
+export function statsLine(stats: ProjectStats | undefined): string | null {
+  if (!stats) return null
+  const parts = [
+    stats.probe > 0 ? `${stats.probe} ${stats.probe === 1 ? "lo probó" : "lo probaron"}` : null,
+    stats.usaria > 0 ? `${stats.usaria} ${stats.usaria === 1 ? "lo usaría" : "lo usarían"}` : null,
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(" · ") : null
+}

@@ -10,6 +10,7 @@ import {
   reactionLabel,
   threadComments,
   timeAgo,
+  statsLine,
   validateCommentBody,
   type CommentRow,
 } from "./rules.ts"
@@ -105,4 +106,12 @@ test("timeAgo: en palabras, del momento a la fecha", () => {
   assert.equal(timeAgo("2026-11-01T12:00:00Z", now), "1 nov 2026")
   // Un reloj adelantado no da "hace -1 minutos".
   assert.equal(timeAgo("2026-12-26T12:05:00Z", now), "ahora")
+})
+
+test("statsLine: lo que dice la tarjeta del proyecto", () => {
+  assert.equal(statsLine({ probe: 14, usaria: 9 }), "14 lo probaron · 9 lo usarían")
+  assert.equal(statsLine({ probe: 1, usaria: 1 }), "1 lo probó · 1 lo usaría")
+  assert.equal(statsLine({ probe: 3, usaria: 0 }), "3 lo probaron")
+  assert.equal(statsLine({ probe: 0, usaria: 0 }), null)
+  assert.equal(statsLine(undefined), null)
 })

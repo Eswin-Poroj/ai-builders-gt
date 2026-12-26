@@ -4,9 +4,11 @@ import { ProjectCover } from "@/components/projects/project-cover"
 import { STAGE_LABEL, projectPath } from "@/lib/projects/constants"
 import { projectsCopy } from "@/content/projects"
 import { needsSummary } from "@/lib/projects/filter"
+import { statsLine, type ProjectStats } from "@/lib/interaction/rules"
 import type { ProjectSummary } from "@/lib/projects/types"
 
-export function ProjectCard({ project }: { project: ProjectSummary }) {
+export function ProjectCard({ project, stats }: { project: ProjectSummary; stats?: ProjectStats }) {
+  const reactions = statsLine(stats)
   return (
     <Link className="pr-card" href={projectPath(project.slug)}>
       <ProjectCover title={project.title} slug={project.slug} coverUrl={project.coverUrl}>
@@ -20,6 +22,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
             <strong>{projectsCopy.seeks}</strong> {needsSummary(project.needs)}
           </span>
         ) : null}
+        {reactions ? <span className="pr-card-stats">{reactions}</span> : null}
         {project.models.length > 0 ? (
           <span className="hm-tags pr-card-tags">
             {project.models.map((model) => (

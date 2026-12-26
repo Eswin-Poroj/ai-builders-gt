@@ -195,6 +195,10 @@
 .hm-nav nav a:hover {
   color: var(--text);
 }
+.hm-nav-cta-bar,
+.hm-menu-button {
+  display: none;
+}
 .hm-nav nav .hm-nav-cta {
   margin-left: 4px;
   padding: 11px 18px;
@@ -1212,39 +1216,6 @@ a.hm-inperson-card:hover {
     margin-top: 0;
   }
 }
-/* Celular: marca y cuenta arriba, secciones abajo. Siempre dos filas. */
-@media (max-width: 680px) {
-  .hm {
-    --nav-space: 134px;
-  }
-  .hm-nav {
-    padding: 8px 10px;
-    border-radius: 28px;
-  }
-  .hm-brand {
-    min-height: 44px;
-    padding-left: 6px;
-  }
-  .hm-nav nav {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    width: 100%;
-  }
-  .hm-nav nav a {
-    padding: 10px 8px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-  .hm-nav nav .hm-nav-cta {
-    padding: 11px 16px;
-  }
-  /* AccountButton: «Entrar», la foto o el hueco mientras carga. */
-  .hm-nav nav > :last-child {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .hm *,
   .hm *::before,
@@ -1263,13 +1234,19 @@ a.hm-inperson-card:hover {
 }
 
 /* Botón de cuenta en el menú. */
-.hm-nav nav .hm-account {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+.hm-nav nav .hm-account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
   margin-left: 4px;
   padding: 0;
+}
+.hm-account {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--lilac);
@@ -1282,7 +1259,142 @@ a.hm-inperson-card:hover {
   height: 100%;
   object-fit: cover;
 }
-
-.hm-nav nav .hm-account-ghost {
+.hm-account-ghost {
   background: transparent;
+}
+.hm-account-label {
+  display: none;
+}
+
+/* ---------- Menú en celular: una fila y un panel ---------- */
+@media (max-width: 680px) {
+  .hm {
+    --nav-space: 72px;
+  }
+  .hm-nav-wrap {
+    padding-top: 12px;
+  }
+  .hm-nav {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 7px 7px 7px 14px;
+  }
+  .hm-brand {
+    min-width: 0;
+    min-height: 44px;
+    margin-right: auto;
+    gap: 8px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .hm-nav-cta-bar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--mint);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .hm .hm-nav-cta-bar {
+    color: var(--ink);
+  }
+  .hm-nav-cta-bar:hover {
+    background: var(--mint-soft);
+  }
+  .hm-menu-button {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+  /* Dos líneas que se cruzan al abrir. */
+  .hm-menu-button span::before,
+  .hm-menu-button span::after {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 21px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.2s;
+  }
+  .hm-menu-button span::before {
+    transform: translateY(-4px);
+  }
+  .hm-menu-button span::after {
+    transform: translateY(4px);
+  }
+  .hm-menu-button[aria-expanded="true"] span::before {
+    transform: rotate(45deg);
+  }
+  .hm-menu-button[aria-expanded="true"] span::after {
+    transform: rotate(-45deg);
+  }
+
+  .hm-nav nav {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: none;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: 14px;
+    border-radius: 32px 12px 32px 32px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--panel);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .hm-nav nav[data-open] {
+    display: flex;
+  }
+  .hm-nav nav a {
+    padding: 11px 14px;
+    border-radius: 20px;
+    font-family: var(--hm-font-serif), Georgia, serif;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .hm-nav nav a:hover {
+    background: var(--panel-deep);
+  }
+  .hm-nav nav .hm-nav-cta {
+    display: none;
+  }
+  .hm-nav nav .hm-account-link,
+  .hm-nav nav .hm-account-enter {
+    margin: 12px 0 0;
+    padding: 8px 14px;
+    background: var(--panel-deep);
+    font-family: inherit;
+    font-size: 17px;
+  }
+  .hm-nav nav .hm-account-enter {
+    padding: 14px;
+    text-align: center;
+  }
+  .hm-account-label {
+    display: inline;
+  }
+}
+@media (max-width: 340px) {
+  .hm-brand {
+    font-size: 16px;
+  }
+  .hm-nav-cta-bar {
+    padding: 0 14px;
+  }
 }

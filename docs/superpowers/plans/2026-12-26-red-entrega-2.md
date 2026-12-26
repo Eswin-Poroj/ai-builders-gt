@@ -67,6 +67,7 @@ Puntaje = (impacto + riesgo) × (6 − esfuerzo), cada uno de 1 a 5.
 | D4 | Nadie se entera si un webhook o un correo falla | Observabilidad | 3 | 3 | 1 | **30** | Ya pasó: los webhooks respondían 401 y no lo vimos durante días |
 | D5 | Las pruebas SQL viejas reaplican migraciones y necesitan "preludios" para cada cambio | Pruebas | 2 | 2 | 3 | 12 | Después de la entrega 2 |
 | D7 | `unstable_cache` en 10 lugares; Next 16 tiene APIs de caché nuevas | Dependencias | 2 | 2 | 3 | 12 | Después, con la guía de Next 16 en mano |
+| D8 | 9 errores de lint de antes (JSX dentro de `try/catch` en `bienvenida`, `proyectos/nuevo` y `proyectos/[slug]/editar`; `setState` dentro de efectos en `account-button` y `projects-gallery`; memoización en `builders-map`). La CI los reporta sin frenar | Código | 2 | 2 | 2 | 16 | Encontrado al montar la CI; en su propio PR |
 | D6 | CSS sin usar en `src/components/auth/perfil.css` (`pf-head`, `pf-readonly`, `pf-signout`) | Código | 1 | 1 | 1 | 10 | Va de paso en el PR A |
 
 ### Tarea 1: guardas para previews, registro de migraciones y chequeos de salud (D1, D3, D4, D6)

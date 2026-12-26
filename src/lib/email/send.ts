@@ -20,7 +20,7 @@ export async function sendEmail({
   html: string
   text: string
 }): Promise<{ ok: boolean }> {
-  if (!canSendEmail(process.env)) {
+  if (!canSendEmail({ VERCEL_ENV: process.env.VERCEL_ENV, EMAIL_ALLOW_PREVIEW: process.env.EMAIL_ALLOW_PREVIEW })) {
     console.warn("[correo] fuera de producción: no se mandó")
     return { ok: false }
   }

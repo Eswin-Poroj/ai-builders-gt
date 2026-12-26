@@ -4,7 +4,7 @@ import { PhotoGallery } from "@/components/edition/photo-gallery"
 import { HomeFooter, HomeNav, JoinCta } from "@/components/home/home-sections"
 import { JsonLd } from "@/components/json-ld"
 import { tierLabels } from "@/content/event"
-import type { EventContent, EventDay, FaqItem, Speaker, Sponsor, SponsorTier } from "@/content/types"
+import type { EventContent, EventDay, FaqItem, HackathonPlace, HackathonWinner, Speaker, Sponsor, SponsorTier } from "@/content/types"
 import { RECAP_MOMENT, XELA_GROUP_PHOTO, XELA_PHOTOS } from "@/content/xela-2026-photos"
 import { dayAgenda } from "@/lib/edition-agenda"
 import "@/components/edition/edition.css"
@@ -52,6 +52,7 @@ export function EditionPage({ edition, pageUrl }: { edition: EventContent; pageU
 
         <Chapter id="premiacion" title={story.awards.heading} lede={story.awards.lede} tone="deep">
           <PhotoGallery photos={XELA_PHOTOS[RECAP_MOMENT.awards]} label="Fotos de la premiación" />
+          <Winners winners={edition.recap.winners ?? []} />
         </Chapter>
 
         <Allies allies={edition.allies.items} heading={edition.allies.heading} />
@@ -96,6 +97,28 @@ function Hero({ edition }: { edition: EventContent }) {
         ))}
       </dl>
     </section>
+  )
+}
+
+const PLACE_LABEL: Record<HackathonPlace, string> = {
+  1: "Primer lugar",
+  2: "Segundo lugar",
+  3: "Tercer lugar",
+  mention: "Mención",
+}
+
+function Winners({ winners }: { winners: HackathonWinner[] }) {
+  if (winners.length === 0) return null
+  return (
+    <ol className="ev-winners">
+      {winners.map((w) => (
+        <li key={w.teamName}>
+          <span>{PLACE_LABEL[w.place]}</span>
+          <strong className="hm-serif">{w.teamName}</strong>
+          {w.project ? <span>{w.project}</span> : null}
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -172,33 +195,35 @@ function Speakers({ speakers, heading }: { speakers: Speaker[]; heading: string 
         <ul className="ev-speaker-list">
           {speakers.map((s) => (
             <li key={s.id}>
-              {s.photoSrc ? (
-                <Image src={s.photoSrc} alt="" width={176} height={176} sizes="88px" className="ev-speaker-photo" />
-              ) : (
-                <span className="ev-speaker-photo hm-serif ev-speaker-initial" aria-hidden="true">
-                  {s.name[0]}
-                </span>
-              )}
-              <div className="ev-speaker-body">
-                <h3 className="hm-serif">{s.name}</h3>
-                {s.role ? <p className="hm-muted">{s.role}</p> : null}
-                <p className="ev-speaker-topic">{s.topic}</p>
-                {s.bio ? (
-                  <details className="ev-bio">
-                    <summary>
-                      Quién es<span className="hm-sr"> {s.name}</span>
-                    </summary>
-                    <p>{s.bio}</p>
-                    <p className="ev-bio-links">
-                      {speakerLinks(s).map((l) => (
-                        <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
-                          {l.label}
-                        </a>
-                      ))}
-                    </p>
-                  </details>
-                ) : null}
-              </div>
+              <details className="ev-speaker">
+                <summary>
+                  {s.photoSrc ? (
+                    <Image src={s.photoSrc} alt="" width={176} height={176} sizes="88px" className="ev-speaker-photo" />
+                  ) : (
+                    <span className="ev-speaker-photo hm-serif ev-speaker-initial" aria-hidden="true">
+                      {s.name[0]}
+                    </span>
+                  )}
+                  <span className="ev-speaker-text">
+                    <span className="hm-serif ev-speaker-name">{s.name}</span>
+                    {s.role ? <span className="hm-muted">{s.role}</span> : null}
+                    <span className="ev-speaker-topic">{s.topic}</span>
+                  </span>
+                  <span className="hm-faq-icon" aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <div className="ev-speaker-bio">
+                  <p>{s.bio}</p>
+                  <p className="ev-bio-links">
+                    {speakerLinks(s).map((l) => (
+                      <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
+                        {l.label}
+                      </a>
+                    ))}
+                  </p>
+                </div>
+              </details>
             </li>
           ))}
         </ul>

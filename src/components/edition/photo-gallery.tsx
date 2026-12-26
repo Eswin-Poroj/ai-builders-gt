@@ -35,7 +35,7 @@ export function PhotoGallery({ photos, label }: { photos: RecapPhoto[]; label: s
                 alt=""
                 width={photo.width}
                 height={photo.height}
-                sizes={isLandscape(photo) ? "(min-width: 760px) 560px, 100vw" : "(min-width: 760px) 280px, 50vw"}
+                sizes={isLandscape(photo) ? "(min-width: 760px) 560px, 85vw" : "(min-width: 760px) 280px, 51vw"}
               />
               {photo.caption ? <span className="ev-photo-caption">{photo.caption}</span> : null}
             </button>

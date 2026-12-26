@@ -232,15 +232,37 @@
 .ev-speaker-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 36px 56px;
-  margin: 44px 0 0;
+  align-items: start;
+  gap: 12px 24px;
+  margin: 36px 0 0;
   padding: 0;
   list-style: none;
 }
-.ev-speaker-list > li {
+.ev-speaker {
+  border-radius: 32px;
+}
+.ev-speaker[open] {
+  background: var(--panel-deep);
+}
+.ev-speaker summary {
   display: flex;
-  align-items: flex-start;
-  gap: 20px;
+  align-items: center;
+  gap: 18px;
+  padding: 14px;
+  border-radius: 32px;
+  cursor: pointer;
+  list-style: none;
+}
+.ev-speaker summary::-webkit-details-marker {
+  display: none;
+}
+.ev-speaker summary:hover {
+  background: var(--panel-deep);
+}
+.ev-speaker[open] .hm-faq-icon {
+  background: var(--mint);
+  color: var(--ink);
+  transform: rotate(45deg);
 }
 .ev-speaker-photo {
   flex: none;
@@ -258,39 +280,31 @@
   font-size: 34px;
   font-weight: 600;
 }
-.ev-speaker-body {
+.ev-speaker-text {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
 }
-.ev-speaker-body h3 {
-  margin: 0;
-  font-size: 23px;
+.ev-speaker-name {
+  font-size: 22px;
   line-height: 1.15;
   font-weight: 600;
 }
 .ev-speaker-topic {
-  margin: 8px 0 0;
+  margin-top: 6px;
+  font-size: 16px;
 }
-.ev-bio summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--mint-soft);
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
-  list-style: none;
-}
-.ev-bio summary::-webkit-details-marker {
-  display: none;
-}
-.ev-bio p {
-  margin: 0;
+.ev-speaker-bio {
+  padding: 0 24px 12px 120px;
   font-size: 16px;
   color: var(--mist);
 }
-.ev-bio .ev-bio-links {
+.ev-speaker-bio p {
+  margin: 0;
+}
+.ev-bio-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0 20px;
@@ -302,6 +316,25 @@
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* ---------- Ganadores ---------- */
+.ev-winners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 24px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-winners li {
+  display: flex;
+  flex-direction: column;
+}
+.ev-winners strong {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 600;
 }
 
 /* ---------- Aliados y lugar ---------- */
@@ -362,58 +395,198 @@ a.ev-ally:hover strong {
   color: var(--mint-soft);
 }
 
+/* ---------- Celular ----------
+   Las fotos se deslizan de lado en vez de apilarse, y todo lo demás se compacta:
+   la página se recorre por capítulos, no foto por foto. */
 @media (max-width: 759px) {
+  .ev .hm-h2 {
+    font-size: 36px;
+  }
   .ev-hero {
-    padding-top: calc(var(--nav-space) + 32px);
-    padding-bottom: 44px;
+    padding-top: calc(var(--nav-space) + 28px);
+    padding-bottom: 28px;
+  }
+  .ev-title {
+    font-size: clamp(44px, 13.4vw, 84px);
   }
   .ev-lede {
-    font-size: 18px;
+    margin-top: 14px;
+    font-size: 17px;
   }
   .ev-group {
-    margin-top: 28px;
+    margin-top: 22px;
     padding: 0;
   }
   .ev-group img {
-    border-radius: 28px 28px 28px 0;
+    border-radius: 0;
   }
   .ev-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: 28px;
+    gap: 14px 20px;
+    margin-top: 22px;
+  }
+  .ev-stats dd {
+    font-size: 30px;
+  }
+  .ev-stats dt {
+    font-size: 15px;
+    line-height: 1.35;
   }
   .ev-chapter,
   .ev-speakers {
-    padding: 60px 0;
+    padding: 44px 0;
+  }
+  .ev-speakers {
+    border-radius: 36px;
   }
   .ev-chapter-head {
     grid-template-columns: minmax(0, 1fr);
-    margin-bottom: 26px;
+    gap: 12px;
+    margin-bottom: 20px;
   }
+  .ev-chapter-lede {
+    font-size: 17px;
+  }
+
   .ev-photos {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
     gap: 10px;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .ev-photos::-webkit-scrollbar {
+    display: none;
+  }
+  .ev-photos li {
+    flex: none;
+    height: clamp(230px, 68vw, 380px);
+    scroll-snap-align: start;
   }
   .ev-photos button,
+  .ev-photos li[data-landscape] button,
   .ev-photos li:nth-child(3n + 1) button {
-    border-radius: 22px;
+    width: auto;
+    height: 100%;
+    border-radius: 24px;
+  }
+  .ev-photos li[data-landscape] button {
+    aspect-ratio: 5 / 4;
+  }
+  .ev-photos button:focus-visible {
+    outline-offset: -3px;
   }
   .ev-photo-caption {
-    padding: 36px 14px 12px;
-    font-size: 14px;
+    padding: 36px 16px 12px;
   }
+
+  .ev .hm-h3 {
+    margin: 24px 0 10px;
+  }
+  .ev-teams {
+    gap: 8px;
+  }
+  .ev-teams li {
+    padding: 7px 14px;
+    font-size: 16px;
+  }
+  .ev-agenda {
+    margin-top: 20px;
+  }
+
   .ev-speaker-list,
   .ev-venue-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .ev-speaker-list {
-    gap: 28px;
+    gap: 0;
+    margin: 18px -10px 0;
+  }
+  .ev-speaker,
+  .ev-speaker summary {
+    border-radius: 24px;
+  }
+  .ev-speaker summary {
+    gap: 14px;
+    padding: 10px;
+  }
+  .ev-speaker .hm-muted {
+    display: none;
   }
   .ev-speaker-photo {
-    width: 72px;
-    height: 72px;
+    width: 60px;
+    height: 60px;
+  }
+  .ev-speaker-initial {
+    font-size: 26px;
+  }
+  .ev-speaker-name {
+    font-size: 19px;
+  }
+  .ev-speaker-topic {
+    margin-top: 3px;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--mist);
+  }
+  .ev-speaker:not([open]) .ev-speaker-topic {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ev-speaker-bio {
+    padding: 0 16px 8px 84px;
+  }
+  .ev-speaker .hm-faq-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ev-allies {
+    padding: 48px 0 28px;
   }
   .ev-allies ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    margin-top: 20px;
+  }
+  .ev-ally {
+    font-size: 15px;
+  }
+  .ev-ally .hm-muted {
+    font-size: 14px;
+  }
+  .ev-ally-logo {
+    height: 52px;
+    margin-bottom: 8px;
+  }
+  .ev-ally-logo img {
+    max-width: 110px;
+    max-height: 48px;
+  }
+  .ev-venue {
+    padding: 20px 0 48px;
+  }
+  .ev-venue-grid {
+    gap: 18px;
+  }
+  .ev-venue iframe {
+    height: 230px;
+    border-radius: 28px;
+  }
+  .ev .hm-faq {
+    padding: 48px 0;
+  }
+  .ev .hm-faq-grid {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .ev .hm-faq-grid > * {
+    flex: none;
   }
 }
 @media (max-width: 480px) {

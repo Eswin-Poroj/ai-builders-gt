@@ -1,0 +1,100 @@
+// Reglas de la interacción en proyectos (reacciones y conversación). Sin
+// imports: lo prueba `npm test`. Los valores son los de
+// supabase/migrations/20261228120000_red_entrega_2.sql; rules.test.ts lo revisa.
+
+export const COMMENT_LIMITS = { body: 1000, perHour: 20, offersPerHour: 5 } as const
+
+export const REACTION = { probe: "probe", usaria: "usaria" } as const
+export type ReactionKind = (typeof REACTION)[keyof typeof REACTION]
+export const REACTION_KINDS: ReactionKind[] = [REACTION.probe, REACTION.usaria]
+
+export const COMMENT_KIND = { comment: "comment", offer: "offer" } as const
+export type CommentKind = (typeof COMMENT_KIND)[keyof typeof COMMENT_KIND]
+
+/** Cuántos comentarios se leen por página. */
+export const COMMENTS_PAGE = 50
+
+export const COMMENT_ERROR = {
+  empty: "Escribí algo antes de mandar.",
+  long: `Tu comentario pasa de ${COMMENT_LIMITS.body.toLocaleString("es-GT")} caracteres. Recortalo un poco.`,
+} as const
+
+export function validateCommentBody(body: string): { ok: true; value: string } | { ok: false; error: string } {
+  const value = (body ?? "").trim()
+  if (!value) return { ok: false, error: COMMENT_ERROR.empty }
+  if (value.length > COMMENT_LIMITS.body) return { ok: false, error: COMMENT_ERROR.long }
+  return { ok: true, value }
+}
+
+/** El texto bajo cada botón de reacción. `count` incluye a quien mira. */
+export function reactionLabel(count: number, mine: boolean): string {
+  const people = (n: number) => (n === 1 ? "1 persona" : `${n} personas`)
+  if (mine) {
+    const others = count - 1
+    return others <= 0 ? "Vos" : `Vos y ${people(others)} más`
+  }
+  return count === 0 ? "Sé la primera persona" : people(count)
+}
+
+type BuilderRef = { handle: string; display_name: string; avatar_path: string | null }
+
+/** Lo que devuelven PostgREST y las RPCs (`private.comment_json`). */
+export type CommentRow = {
+  id: string
+  kind: string
+  body: string
+  need_id: string | null
+  parent_id: string | null
+  created_at: string
+  edited_at: string | null
+  builder: BuilderRef | BuilderRef[] | null
+  need: { title: string } | { title: string }[] | null
+}
+
+export type PublicComment = {
+  id: string
+  kind: CommentKind
+  body: string
+  needTitle: string | null
+  parentId: string | null
+  createdAt: string
+  editedAt: string | null
+  /** null = la cuenta se borró ("Cuenta eliminada"). */
+  author: { handle: string; name: string; avatarUrl: string | null } | null
+}
+
+const one = <T>(value: T | T[] | null | undefined): T | null =>
+  Array.isArray(value) ? (value[0] ?? null) : (value ?? null)
+
+export function mapComment(row: CommentRow, toAvatarUrl: (path: string | null) => string | null): PublicComment {
+  const builder = one(row.builder)
+  const need = one(row.need)
+  return {
+    id: row.id,
+    kind: row.kind === COMMENT_KIND.offer ? COMMENT_KIND.offer : COMMENT_KIND.comment,
+    body: row.body,
+    needTitle: need?.title ?? null,
+    parentId: row.parent_id,
+    createdAt: row.created_at,
+    editedAt: row.edited_at,
+    author: builder
+      ? { handle: builder.handle, name: builder.display_name, avatarUrl: toAvatarUrl(builder.avatar_path) }
+      : null,
+  }
+}
+
+export type CommentThread = { comment: PublicComment; replies: PublicComment[] }
+
+/**
+ * Lo nuevo arriba; las respuestas, debajo de su comentario y en el orden en
+ * que llegaron. Una respuesta cuyo comentario no está en la página (oculto o
+ * de una página anterior) no se muestra.
+ */
+export function threadComments(comments: PublicComment[]): CommentThread[] {
+  const byTime = (a: PublicComment, b: PublicComment) => a.createdAt.localeCompare(b.createdAt)
+  const tops = comments.filter((c) => !c.parentId).sort((a, b) => byTime(b, a))
+  return tops.map((comment) => ({
+    comment,
+    replies: comments.filter((c) => c.parentId === comment.id).sort(byTime),
+  }))
+}

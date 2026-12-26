@@ -13,6 +13,7 @@ import {
   type ProfileEditErrors,
   type ProfileInput,
 } from "@/lib/builders/validate"
+import { whatsappLengthError } from "@/lib/builders/whatsapp"
 import { PROJECTS_BUCKET } from "@/lib/projects/constants"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
@@ -37,6 +38,8 @@ export type OnboardingState = {
 
 const SAVE_ERROR = "No pudimos guardar tu perfil. Probá de nuevo en un momento."
 const PHOTO_ERROR = "No pudimos usar esa foto. Probá con otra JPG o PNG."
+const LINKEDIN_ONLY_CONTACT =
+  "Tu LinkedIn es lo único que compartís en Contacto y avisos. Elegí otro contacto ahí antes de quitarlo."
 
 const text = (fd: FormData, key: string) => {
   const v = fd.get(key)
@@ -86,6 +89,8 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
   )
   if (!parsed.ok) return { fieldErrors: parsed.errors }
   const profile = parsed.value
+  const phoneError = whatsappLengthError(profile.contacts.whatsapp)
+  if (phoneError) return { fieldErrors: { contacts: phoneError } }
 
   try {
     const { error } = await supabase.rpc("complete_onboarding", {
@@ -121,6 +126,19 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
     if (isRedirect(error)) throw error
     console.error("[perfil] complete_onboarding falló", error)
     return { error: SAVE_ERROR }
+  }
+
+  // Un solo LinkedIn: el que se comparte también sale en el perfil. El perfil ya
+  // quedó publicado; si esto falla, la persona lo agrega después en /perfil.
+  if (profile.contacts.linkedin_url) {
+    try {
+      const { error } = await supabase.rpc("update_my_profile", {
+        p: { links: { linkedin: profile.contacts.linkedin_url } },
+      })
+      if (error) console.error("[perfil] LinkedIn del perfil falló", error.code, error.message)
+    } catch (error) {
+      console.error("[perfil] LinkedIn del perfil falló", error)
+    }
   }
 
   try {
@@ -231,7 +249,12 @@ export async function updateProfile(_prev: ProfileState, formData: FormData): Pr
         ...(avatarPath ? { avatar_path: avatarPath } : {}),
       },
     })
-    if (error) return rpcFailure("update_my_profile", error)
+    if (error) {
+      // La base no deja quitar el LinkedIn si era el único contacto compartido.
+      const removedLinkedin = Boolean(own.links?.linkedin) && !profile.links.linkedin
+      if (removedLinkedin && rpcErrorKind(error) === "validation") return { fieldErrors: { links: LINKEDIN_ONLY_CONTACT } }
+      return rpcFailure("update_my_profile", error)
+    }
   } catch (error) {
     if (isRedirect(error)) throw error
     console.error("[perfil] update_my_profile falló", error)
@@ -249,19 +272,36 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
   if ("error" in session) return { error: session.error }
   const { supabase } = session
 
+  // El LinkedIn no se edita acá: es el del perfil (la base lo copia al contacto).
+  let linkedinUrl = ""
+  try {
+    const { data, error } = await supabase.rpc("get_my_settings")
+    if (error) return rpcFailure("get_my_settings", error)
+    linkedinUrl = (data as { linkedin_url?: string | null } | null)?.linkedin_url ?? ""
+  } catch (error) {
+    console.error("[perfil] get_my_settings falló", error)
+    return { error: SAVE_ERROR }
+  }
+
   const contacts = validateContacts({
     whatsapp: text(formData, "whatsapp"),
-    linkedin_url: text(formData, "linkedin_url"),
+    linkedin_url: linkedinUrl,
     share_email: text(formData, "share_email") === "on",
     share_whatsapp: text(formData, "share_whatsapp") === "on",
     share_linkedin: text(formData, "share_linkedin") === "on",
   })
   if (!contacts.ok) return { fieldError: contacts.error }
+  const phoneError = whatsappLengthError(contacts.value.whatsapp)
+  if (phoneError) return { fieldError: phoneError }
+  const { whatsapp, share_email, share_whatsapp, share_linkedin } = contacts.value
 
   try {
     const { error } = await supabase.rpc("update_my_settings", {
       p: {
-        ...contacts.value,
+        whatsapp,
+        share_email,
+        share_whatsapp,
+        share_linkedin,
         // Solo el aviso de invitaciones: ofrecer una mano y comentar llegan en la
         // entrega 2 (las columnas notify_offers / notify_comments quedan como están).
         notify_invites: text(formData, "notify_invites") === "on",

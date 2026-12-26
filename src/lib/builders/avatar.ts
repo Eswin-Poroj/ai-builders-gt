@@ -2,6 +2,9 @@
 
 export const AVATAR_BUCKET = "builder-avatars"
 
+/** Evento de `window` que avisa que la foto del perfil cambió (lo escucha el botón de cuenta). */
+export const AVATAR_CHANGED_EVENT = "aibgt:avatar-changed"
+
 /**
  * `avatar_path` que empieza con "/" es un archivo de `public/`; cualquier otro
  * valor es una ruta del bucket público `builder-avatars`.

@@ -122,6 +122,14 @@ Corré el archivo en el SQL Editor. Se puede **antes o después del deploy** (pa
 - Un perfil oculto con una sesión abierta ya no edita proyectos, no invita ni acepta invitaciones, ni cambia su perfil.
 - En `/perfil`, una invitación enlaza a la página del proyecto solo si ya está publicado. Mientras falte esta migración, las invitaciones salen sin enlace (solo el título y los botones).
 
+### 7.1 Aplicar `20261226120000_perfil_ajustes.sql`
+
+Corré el archivo en el SQL Editor. Se puede antes o después del deploy y es idempotente.
+
+- Agrega `my_avatar_path()`: el botón de cuenta del encabezado muestra la foto del perfil de builder. Mientras falte, muestra la de Google/GitHub (como antes).
+- Un solo LinkedIn: el que se comparte en "Contacto y avisos" es el de "Tus links". Cuando el del perfil cambia, el del contacto queda igual; si se quita, deja de compartirse. Si era lo único compartido, la base no deja quitarlo y `/perfil` lo avisa.
+- Las cuentas de antes que tenían un LinkedIn solo en el contacto lo conservan. En `/perfil` ven un botón "Usar ese" para pasarlo a "Tus links": nunca se publica solo.
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.
@@ -129,8 +137,8 @@ Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se que
 - Nombre: `proyecto-publicado`
 - Tabla: `public.projects`
 - Evento: solo **Update**
-- Tipo: HTTP Request, `POST` a `https://aibuildersgt.com/api/hooks/projects`
-- Header: `x-projects-secret` con el mismo valor de la variable `PROJECTS_SECRET` de Vercel (el mismo header que usa el de `/api/revalidate`).
+- Tipo: HTTP Request, `POST` a `https://www.aibuildersgt.com/api/hooks/projects` (con `www`: la dirección sin `www` redirige)
+- Header: `x-projects-secret` con el mismo valor de la variable `PROJECTS_SECRET` de Vercel, en **HTTP Headers** (no en HTTP Parameters: ahí viaja en la URL y la ruta responde 401). Los de `/api/revalidate` van igual, a `https://www.aibuildersgt.com/api/revalidate`.
 
 ### 9. Agregarte como admin
 

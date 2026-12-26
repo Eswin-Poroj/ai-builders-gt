@@ -10,8 +10,10 @@ import {
   validateProfile,
   type ProfileErrors,
 } from "@/lib/builders/validate"
+import { whatsappLengthError } from "@/lib/builders/whatsapp"
 import { ImageReadError } from "@/lib/images/resize"
 import { TOPICS, TOPIC_LABEL, type Topic } from "@/lib/topics"
+import { WhatsappField } from "./whatsapp-field"
 
 export type OnboardingInitial = {
   displayName: string
@@ -122,6 +124,11 @@ export function OnboardingForm({ next, userId, initial }: { next: string; userId
       setErrors(check.errors)
       return
     }
+    const phoneError = whatsappLengthError(check.value.contacts.whatsapp)
+    if (phoneError) {
+      setErrors({ contacts: phoneError })
+      return
+    }
     setErrors({})
 
     let path = uploadedPath || (photo ? "" : initial.avatarPath)
@@ -149,7 +156,8 @@ export function OnboardingForm({ next, userId, initial }: { next: string; userId
     check.value.topics.forEach((t) => fd.append("topic", t))
     fd.set("avatar_path", path)
     fd.set("whatsapp", check.value.contacts.whatsapp)
-    fd.set("linkedin_url", check.value.contacts.linkedin_url)
+    // Sale en el perfil público: solo si la persona lo deja marcado.
+    if (shareLinkedin) fd.set("linkedin_url", check.value.contacts.linkedin_url)
     if (shareEmail) fd.set("share_email", "on")
     if (shareWhatsapp) fd.set("share_whatsapp", "on")
     if (shareLinkedin) fd.set("share_linkedin", "on")
@@ -308,34 +316,29 @@ export function OnboardingForm({ next, userId, initial }: { next: string; userId
             <input type="checkbox" checked={shareWhatsapp} onChange={(e) => setShareWhatsapp(e.target.checked)} />
             <span>WhatsApp</span>
           </label>
-          {shareWhatsapp ? (
-            <input
-              className="bv-sub"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              aria-label="Tu número de WhatsApp"
-              placeholder="+502 5555 5555"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-            />
-          ) : null}
+          {shareWhatsapp ? <WhatsappField id="bv-whatsapp" value={whatsapp} onChange={setWhatsapp} /> : null}
           <label className="bv-check">
             <input type="checkbox" checked={shareLinkedin} onChange={(e) => setShareLinkedin(e.target.checked)} />
             <span>LinkedIn</span>
           </label>
           {shareLinkedin ? (
-            <input
-              className="bv-sub"
-              type="url"
-              inputMode="url"
-              aria-label="El link de tu LinkedIn"
-              placeholder="https://linkedin.com/in/tu-usuario"
-              value={linkedin}
-              onChange={(e) => setLinkedin(e.target.value)}
-            />
+            <>
+              <input
+                className="bv-sub"
+                type="url"
+                inputMode="url"
+                aria-label="El link de tu LinkedIn"
+                aria-describedby="bv-linkedin-note"
+                placeholder="https://linkedin.com/in/tu-usuario"
+                value={linkedin}
+                onChange={(e) => setLinkedin(e.target.value)}
+              />
+              <p id="bv-linkedin-note" className="bv-sub-note">
+                También sale en tu perfil, junto a tus links.
+              </p>
+            </>
           ) : null}
-          <p className="bv-help">Solo lo ve la otra persona, por correo. Nunca sale en público.</p>
+          <p className="bv-help">El correo y el WhatsApp solo los ve la otra persona, por correo. Nunca salen en público.</p>
           {errors.contacts ? <span className="bv-field-error">{errors.contacts}</span> : null}
         </fieldset>
 

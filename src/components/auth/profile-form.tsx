@@ -9,6 +9,7 @@ import {
   type ProfileState,
   type SettingsState,
 } from "@/app/actions/profile"
+import { AVATAR_CHANGED_EVENT } from "@/lib/builders/avatar"
 import { PHOTO_READ_ERROR, PHOTO_UPLOAD_ERROR, prepareAvatar, uploadAvatar } from "@/lib/builders/avatar-upload"
 import {
   DEPARTAMENTOS,
@@ -17,8 +18,10 @@ import {
   validateProfileEdit,
   type ProfileEditErrors,
 } from "@/lib/builders/validate"
+import { whatsappLengthError } from "@/lib/builders/whatsapp"
 import { ImageReadError } from "@/lib/images/resize"
 import { TOPICS, TOPIC_LABEL, type Topic } from "@/lib/topics"
+import { WhatsappField } from "./whatsapp-field"
 
 export type ProfileInitial = {
   displayName: string
@@ -32,6 +35,11 @@ export type ProfileInitial = {
   linkedin: string
   website: string
   avatarUrl: string
+  /**
+   * LinkedIn de "Contacto y avisos" cuando el perfil no tiene uno (cuentas de
+   * antes de que fueran el mismo). Se ofrece para copiarlo; no se publica solo.
+   */
+  contactLinkedin: string
 }
 
 export function ProfileForm({ userId, initial }: { userId: string; initial: ProfileInitial }) {
@@ -56,6 +64,8 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
   const [saved, setSaved] = useState(false)
   const objectUrl = useRef("")
   const lastState = useRef(state)
+  /** Este envío lleva una foto nueva. */
+  const sentPhoto = useRef(false)
 
   useEffect(
     () => () => {
@@ -73,6 +83,11 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
     if (state.saved) {
       // Ya quedó guardada: la próxima vez no hay que volver a subirla.
       setPhoto(null)
+      if (sentPhoto.current) {
+        // El botón de cuenta del encabezado vuelve a pedir la foto.
+        sentPhoto.current = false
+        window.dispatchEvent(new Event(AVATAR_CHANGED_EVENT))
+      }
     }
   }, [state])
 
@@ -150,6 +165,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
     fd.set("linkedin", check.value.links.linkedin)
     fd.set("website", check.value.links.website)
     if (path) fd.set("avatar_path", path)
+    sentPhoto.current = Boolean(path)
     startTransition(() => dispatch(fd))
   }
 
@@ -319,7 +335,27 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
         </div>
         <div className="bv-field">
           <label htmlFor="pf-linkedin">LinkedIn</label>
-          <input id="pf-linkedin" type="url" inputMode="url" placeholder="https://linkedin.com/in/tu-usuario" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} />
+          <input
+            id="pf-linkedin"
+            type="url"
+            inputMode="url"
+            placeholder="https://linkedin.com/in/tu-usuario"
+            value={linkedin}
+            onChange={(e) => setLinkedin(e.target.value)}
+            aria-describedby="pf-linkedin-help"
+          />
+          {!linkedin.trim() && initial.contactLinkedin ? (
+            <span id="pf-linkedin-help" className="bv-help">
+              En tu contacto tenés {initial.contactLinkedin}.{" "}
+              <button type="button" className="bv-link" onClick={() => setLinkedin(initial.contactLinkedin)}>
+                Usar ese
+              </button>
+            </span>
+          ) : (
+            <span id="pf-linkedin-help" className="bv-help">
+              Sale en tu perfil y es el que compartís en Contacto y avisos.
+            </span>
+          )}
         </div>
         <div className="bv-field">
           <label htmlFor="pf-website">Sitio web</label>
@@ -349,6 +385,7 @@ export function ProfileForm({ userId, initial }: { userId: string; initial: Prof
 export type SettingsInitial = {
   email: string
   whatsapp: string
+  /** El LinkedIn que se comparte: el del perfil (la base los mantiene iguales). */
   linkedinUrl: string
   shareEmail: boolean
   shareWhatsapp: boolean
@@ -362,32 +399,43 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   const [shareWhatsapp, setShareWhatsapp] = useState(initial.shareWhatsapp)
   const [shareLinkedin, setShareLinkedin] = useState(initial.shareLinkedin)
   const [whatsapp, setWhatsapp] = useState(initial.whatsapp)
-  const [linkedin, setLinkedin] = useState(initial.linkedinUrl)
   const [notifyInvites, setNotifyInvites] = useState(initial.notifyInvites)
   const [localError, setLocalError] = useState("")
   const [dirty, setDirty] = useState(false)
+
+  // El LinkedIn se edita en "Tu perfil": cuando cambia allá, la página vuelve
+  // con el nuevo y con si se sigue compartiendo.
+  const linkedinUrl = initial.linkedinUrl
+  useEffect(() => {
+    setShareLinkedin(initial.shareLinkedin)
+  }, [linkedinUrl, initial.shareLinkedin])
+  const sharingLinkedin = shareLinkedin && Boolean(linkedinUrl)
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     setDirty(false)
     const check = validateContacts({
       whatsapp,
-      linkedin_url: linkedin,
+      linkedin_url: linkedinUrl,
       share_email: shareEmail,
       share_whatsapp: shareWhatsapp,
-      share_linkedin: shareLinkedin,
+      share_linkedin: sharingLinkedin,
     })
     if (!check.ok) {
       setLocalError(check.error)
       return
     }
+    const lengthError = whatsappLengthError(check.value.whatsapp)
+    if (lengthError) {
+      setLocalError(lengthError)
+      return
+    }
     setLocalError("")
     const fd = new FormData()
     fd.set("whatsapp", check.value.whatsapp)
-    fd.set("linkedin_url", check.value.linkedin_url)
     if (shareEmail) fd.set("share_email", "on")
     if (shareWhatsapp) fd.set("share_whatsapp", "on")
-    if (shareLinkedin) fd.set("share_linkedin", "on")
+    if (sharingLinkedin) fd.set("share_linkedin", "on")
     if (notifyInvites) fd.set("notify_invites", "on")
     startTransition(() => dispatch(fd))
   }
@@ -415,30 +463,29 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
           <input type="checkbox" checked={shareWhatsapp} onChange={(e) => touch(setShareWhatsapp)(e.target.checked)} />
           <span>WhatsApp</span>
         </label>
-        <input
-          className="bv-sub"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          aria-label="Tu número de WhatsApp"
-          placeholder="+502 5555 5555"
-          value={whatsapp}
-          onChange={(e) => touch(setWhatsapp)(e.target.value)}
-        />
+        <WhatsappField id="pf-whatsapp" value={whatsapp} onChange={touch(setWhatsapp)} />
         <label className="bv-check">
-          <input type="checkbox" checked={shareLinkedin} onChange={(e) => touch(setShareLinkedin)(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={sharingLinkedin}
+            disabled={!linkedinUrl}
+            onChange={(e) => touch(setShareLinkedin)(e.target.checked)}
+            aria-describedby="pf-linkedin-note"
+          />
           <span>LinkedIn</span>
         </label>
-        <input
-          className="bv-sub"
-          type="url"
-          inputMode="url"
-          aria-label="El link de tu LinkedIn"
-          placeholder="https://linkedin.com/in/tu-usuario"
-          value={linkedin}
-          onChange={(e) => touch(setLinkedin)(e.target.value)}
-        />
-        <p className="bv-help">Solo lo ve la otra persona, por correo. Nunca sale en público.</p>
+        <p id="pf-linkedin-note" className="bv-sub-note">
+          {linkedinUrl ? (
+            <>
+              {linkedinUrl}. Se cambia en <a href="#datos" className="bv-link">Tus links</a>.
+            </>
+          ) : (
+            <>
+              Agregá tu LinkedIn en <a href="#datos" className="bv-link">Tus links</a> para poder compartirlo.
+            </>
+          )}
+        </p>
+        <p className="bv-help">El correo y el WhatsApp solo los ve la otra persona, por correo. Nunca salen en público.</p>
         {fieldError ? <span className="bv-field-error">{fieldError}</span> : null}
       </fieldset>
 

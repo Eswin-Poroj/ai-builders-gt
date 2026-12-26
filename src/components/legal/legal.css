@@ -198,6 +198,7 @@
 }
 .lg-body a {
   color: var(--mint-soft);
+  text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }

@@ -320,10 +320,11 @@
 
 /* ---------- Ganadores ---------- */
 .ev-winners {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 24px;
-  margin: 36px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20px 56px;
+  margin: 32px 0 36px;
   padding: 0;
   list-style: none;
 }
@@ -332,9 +333,14 @@
   flex-direction: column;
 }
 .ev-winners strong {
-  font-size: 32px;
+  font-size: 28px;
   line-height: 1.15;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ev-winners [data-place="1"] strong {
+  font-size: clamp(44px, 7vw, 72px);
+  line-height: 1;
 }
 
 /* ---------- Aliados y lugar ---------- */

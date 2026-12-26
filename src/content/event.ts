@@ -595,6 +595,12 @@ export const event: EventContent = {
         lede: "Después de los pitches y la deliberación del jurado, de vuelta al escenario del auditorio.",
       },
     },
+    // Orden según el promedio del jurado. Los punteos no se publican.
+    winners: [
+      { place: 1, teamName: "No’j Code" },
+      { place: 2, teamName: "Fatal3ye.inc" },
+      { place: 3, teamName: "BALAM TEAM" },
+    ],
     teamsHeading: "Los equipos",
     teams: [
       { teamName: "No’j Code" },

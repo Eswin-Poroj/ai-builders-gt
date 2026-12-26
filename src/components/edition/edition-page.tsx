@@ -51,8 +51,8 @@ export function EditionPage({ edition, pageUrl }: { edition: EventContent; pageU
         </Chapter>
 
         <Chapter id="premiacion" title={story.awards.heading} lede={story.awards.lede} tone="deep">
-          <PhotoGallery photos={XELA_PHOTOS[RECAP_MOMENT.awards]} label="Fotos de la premiación" />
           <Winners winners={edition.recap.winners ?? []} />
+          <PhotoGallery photos={XELA_PHOTOS[RECAP_MOMENT.awards]} label="Fotos de la premiación" />
         </Chapter>
 
         <Allies allies={edition.allies.items} heading={edition.allies.heading} />
@@ -112,7 +112,7 @@ function Winners({ winners }: { winners: HackathonWinner[] }) {
   return (
     <ol className="ev-winners">
       {winners.map((w) => (
-        <li key={w.teamName}>
+        <li key={w.teamName} data-place={w.place}>
           <span>{PLACE_LABEL[w.place]}</span>
           <strong className="hm-serif">{w.teamName}</strong>
           {w.project ? <span>{w.project}</span> : null}

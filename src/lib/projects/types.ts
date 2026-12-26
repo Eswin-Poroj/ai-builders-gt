@@ -1,8 +1,8 @@
-import type { LinkKind, ProjectStage } from "@/lib/projects/validate"
+import type { Book } from "@/lib/builders/books"
+import type { ProfileLinks } from "@/lib/builders/links"
+import type { ProjectStage } from "@/lib/projects/validate"
 import type { Topic } from "@/lib/topics"
 
-export type BuilderLinkKind = LinkKind | "x" | "instagram"
-export type BuilderLinks = Partial<Record<BuilderLinkKind, string>>
 
 export type ProjectBuilderRef = {
   handle: string
@@ -44,9 +44,9 @@ export type BuilderProfile = {
   location: string | null
   bio: string | null
   avatarUrl: string | null
-  links: BuilderLinks
+  links: ProfileLinks
   topics: Topic[]
-  books: string[]
+  books: Book[]
   speakerKey: string | null
   /** Hitos cargados por organizadores (los de proyecto salen de `projectDates`). */
   milestones: { happenedOn: string; label: string }[]

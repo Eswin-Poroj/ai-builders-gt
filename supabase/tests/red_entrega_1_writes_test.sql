@@ -238,7 +238,7 @@ begin
             and auth_user_id = 'aaaaaaaa-0000-0000-0000-000000000001'
           from public.builders where id = '30000000-0000-0000-0000-000000000001'),
     'update_my_profile no toca status, pinned_rank, handle, speaker_key ni auth_user_id';
-  assert (select display_name = 'Ana R.' and bio = 'Construyo cosas.' and topics = '{agro}' and books = '{Sapiens,Dune}'
+  assert (select display_name = 'Ana R.' and bio = 'Construyo cosas.' and topics = '{agro}' and books = '[{"title": "Sapiens"}, {"title": "Dune"}]'::jsonb
             and links = '{"github": "https://github.com/ana"}'::jsonb
           from public.builders where id = '30000000-0000-0000-0000-000000000001'), 'perfil de A actualizado';
   assert (select last_active_at = now() from public.builders where id = '30000000-0000-0000-0000-000000000001'),

@@ -5,7 +5,9 @@ import { avatarUrl } from "@/lib/builders/avatar"
 import { rankForSky, SKY_SLOTS } from "@/lib/builders/constellation"
 import type { Builder, BuilderCard, BuilderRow } from "@/lib/builders/types"
 import { gtDateKey, longDateLabel, pastSpeakers, type Talk } from "@/lib/charlas/feed"
-import { LINK_LABEL, PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
+import { parseBooks } from "@/lib/builders/books"
+import { linkList, parseLinks } from "@/lib/builders/links"
+import { PROJECTS_TAG, projectPath } from "@/lib/projects/constants"
 import { createPublicClient } from "@/lib/supabase/public"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 import { BUILDER_STATUS, PROJECT_STATUS } from "@/lib/status"
@@ -143,10 +145,8 @@ async function buildConstellation(
         ...slot,
         photo: avatarUrl(row.avatar_path, supabaseUrl) ?? "",
         trail: steps.map((s) => ({ when: longDateLabel(s.date), what: s.what })),
-        books: row.books ?? [],
-        links: Object.entries(row.links ?? {})
-          .filter(([, href]) => typeof href === "string" && href)
-          .map(([kind, href]) => ({ label: LINK_LABEL[kind] ?? kind, href: href as string })),
+        books: parseBooks(row.books).map((b) => b.title),
+        links: linkList(parseLinks(row.links)).map(({ label, href }) => ({ label, href })),
         project: latest
           ? { title: latest.title, line: latest.one_liner, href: projectPath(latest.slug) }
           : null,

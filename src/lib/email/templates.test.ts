@@ -40,8 +40,8 @@ test("cada plantilla trae la URL completa y por qué llega", () => {
 
 test("solo la invitación enlaza a los avisos de /perfil (es el único aviso que se apaga ahí)", () => {
   const [published, invite, review] = all("Ojo de roya", "Ana")
-  assert.ok(invite.html.includes(`href="${SITE}/perfil"`), invite.html)
-  assert.match(invite.text, /https:\/\/aibuildersgt\.com\/perfil$/m)
+  assert.ok(invite.html.includes(`href="${SITE}/perfil/contacto"`), invite.html)
+  assert.match(invite.text, /https:\/\/aibuildersgt\.com\/perfil\/contacto$/m)
   assert.ok(invite.text.includes("Tus avisos por correo se manejan en tu perfil"))
   for (const mail of [published, review]) {
     assert.ok(!mail.html.includes("/perfil"), mail.html)

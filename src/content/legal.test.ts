@@ -42,7 +42,7 @@ test("rutas legales", () => {
 })
 
 test("fecha de actualización", () => {
-  assert.equal(LEGAL_UPDATED, "24 de diciembre de 2026")
+  assert.equal(LEGAL_UPDATED, "26 de diciembre de 2026")
   assert.match(LEGAL_UPDATED_ISO, /^\d{4}-\d{2}-\d{2}$/)
   assert.ok(!Number.isNaN(new Date(LEGAL_UPDATED_ISO).getTime()))
 })

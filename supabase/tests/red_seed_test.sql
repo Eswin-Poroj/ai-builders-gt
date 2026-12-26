@@ -5,6 +5,19 @@
 
 begin;
 
+-- Esta prueba vuelve a aplicar migraciones de antes de 20261227120000_perfil_jsonb,
+-- que esperan books como text[]. Mientras dura (se revierte al final), books
+-- vuelve a ser text[] con su check de entonces.
+create function pg_temp.book_titles(p jsonb) returns text[] language sql immutable as $$
+  select coalesce(array_agg(x ->> 'title' order by i), '{}') from jsonb_array_elements(p) with ordinality as e(x, i);
+$$;
+alter table public.builders drop constraint if exists builders_books_valid;
+alter table public.builders alter column books drop default;
+alter table public.builders alter column books type text[] using pg_temp.book_titles(books);
+alter table public.builders alter column books set default '{}';
+alter table public.builders add constraint builders_books_valid check (cardinality(books) <= 5 and private.text_items_fit(books, 80));
+drop function private.clean_books(jsonb);
+
 do $$
 declare
   v_n integer;

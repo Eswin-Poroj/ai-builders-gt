@@ -189,6 +189,7 @@ export default async function PerfilPage() {
               linkedin: links.linkedin ?? "",
               website: links.website ?? "",
               avatarUrl: avatarUrl(row.avatar_path, url) ?? "",
+              contactLinkedin: links.linkedin ? "" : (settings?.linkedin_url ?? ""),
             }}
           />
 

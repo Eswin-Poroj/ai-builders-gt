@@ -199,6 +199,34 @@
 .bv-sub {
   margin-left: 30px;
 }
+/* WhatsApp: país + número, en la misma fila (se apila en pantallas angostas). */
+.bv-phone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: 30px;
+}
+.bv-phone .bv-sub {
+  margin-left: 0;
+}
+.bv-phone select {
+  flex: 0 1 230px;
+  min-width: 0;
+}
+.bv-phone input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.bv-phone option {
+  color: #0f0a1e;
+}
+/* Lo que se comparte cuando el dato vive en otro lado (el LinkedIn del perfil). */
+.bv-sub-note {
+  margin: 0 0 0 30px;
+  font-size: 15px;
+  color: var(--mist);
+  overflow-wrap: anywhere;
+}
 .bv-field-error {
   font-size: 14px;
   color: #fda4af;

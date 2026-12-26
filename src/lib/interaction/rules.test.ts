@@ -9,6 +9,7 @@ import {
   mapComment,
   reactionLabel,
   threadComments,
+  timeAgo,
   validateCommentBody,
   type CommentRow,
 } from "./rules.ts"
@@ -91,4 +92,17 @@ test("threadComments: lo nuevo arriba, respuestas debajo de su comentario en ord
   const t = threadComments(list)
   assert.deepEqual(t.map((x) => x.comment.id), ["b", "a"])
   assert.deepEqual(t[1].replies.map((x) => x.id), ["r1", "r2"])
+})
+
+test("timeAgo: en palabras, del momento a la fecha", () => {
+  const now = new Date("2026-12-26T12:00:00Z")
+  assert.equal(timeAgo("2026-12-26T11:59:40Z", now), "ahora")
+  assert.equal(timeAgo("2026-12-26T11:59:00Z", now), "hace 1 minuto")
+  assert.equal(timeAgo("2026-12-26T11:15:00Z", now), "hace 45 minutos")
+  assert.equal(timeAgo("2026-12-26T09:00:00Z", now), "hace 3 horas")
+  assert.equal(timeAgo("2026-12-25T11:00:00Z", now), "ayer")
+  assert.equal(timeAgo("2026-12-23T12:00:00Z", now), "hace 3 días")
+  assert.equal(timeAgo("2026-11-01T12:00:00Z", now), "1 nov 2026")
+  // Un reloj adelantado no da "hace -1 minutos".
+  assert.equal(timeAgo("2026-12-26T12:05:00Z", now), "ahora")
 })

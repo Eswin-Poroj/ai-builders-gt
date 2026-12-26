@@ -98,3 +98,30 @@ export function threadComments(comments: PublicComment[]): CommentThread[] {
     replies: comments.filter((c) => c.parentId === comment.id).sort(byTime),
   }))
 }
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const GT_OFFSET = 6 * HOUR
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+/** "ahora", "hace 3 horas", "ayer", "hace 3 días"; pasada una semana, la fecha. */
+export function timeAgo(iso: string, now: Date = new Date()): string {
+  const then = new Date(iso)
+  const diff = now.getTime() - then.getTime()
+  if (diff < MINUTE) return "ahora"
+  if (diff < HOUR) {
+    const m = Math.floor(diff / MINUTE)
+    return m === 1 ? "hace 1 minuto" : `hace ${m} minutos`
+  }
+  if (diff < DAY) {
+    const h = Math.floor(diff / HOUR)
+    return h === 1 ? "hace 1 hora" : `hace ${h} horas`
+  }
+  const d = Math.floor(diff / DAY)
+  if (d === 1) return "ayer"
+  if (d < 7) return `hace ${d} días`
+  // Guatemala es UTC-6 todo el año (sin horario de verano).
+  const local = new Date(then.getTime() - GT_OFFSET)
+  return `${local.getUTCDate()} ${MONTHS[local.getUTCMonth()]} ${local.getUTCFullYear()}`
+}

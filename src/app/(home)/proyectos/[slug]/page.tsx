@@ -1,5 +1,8 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Conversation } from "@/components/interaction/conversation"
+import { InteractionProvider } from "@/components/interaction/interaction-context"
+import { ReactionBar } from "@/components/interaction/reaction-bar"
 import { EditProjectLink } from "@/components/projects/edit-project-link"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCover } from "@/components/projects/project-cover"
@@ -64,6 +67,7 @@ export default async function ProjectPage({ params }: PageProps) {
     <div className="pr">
       <HomeNav base="/" />
       <main id="inicio">
+        <InteractionProvider slug={project.slug}>
         <section className="hm-wrap pr-detail-hero" aria-labelledby="proyecto-title">
           <div className="pr-detail-copy">
             <Link className="pr-back" href={PROJECTS_PATH}>
@@ -74,6 +78,7 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.title}
             </h1>
             <p className="pr-lede">{project.oneLiner}</p>
+            <ReactionBar />
             <EditProjectLink slug={project.slug} label={copy.edit} />
             {primary ? (
               <a className="hm-btn hm-btn-mint hm-btn-lg" href={primary[1]} data-cta="proyecto" {...EXTERNAL}>
@@ -119,6 +124,7 @@ export default async function ProjectPage({ params }: PageProps) {
                   </ul>
                 </>
               ) : null}
+              <Conversation />
             </div>
 
             <aside className="pr-facts-card" aria-label={copy.madeWith}>
@@ -201,6 +207,7 @@ export default async function ProjectPage({ params }: PageProps) {
             </aside>
           </div>
         </section>
+        </InteractionProvider>
       </main>
       <HomeFooter base="/" />
     </div>

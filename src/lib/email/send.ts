@@ -1,11 +1,12 @@
 import "server-only"
+import { canSendEmail } from "@/lib/email/environment"
 
 const RESEND_URL = "https://api.resend.com/emails"
 const TIMEOUT_MS = 5000
 
 /**
- * Manda un correo por la API de Resend. Nunca lanza: sin `RESEND_API_KEY` o
- * `EMAIL_FROM` (previews, local) no manda nada. No registra direcciones ni el
+ * Manda un correo por la API de Resend. Nunca lanza: fuera de producción (ver
+ * `canSendEmail`), o sin `RESEND_API_KEY` o `EMAIL_FROM`, no manda nada. No registra direcciones ni el
  * contenido.
  */
 export async function sendEmail({
@@ -19,6 +20,10 @@ export async function sendEmail({
   html: string
   text: string
 }): Promise<{ ok: boolean }> {
+  if (!canSendEmail({ VERCEL_ENV: process.env.VERCEL_ENV, EMAIL_ALLOW_PREVIEW: process.env.EMAIL_ALLOW_PREVIEW })) {
+    console.warn("[correo] fuera de producción: no se mandó")
+    return { ok: false }
+  }
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.EMAIL_FROM
   if (!apiKey || !from) {

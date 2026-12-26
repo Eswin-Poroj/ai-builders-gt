@@ -33,7 +33,7 @@ export function Conversation() {
         {count > 0 ? <span className="ix-conv-count"> {count}{data?.hasMore ? "+" : ""}</span> : null}
       </h2>
 
-      <Composer viewer={viewer} slug={slug} />
+      {status === "error" ? null : <Composer viewer={viewer} slug={slug} />}
 
       {status === "loading" ? (
         <ul className="ix-list" aria-label={copy.loading}>

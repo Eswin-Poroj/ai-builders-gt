@@ -47,7 +47,7 @@ export function ReactionBar() {
               <span className={`ix-ricon ix-ricon-${kind}`}>{ICONS[kind]}</span>
               <span className="ix-rtext">
                 <span className="ix-rtitle">{LABEL[kind]}</span>
-                <span className="ix-rcount">{loading ? " " : reactionLabel(count, mine)}</span>
+                <span className="ix-rcount">{loading || status === "error" ? " " : reactionLabel(count, mine)}</span>
               </span>
             </>
           )

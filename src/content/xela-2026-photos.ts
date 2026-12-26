@@ -49,6 +49,6 @@ export const XELA_PHOTOS: Record<RecapMoment, RecapPhoto[]> = {
   ],
   [RECAP_MOMENT.awards]: [
     { id: "premiacion-2", src: `${DIR}/premiacion-2.jpg`, ...LANDSCAPE, alt: "El equipo No’j Code con su premio en el escenario, junto a jurado y organizadores; uno de ellos posa agachado al frente", caption: "No’j Code, primer lugar" },
-    { id: "premiacion-1", src: `${DIR}/premiacion-1.jpg`, ...LANDSCAPE, alt: "Siete personas abrazadas en el escenario; una sostiene el premio" },
+    { id: "premiacion-1", src: `${DIR}/premiacion-1.jpg`, ...LANDSCAPE, alt: "El equipo Fatal3ye.inc con su premio en el escenario, junto a jurado y organizadores", caption: "Fatal3ye.inc, segundo lugar" },
   ],
 }

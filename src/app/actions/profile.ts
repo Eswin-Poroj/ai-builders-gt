@@ -5,15 +5,19 @@ import { redirect } from "next/navigation"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { PROJECTS_TAG } from "@/lib/projects/constants"
 import { AVATAR_BUCKET } from "@/lib/builders/avatar"
+import { validateBooks, type BookInput } from "@/lib/builders/books"
+import { parseLinks, validateLinks, type LinksInput } from "@/lib/builders/links"
 import {
+  BIO_ERROR,
   PROFILE_LIMITS,
+  cleanBio,
   validateContacts,
+  validateIdentity,
   validateProfile,
-  validateProfileEdit,
-  type ProfileEditErrors,
   type ProfileInput,
 } from "@/lib/builders/validate"
 import { whatsappLengthError } from "@/lib/builders/whatsapp"
+import { PERFIL_PATH, PERFIL_SECTION, perfilSavedPath, type PerfilSection } from "@/lib/perfil/sections"
 import { PROJECTS_BUCKET } from "@/lib/projects/constants"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
@@ -38,8 +42,6 @@ export type OnboardingState = {
 
 const SAVE_ERROR = "No pudimos guardar tu perfil. Probá de nuevo en un momento."
 const PHOTO_ERROR = "No pudimos usar esa foto. Probá con otra JPG o PNG."
-const LINKEDIN_ONLY_CONTACT =
-  "Tu LinkedIn es lo único que compartís en Contacto y avisos. Elegí otro contacto ahí antes de quitarlo."
 
 const text = (fd: FormData, key: string) => {
   const v = fd.get(key)
@@ -130,10 +132,12 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
   // Un solo LinkedIn: el que se comparte también sale en el perfil. El perfil ya
   // quedó publicado; si esto falla, la persona lo agrega después en /perfil.
+  // Se suma a los links que ya tenía (un perfil precargado puede traer otros).
   if (profile.contacts.linkedin_url) {
     try {
+      const own = await loadOwnBuilder(supabase)
       const { error } = await supabase.rpc("update_my_profile", {
-        p: { links: { linkedin: profile.contacts.linkedin_url } },
+        p: { links: { ...parseLinks(own?.links), linkedin: profile.contacts.linkedin_url } },
       })
       if (error) console.error("[perfil] LinkedIn del perfil falló", error.code, error.message)
     } catch (error) {
@@ -151,7 +155,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
 const getSession = () => getBaseSession(SAVE_ERROR)
 
-type OwnBuilder = { handle: string; status: string; avatar_path: string | null; links: Record<string, string> | null }
+type OwnBuilder = { handle: string; status: string; avatar_path: string | null; links: unknown }
 
 /** La fila de la cuenta, leída con su sesión (política de lectura propia). */
 async function loadOwnBuilder(supabase: SupabaseServer): Promise<OwnBuilder | null> {
@@ -178,7 +182,7 @@ async function currentAvatarPath(supabase: SupabaseServer): Promise<string | nul
 function revalidateProfile(handle?: string) {
   try {
     revalidateTag(PROJECTS_TAG, { expire: 0 })
-    revalidatePath("/perfil")
+    revalidatePath(PERFIL_PATH, "layout")
     if (handle) revalidatePath(`/builders/${handle}`)
   } catch (error) {
     console.error("[perfil] revalidar falló", error)
@@ -193,81 +197,131 @@ function redirectToBienvenida(next: string): never {
 // /perfil
 // ---------------------------------------------------------------------------
 
-export type ProfileState = {
-  error?: string
-  fieldErrors?: ProfileEditErrors & { avatar_path?: string }
-  saved?: boolean
-}
+export type SectionState = { error?: string; fieldErrors?: Record<string, string> }
 
-export async function updateProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
-  const session = await getSession()
-  if ("error" in session) return { error: session.error }
-  const { supabase, userId } = session
+const LINKEDIN_ONLY_CONTACT =
+  "Tu LinkedIn es lo único que compartís en Contacto y avisos. Elegí otro contacto ahí antes de quitarlo."
 
-  const topics = parseTopics(formData.getAll("topic"), 0, PROFILE_LIMITS.topicsMax)
-  if (!topics) return { fieldErrors: { topics: "Elegí hasta 3 temas de la lista." } }
-
-  const parsed = validateProfileEdit({
-    display_name: text(formData, "display_name"),
-    headline: text(formData, "headline"),
-    location: text(formData, "location"),
-    bio: text(formData, "bio"),
-    topics,
-    books: formData.getAll("book").filter((v): v is string => typeof v === "string"),
-    links: { github: text(formData, "github"), linkedin: text(formData, "linkedin"), website: text(formData, "website") },
-  })
-  if (!parsed.ok) return { fieldErrors: parsed.errors }
-  const profile = parsed.value
-
+/** La fila publicada de la sesión; manda a /bienvenida o a /entrar si no lo está. */
+async function requirePublished(supabase: SupabaseServer): Promise<OwnBuilder | null> {
   const own = await loadOwnBuilder(supabase)
-  if (!own) return { error: SAVE_ERROR }
+  if (!own) return null
   if (own.status === BUILDER_STATUS.pending) redirect("/bienvenida")
   if (own.status === BUILDER_STATUS.hidden) redirect(entrarErrorPath(ENTRY_ERROR.hidden))
+  return own
+}
 
-  const avatarPath = text(formData, "avatar_path").trim()
-  if (avatarPath && avatarPath !== own.avatar_path && !avatarPath.startsWith(`${userId}/`)) {
-    return { fieldErrors: { avatar_path: PHOTO_ERROR } }
-  }
-
-  // update_my_profile reemplaza `links` completo: conservamos los que esta pantalla no edita (x, instagram).
-  const links: Record<string, string> = { ...(own.links ?? {}) }
-  for (const key of ["github", "linkedin", "website"] as const) {
-    if (profile.links[key]) links[key] = profile.links[key]
-    else delete links[key]
-  }
-
+/**
+ * Guarda las llaves de `p` con update_my_profile y vuelve al índice con el aviso
+ * de esa sección. `onValidation` da un mensaje propio cuando la base rechaza.
+ */
+async function saveSection(
+  section: PerfilSection,
+  supabase: SupabaseServer,
+  own: OwnBuilder,
+  p: Record<string, unknown>,
+  onValidation?: () => SectionState | null,
+): Promise<SectionState> {
   try {
-    const { error } = await supabase.rpc("update_my_profile", {
-      p: {
-        display_name: profile.display_name,
-        headline: profile.headline,
-        location: profile.location,
-        bio: profile.bio,
-        topics: profile.topics,
-        books: profile.books,
-        links,
-        ...(avatarPath ? { avatar_path: avatarPath } : {}),
-      },
-    })
+    const { error } = await supabase.rpc("update_my_profile", { p })
     if (error) {
-      // La base no deja quitar el LinkedIn si era el único contacto compartido.
-      const removedLinkedin = Boolean(own.links?.linkedin) && !profile.links.linkedin
-      if (removedLinkedin && rpcErrorKind(error) === "validation") return { fieldErrors: { links: LINKEDIN_ONLY_CONTACT } }
+      if (rpcErrorKind(error) === "validation") {
+        const custom = onValidation?.()
+        if (custom) return custom
+      }
       return rpcFailure("update_my_profile", error)
     }
   } catch (error) {
     if (isRedirect(error)) throw error
-    console.error("[perfil] update_my_profile falló", error)
+    console.error(`[perfil] guardar ${section} falló`, error)
     return { error: SAVE_ERROR }
   }
-
   revalidateProfile(own.handle)
-  return { saved: true }
+  redirect(perfilSavedPath(section))
 }
 
-export type SettingsState = { error?: string; fieldError?: string; saved?: boolean }
+/** JSON de un campo del formulario, o null si no se puede leer. */
+function jsonField<T>(fd: FormData, key: string): T | null {
+  try {
+    return JSON.parse(text(fd, key)) as T
+  } catch {
+    return null
+  }
+}
 
-export async function updateSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+export async function saveIdentity(_prev: SectionState, formData: FormData): Promise<SectionState> {
+  const session = await getSession()
+  if ("error" in session) return { error: session.error }
+  const { supabase, userId } = session
+
+  const parsed = validateIdentity({
+    display_name: text(formData, "display_name"),
+    headline: text(formData, "headline"),
+    location: text(formData, "location"),
+  })
+  if (!parsed.ok) return { fieldErrors: parsed.errors }
+
+  const own = await requirePublished(supabase)
+  if (!own) return { error: SAVE_ERROR }
+  const avatarPath = text(formData, "avatar_path").trim()
+  if (avatarPath && avatarPath !== own.avatar_path && !avatarPath.startsWith(`${userId}/`)) {
+    return { fieldErrors: { avatar_path: PHOTO_ERROR } }
+  }
+  return saveSection(PERFIL_SECTION.datos, supabase, own, {
+    ...parsed.value,
+    ...(avatarPath ? { avatar_path: avatarPath } : {}),
+  })
+}
+
+export async function saveBio(_prev: SectionState, formData: FormData): Promise<SectionState> {
+  const session = await getSession()
+  if ("error" in session) return { error: session.error }
+  const bio = cleanBio(text(formData, "bio"))
+  if (bio === null) return { fieldErrors: { bio: BIO_ERROR } }
+  const own = await requirePublished(session.supabase)
+  if (!own) return { error: SAVE_ERROR }
+  return saveSection(PERFIL_SECTION.presentacion, session.supabase, own, { bio })
+}
+
+export async function saveTopics(_prev: SectionState, formData: FormData): Promise<SectionState> {
+  const session = await getSession()
+  if ("error" in session) return { error: session.error }
+  const topics = parseTopics(formData.getAll("topic"), 0, PROFILE_LIMITS.topicsMax)
+  if (!topics) return { fieldErrors: { topics: "Elegí hasta 3 temas de la lista." } }
+  const own = await requirePublished(session.supabase)
+  if (!own) return { error: SAVE_ERROR }
+  return saveSection(PERFIL_SECTION.temas, session.supabase, own, { topics })
+}
+
+export async function saveBooks(_prev: SectionState, formData: FormData): Promise<SectionState> {
+  const session = await getSession()
+  if ("error" in session) return { error: session.error }
+  const input = jsonField<BookInput[]>(formData, "books")
+  if (!Array.isArray(input)) return { error: VALIDATION_ERROR }
+  const books = validateBooks(input)
+  if (!books.ok) return { fieldErrors: { books: books.error } }
+  const own = await requirePublished(session.supabase)
+  if (!own) return { error: SAVE_ERROR }
+  return saveSection(PERFIL_SECTION.libros, session.supabase, own, { books: books.value })
+}
+
+export async function saveLinks(_prev: SectionState, formData: FormData): Promise<SectionState> {
+  const session = await getSession()
+  if ("error" in session) return { error: session.error }
+  const input = jsonField<LinksInput>(formData, "links")
+  if (!input || typeof input !== "object") return { error: VALIDATION_ERROR }
+  const links = validateLinks({ networks: input.networks ?? {}, others: Array.isArray(input.others) ? input.others : [] })
+  if (!links.ok) return { fieldErrors: { [links.field ?? "links"]: links.error } }
+  const own = await requirePublished(session.supabase)
+  if (!own) return { error: SAVE_ERROR }
+  // La base no deja quitar el LinkedIn si era el único contacto compartido.
+  const removedLinkedin = Boolean(parseLinks(own.links).linkedin) && !links.value.linkedin
+  return saveSection(PERFIL_SECTION.links, session.supabase, own, { links: links.value }, () =>
+    removedLinkedin ? { fieldErrors: { linkedin: LINKEDIN_ONLY_CONTACT } } : null,
+  )
+}
+
+export async function updateSettings(_prev: SectionState, formData: FormData): Promise<SectionState> {
   const session = await getSession()
   if ("error" in session) return { error: session.error }
   const { supabase } = session
@@ -290,9 +344,9 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     share_whatsapp: text(formData, "share_whatsapp") === "on",
     share_linkedin: text(formData, "share_linkedin") === "on",
   })
-  if (!contacts.ok) return { fieldError: contacts.error }
+  if (!contacts.ok) return { fieldErrors: { contacts: contacts.error } }
   const phoneError = whatsappLengthError(contacts.value.whatsapp)
-  if (phoneError) return { fieldError: phoneError }
+  if (phoneError) return { fieldErrors: { contacts: phoneError } }
   const { whatsapp, share_email, share_whatsapp, share_linkedin } = contacts.value
 
   try {
@@ -312,8 +366,8 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     console.error("[perfil] update_my_settings falló", error)
     return { error: SAVE_ERROR }
   }
-  revalidatePath("/perfil")
-  return { saved: true }
+  revalidatePath(PERFIL_PATH, "layout")
+  redirect(perfilSavedPath(PERFIL_SECTION.contacto))
 }
 
 export type InviteState = { error?: string }

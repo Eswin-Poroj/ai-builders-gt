@@ -130,6 +130,16 @@ Corré el archivo en el SQL Editor. Se puede antes o después del deploy y es id
 - Un solo LinkedIn: el que se comparte en "Contacto y avisos" es el de "Tus links". Cuando el del perfil cambia, el del contacto queda igual; si se quita, deja de compartirse. Si era lo único compartido, la base no deja quitarlo y `/perfil` lo avisa.
 - Las cuentas de antes que tenían un LinkedIn solo en el contacto lo conservan. En `/perfil` ven un botón "Usar ese" para pasarlo a "Tus links": nunca se publica solo.
 
+### 7.2 Aplicar `20261227120000_perfil_jsonb.sql` (después del deploy)
+
+Primero desplegá el PR del `/perfil` por secciones; después corré el archivo en el SQL Editor. En ese orden porque el sitio nuevo ya lee los dos formatos de libros (lista de títulos y lista de objetos); al revés, el sitio de antes rompería las páginas de builders al recibir objetos. Entre el deploy y la migración, guardar libros o redes nuevas en `/perfil` da error: corré la migración apenas termine el deploy. Es idempotente.
+
+- `builders.books` pasa de `text[]` a `jsonb`: cada libro es `{title, author?, isbn?, url?}`, hasta 5. Los títulos que ya había quedan como `{"title": "..."}`.
+- El enlace de compra solo se acepta de estas tiendas: Amazon (.com, .com.mx, .es), Sophos, Artemis Edinter, Pacifiko, Buscalibre, Apple Books y Google Play. Para agregar una, cambiala en `private.book_stores()` y en `BOOK_STORES` (`src/lib/builders/books.ts`); una prueba revisa que coincidan.
+- Las portadas salen de Open Library con el ISBN; no se suben archivos.
+- `builders.links` acepta 16 redes (cada una revisada por su dominio), `website` (cualquier `https`) y hasta 3 `otros` con nombre. La lista vive en `private.link_networks()` y en `LINK_NETWORKS` (`src/lib/builders/links.ts`), con la misma prueba.
+- Para revisar después de correrlo: `select data_type from information_schema.columns where table_schema = 'public' and table_name = 'builders' and column_name = 'books';` debe decir `jsonb`.
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.

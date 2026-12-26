@@ -60,6 +60,7 @@ export const projectsCopy = {
     projectsOf: "Proyectos de",
     topics: "Temas",
     books: "Libros que recomienda",
+    buyIn: (store: string) => `Conseguilo en ${store}`,
     trail: "Su paso por la comunidad",
     watchTalk: "Ver charla",
     midHeading: "¿Y vos qué estás construyendo?",

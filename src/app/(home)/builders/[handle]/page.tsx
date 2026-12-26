@@ -1,15 +1,17 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { BookCover } from "@/components/perfil/book-cover"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCard } from "@/components/projects/project-card"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { projectsCopy } from "@/content/projects"
+import { bookStore } from "@/lib/builders/books"
 import { getTalkRecordings } from "@/lib/builders/data"
+import { linkList } from "@/lib/builders/links"
 import { buildTrail } from "@/lib/builders/trail"
 import { getTalks } from "@/lib/charlas/luma-feed"
 import { gtDateKey, longDateLabel, pastSpeakers, type Talk } from "@/lib/charlas/feed"
 import {
-  LINK_LABEL,
   PROJECTS_PATH,
   PROJECTS_SUBMIT_PATH,
   builderPath,
@@ -25,8 +27,6 @@ export const revalidate = 3600
 type PageProps = {
   params: Promise<{ handle: string }>
 }
-
-const LINK_ORDER = ["linkedin", "github", "website", "x", "instagram"] as const
 
 export async function generateStaticParams() {
   const handles = await listPublishedBuilderHandles()
@@ -50,10 +50,7 @@ export default async function BuilderPage({ params }: PageProps) {
   if (!builder) notFound()
 
   const copy = projectsCopy.builder
-  const links = LINK_ORDER.flatMap((kind) => {
-    const href = builder.links[kind]
-    return href && href.startsWith("https://") ? [[kind, href] as const] : []
-  })
+  const links = linkList(builder.links).filter((l) => l.href.startsWith("https://"))
   const firstName = builder.name.split(/\s+/)[0]
 
   const [talks, recordings] = await Promise.all([
@@ -109,9 +106,28 @@ export default async function BuilderPage({ params }: PageProps) {
                     <dt>{copy.books}</dt>
                     <dd>
                       <ul className="pr-books">
-                        {builder.books.map((book) => (
-                          <li key={book}>{book}</li>
-                        ))}
+                        {builder.books.map((book) => {
+                          const store = book.url ? bookStore(book.url) : null
+                          return (
+                            <li key={book.title} className="pr-book">
+                              <BookCover isbn={book.isbn} title={book.title} size="S" />
+                              <span className="pr-book-text">
+                                <span className="pr-book-title">{book.title}</span>
+                                {book.author ? <span className="pr-book-author">{book.author}</span> : null}
+                                {store && book.url ? (
+                                  <a
+                                    className="pr-book-buy"
+                                    href={book.url}
+                                    target="_blank"
+                                    rel="nofollow ugc noopener noreferrer"
+                                  >
+                                    {copy.buyIn(store.label)} ↗
+                                  </a>
+                                ) : null}
+                              </span>
+                            </li>
+                          )
+                        })}
                       </ul>
                     </dd>
                   </div>
@@ -119,15 +135,15 @@ export default async function BuilderPage({ params }: PageProps) {
               ) : null}
               {links.length > 0 ? (
                 <p className="hm-tags">
-                  {links.map(([kind, href]) => (
+                  {links.map(({ key, label, href }) => (
                     <a
-                      key={kind}
+                      key={key}
                       className="hm-tag hm-tag-link"
                       href={href}
                       target="_blank"
                       rel="nofollow ugc noopener noreferrer"
                     >
-                      {LINK_LABEL[kind]} ↗
+                      {label} ↗
                     </a>
                   ))}
                 </p>

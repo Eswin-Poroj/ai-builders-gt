@@ -10,9 +10,9 @@ export const TERMS_PATH = "/condiciones"
 export const PROFILE_PATH = "/perfil"
 
 /** Fecha visible en las dos páginas. */
-export const LEGAL_UPDATED = "24 de diciembre de 2026"
+export const LEGAL_UPDATED = "26 de diciembre de 2026"
 /** La misma fecha, para el sitemap. */
-export const LEGAL_UPDATED_ISO = "2026-12-24"
+export const LEGAL_UPDATED_ISO = "2026-12-26"
 
 export const LEGAL_CONTACT_EMAIL = "aibuildersgt@gmail.com"
 const MAILTO = `mailto:${LEGAL_CONTACT_EMAIL}`
@@ -219,6 +219,12 @@ export const privacyDoc: LegalDoc = {
             "YouTube y Google Maps:",
             "las miniaturas de las grabaciones vienen de YouTube, y el video (desde youtube-nocookie.com) solo se carga cuando le das play. En las páginas de eventos, el mapa del lugar viene de Google Maps. ",
             link("La política de privacidad de Google", "https://policies.google.com/privacy"),
+            ".",
+          ),
+          item(
+            "Open Library:",
+            "las portadas de los libros que recomienda cada builder se cargan desde Open Library con el ISBN del libro. Tu navegador las pide directamente, sin datos de tu cuenta. ",
+            link("Los términos del Internet Archive", "https://archive.org/about/terms"),
             ".",
           ),
           item(

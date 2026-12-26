@@ -1,5 +1,4 @@
 import type { Topic } from "@/lib/topics"
-import type { BuilderLinks } from "@/lib/projects/types"
 
 /** Tarjeta de /builders. */
 export type BuilderCard = {
@@ -37,11 +36,13 @@ export type BuilderRow = {
   location: string | null
   bio: string | null
   avatar_path: string | null
-  links: BuilderLinks | null
+  /** jsonb: se lee con parseLinks. */
+  links: unknown
   status: string
   created_at: string
   topics: Topic[] | null
-  books: string[] | null
+  /** jsonb: se lee con parseBooks. */
+  books: unknown
   pinned_rank: number | null
   last_active_at: string
   speaker_key: string | null

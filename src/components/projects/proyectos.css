@@ -521,7 +521,35 @@
 }
 .pr-books {
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pr-book {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pr-book .pc-cover {
+  width: 44px;
+}
+.pr-book-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pr-book-title {
+  font-weight: 600;
+}
+.pr-book-author {
+  color: var(--mist);
+}
+.pr-book-buy {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .pr-trail {
   display: grid;

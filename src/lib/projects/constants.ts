@@ -33,10 +33,3 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
   [PROJECT_STATUS.hidden]: "Oculto",
 }
 
-export const LINK_LABEL: Record<string, string> = {
-  github: "GitHub",
-  linkedin: "LinkedIn",
-  website: "Sitio",
-  x: "X",
-  instagram: "Instagram",
-}

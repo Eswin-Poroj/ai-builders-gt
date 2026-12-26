@@ -2,9 +2,10 @@ import "server-only"
 import { unstable_cache } from "next/cache"
 import { PHASE_PRODUCTION_BUILD } from "next/constants"
 import { avatarUrl } from "@/lib/builders/avatar"
+import { parseBooks } from "@/lib/builders/books"
+import { parseLinks } from "@/lib/builders/links"
 import { PROJECTS_BUCKET, PROJECTS_TAG } from "@/lib/projects/constants"
 import type {
-  BuilderLinks,
   BuilderProfile,
   ProjectBuilderRef,
   ProjectDetail,
@@ -62,9 +63,9 @@ type RawBuilder = {
   location: string | null
   bio: string | null
   avatar_path: string | null
-  links: BuilderLinks | null
+  links: unknown
   topics: string[] | null
-  books: string[] | null
+  books: unknown
   speaker_key: string | null
   builder_milestones: { happened_on: string; label: string; source: string }[] | null
   project_builders: { projects: RawProject | null }[] | null
@@ -196,9 +197,9 @@ const fetchBuilder = unstable_cache(
       location: row.location,
       bio: row.bio,
       avatarUrl: avatarUrl(row.avatar_path, getSupabasePublicEnv().url),
-      links: row.links ?? {},
+      links: parseLinks(row.links),
       topics: (row.topics ?? []).filter(isTopic),
-      books: row.books ?? [],
+      books: parseBooks(row.books),
       speakerKey: row.speaker_key,
       // Los hitos de proyecto salen de los proyectos publicados, abajo.
       milestones: (row.builder_milestones ?? [])

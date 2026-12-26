@@ -65,7 +65,8 @@ function render({ subject, title, lines, action, hint, reason, settingsUrl }: La
   return { subject: oneLine(subject), html, text }
 }
 
-const profileUrl = (url: string) => new URL("/perfil", url).href
+// Los avisos de invitación se apagan en /perfil/contacto.
+const profileUrl = (url: string) => new URL("/perfil/contacto", url).href
 
 export function projectPublishedEmail({ name, title, url }: { name: string; title: string; url: string }): Email {
   return render({

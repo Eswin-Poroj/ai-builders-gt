@@ -1,0 +1,456 @@
+/* /perfil: índice y secciones. Celular primero; en escritorio, el índice a la
+   izquierda y la sección (o la vista previa) a la derecha. Usa los tokens de .hm. */
+
+.pc-shell {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 104px 16px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.pc-aside,
+.pc-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* Celular, índice: lo de la página (aviso, invitaciones, proyectos) se ordena
+   alrededor de la lista; la vista previa no se muestra. */
+.pc-shell[data-view="hub"] .pc-content {
+  display: contents;
+}
+.pc-shell[data-view="hub"] .pc-saved {
+  order: -2;
+}
+.pc-shell[data-view="hub"] .pc-invites {
+  order: -1;
+}
+.pc-shell[data-view="hub"] .pc-projects {
+  order: 1;
+}
+.pc-preview {
+  display: none;
+}
+/* Celular, sección abierta: solo la sección. */
+.pc-shell[data-view="section"] .pc-aside {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .pc-shell {
+    display: grid;
+    grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+    padding: 120px var(--gutter) 72px;
+  }
+  .pc-shell[data-view="hub"] .pc-content {
+    display: flex;
+  }
+  .pc-shell[data-view="section"] .pc-aside {
+    display: flex;
+  }
+  .pc-preview {
+    display: flex;
+  }
+  .pc-back {
+    display: none !important;
+  }
+}
+
+.pc-link {
+  color: var(--mint);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------- encabezado */
+.pc-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pc-head-photo {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+.pc-head-photo svg {
+  display: block;
+}
+.pc-head-avatar {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--panel-deep);
+  font-family: var(--hm-font-serif), Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+.pc-head-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-head-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pc-head-name {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.05;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pc-head-meta {
+  margin: 0;
+  font-size: 15px;
+  color: var(--mist);
+}
+.pc-head-public {
+  font-size: 15px;
+}
+
+/* ------------------------------------------------------------- índice */
+.pc-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.pc-group-title {
+  margin: 0 4px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mist);
+}
+.pc-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.pc-rows li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.pc-row {
+  min-height: 64px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.pc-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.pc-row:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: -3px;
+}
+.pc-row[aria-current="page"] {
+  background: rgba(94, 234, 212, 0.08);
+  box-shadow: inset 3px 0 0 var(--mint);
+}
+.pc-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pc-row-title {
+  font-weight: 600;
+}
+.pc-row-summary {
+  font-size: 14px;
+  color: var(--mist);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-row-summary[data-missing] {
+  color: var(--mint-soft);
+}
+.pc-row-chevron {
+  flex: none;
+  color: var(--mist);
+}
+
+.pc-saved {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------- vista previa */
+.pc-preview {
+  flex-direction: column;
+  gap: 10px;
+}
+.pc-preview-label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mist);
+}
+.pc-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--panel);
+}
+.pc-preview-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pc-preview-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2px solid var(--mint);
+  background: var(--panel-deep);
+}
+.pc-preview-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-preview-name {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.pc-preview-role,
+.pc-preview-store {
+  margin: 0;
+  color: var(--mist);
+}
+.pc-preview-bio {
+  margin: 0;
+}
+.pc-preview-books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pc-preview-books li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ------------------------------------------------------------- sección */
+.pc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pc-back {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -6px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pc-section-title {
+  margin: 0;
+  font-size: clamp(30px, 6vw, 40px);
+  line-height: 1.05;
+  font-weight: 600;
+}
+.pc-section-lede {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--mist);
+}
+.pc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 8px;
+}
+
+.pc-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px -16px 0;
+  padding: 12px 16px 18px;
+  background: rgba(15, 10, 30, 0.94);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.pc-savebar-actions {
+  display: flex;
+  gap: 10px;
+}
+.pc-savebar-actions > * {
+  flex: 1;
+  justify-content: center;
+}
+@media (min-width: 960px) {
+  .pc-savebar {
+    position: static;
+    margin: 8px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .pc-savebar-actions {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  .pc-savebar-actions > * {
+    flex: none;
+  }
+}
+
+.pc-readas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+.pc-readas-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.pc-readas-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* ------------------------------------------------------------- libros */
+.pc-books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pc-book {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+.pc-book-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pc-book-remove {
+  align-self: flex-start;
+}
+.pc-add {
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.pc-add:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- links */
+.pc-links {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pc-other {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pc-other input {
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 10, 30, 0.6);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.pc-other input:focus-visible {
+  outline: 3px solid var(--mint);
+  outline-offset: 2px;
+}
+.pc-other .bv-link {
+  justify-self: start;
+}
+@media (min-width: 600px) {
+  .pc-other {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+    align-items: center;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+/* ------------------------------------------------------------- cuenta */
+.pc-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+.pc-account-title {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.pc-danger {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { RESERVED_HANDLES, toHandle, validateContacts, validateProfile, validateProfileEdit, type ProfileEditInput, type ProfileInput } from "./validate.ts"
+import { RESERVED_HANDLES, cleanBio, toHandle, validateContacts, validateIdentity, validateProfile, type ProfileInput } from "./validate.ts"
 
 const HANDLE_RE = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/
 
@@ -102,41 +102,16 @@ test("validateProfile valida departamento (máx. 60) y contactos", () => {
   assert.equal(ok.ok, true)
 })
 
-function edit(over: Partial<ProfileEditInput> = {}): ProfileEditInput {
-  return {
-    display_name: "Sofía Ajú",
-    headline: "Agentes para pymes",
-    location: "Quetzaltenango",
-    bio: "Hola",
-    topics: ["agentes"],
-    books: ["Dune", "  Sapiens "],
-    links: { github: "https://github.com/sofia", linkedin: "", website: "" },
-    ...over,
-  }
-}
-
-test("validateProfileEdit acepta y normaliza libros y links", () => {
-  const r = validateProfileEdit(edit({ books: ["Dune", "dune", " ", "Sapiens  "] }))
-  assert.equal(r.ok, true)
-  if (r.ok) assert.deepEqual(r.value.books, ["Dune", "Sapiens"])
+test("validateIdentity normaliza y valida nombre, línea y departamento", () => {
+  const ok = validateIdentity({ display_name: " Sofía  Ajú ", headline: "Agentes  para pymes", location: "Quetzaltenango" })
+  assert.deepEqual(ok, { ok: true, value: { display_name: "Sofía Ajú", headline: "Agentes para pymes", location: "Quetzaltenango" } })
+  const bad = validateIdentity({ display_name: "A", headline: "x".repeat(81), location: "Narnia" })
+  assert.equal(bad.ok, false)
+  if (!bad.ok) assert.deepEqual(Object.keys(bad.errors).sort(), ["display_name", "headline", "location"])
 })
-test("validateProfileEdit limita libros, bio, temas y links https", () => {
-  const six = ["a", "b", "c", "d", "e", "f"]
-  const cases: [Partial<ProfileEditInput>, string][] = [
-    [{ books: six }, "books"],
-    [{ books: ["x".repeat(81)] }, "books"],
-    [{ bio: "x".repeat(281) }, "bio"],
-    [{ topics: ["agentes", "pymes", "agro", "salud"] }, "topics"],
-    [{ links: { github: "http://github.com/x", linkedin: "", website: "" } }, "links"],
-    [{ links: { github: "", linkedin: "", website: "javascript:alert(1)" } }, "links"],
-    [{ display_name: "A" }, "display_name"],
-    [{ location: "Narnia" }, "location"],
-  ]
-  for (const [over, key] of cases) {
-    const r = validateProfileEdit(edit(over))
-    assert.equal(r.ok, false, key)
-    if (!r.ok) assert.ok(r.errors[key as keyof typeof r.errors], key)
-  }
+test("cleanBio recorta y limita a 280", () => {
+  assert.equal(cleanBio("  Hola\r\nmundo  "), "Hola\nmundo")
+  assert.equal(cleanBio("x".repeat(281)), null)
 })
 test("validateContacts exige un contacto compartido y sus datos", () => {
   const base = { whatsapp: "", linkedin_url: "", share_email: false, share_whatsapp: false, share_linkedin: false }

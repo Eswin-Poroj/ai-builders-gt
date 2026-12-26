@@ -3,6 +3,7 @@ import "server-only"
 // correos nunca vuelven al navegador ni se registran. Ninguna de estas
 // funciones lanza: un aviso que falla no hace fallar la acción.
 import { digestIdsToMark, moderationHint, parseEmailList, studioHint, type PublishedProject } from "@/lib/email/helpers"
+import { canSendEmail } from "@/lib/email/environment"
 import { sendEmail } from "@/lib/email/send"
 import {
   digestEmail,
@@ -151,6 +152,8 @@ const EMAIL_KIND = { offer: "offer", report: "report", digest: "digest" } as con
 
 /** ¿Cabe este correo hoy? `claim_email` lleva el tope diario (ver la migración de la entrega 2). */
 async function claimEmail(admin: Admin, kind: string, ref: string | null): Promise<boolean> {
+  // Un preview usa la base de producción: si no va a mandar, que no gaste cupo.
+  if (!canSendEmail({ VERCEL_ENV: process.env.VERCEL_ENV, EMAIL_ALLOW_PREVIEW: process.env.EMAIL_ALLOW_PREVIEW })) return false
   const { data, error } = await admin.rpc("claim_email", { p_kind: kind, p_ref: ref })
   if (error) {
     logFailure("claim_email", error)

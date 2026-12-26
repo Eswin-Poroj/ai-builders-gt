@@ -3,7 +3,6 @@ import { Poppins, Barlow_Condensed } from "next/font/google"
 import type { ReactNode } from "react"
 import { SkipLink } from "@/components/ui/skip-link"
 import { community } from "@/content/community"
-import { HERO_PHOTO } from "@/content/hero-photo"
 import { SITE_URL } from "@/lib/site"
 import "./globals.css"
 import "@/components/ui/ui.css"
@@ -52,15 +51,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       translate="no"
       className={`notranslate ${sans.variable} ${display.variable}`}
     >
-      <head>
-        <link
-          rel="preload"
-          as="image"
-          href={HERO_PHOTO.src}
-          type={HERO_PHOTO.type}
-          fetchPriority="high"
-        />
-      </head>
       <body className={sans.className}>
         <SkipLink />
         {children}

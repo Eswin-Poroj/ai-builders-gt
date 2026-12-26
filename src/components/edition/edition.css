@@ -1,0 +1,423 @@
+/* /eventos/[slug]: archivo de una edición. Usa los tokens y piezas de .hm (home.css). */
+.ev section {
+  scroll-margin-top: 24px;
+}
+
+/* ---------- Encabezado: el título y toda la gente ---------- */
+.ev-hero {
+  margin-top: calc(-1 * var(--nav-space));
+  padding: calc(var(--nav-space) + 56px) 0 64px;
+  background:
+    radial-gradient(60% 50% at 85% 0%, rgba(91, 33, 182, 0.6), transparent 70%),
+    radial-gradient(40% 40% at 0% 70%, rgba(15, 118, 110, 0.35), transparent 70%),
+    var(--ink);
+}
+.ev-title {
+  margin: 14px 0 0;
+  font-size: clamp(52px, 9.4vw, 128px);
+  line-height: 0.94;
+  font-weight: 600;
+}
+.ev-lede {
+  margin: 20px 0 0;
+  max-width: 34rem;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--mist);
+}
+.ev-group {
+  max-width: 1280px;
+  margin: 44px auto 0;
+  padding: 0 clamp(12px, 4vw, 40px);
+}
+.ev-group img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 64px 64px 64px 16px;
+}
+.ev-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 36px;
+  margin-bottom: 0;
+}
+.ev-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+.ev-stats dt {
+  font-size: 16px;
+  color: var(--mist);
+}
+.ev-stats dd {
+  margin: 0;
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.1;
+  font-weight: 600;
+}
+
+/* ---------- Capítulos ---------- */
+.ev-chapter {
+  padding: 88px 0;
+  background: var(--ink);
+}
+.ev-chapter[data-tone="deep"] {
+  background:
+    radial-gradient(70% 100% at 100% 100%, var(--teal), transparent 60%),
+    radial-gradient(90% 120% at 0% 0%, var(--brand), var(--brand-deep) 65%);
+}
+.ev-chapter-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 16px 48px;
+  margin-bottom: 36px;
+}
+.ev-date {
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--mint);
+}
+.ev-chapter-lede {
+  margin: 0;
+  max-width: 34rem;
+  font-size: 18px;
+  color: #ece6fb;
+}
+
+/* ---------- Fotos ---------- */
+.ev-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-photos li {
+  display: grid;
+}
+.ev-photos li[data-landscape] {
+  grid-column: span 2;
+}
+.ev-photos button {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--panel);
+  color: var(--text);
+}
+.ev-photos li[data-landscape] button {
+  aspect-ratio: 3 / 2;
+}
+.ev-photos li:nth-child(3n + 1) button {
+  border-radius: 28px 28px 28px 8px;
+}
+.ev-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+.ev-photos button:hover img {
+  transform: scale(1.03);
+}
+.ev-photo-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 44px 18px 14px;
+  background: linear-gradient(transparent, rgba(15, 10, 30, 0.86));
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.ev-dialog {
+  width: min(1200px, 94vw);
+  max-width: none;
+  max-height: 96vh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+.ev-dialog::backdrop {
+  background: rgba(8, 5, 18, 0.92);
+}
+.ev-dialog figure {
+  margin: 0;
+}
+.ev-dialog img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 76vh;
+  margin: 0 auto;
+  border-radius: 20px;
+}
+.ev-dialog figcaption {
+  margin: 12px auto 0;
+  max-width: 40rem;
+  text-align: center;
+}
+.ev-dialog-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 0 10px;
+}
+
+/* ---------- Equipos y agenda ---------- */
+.ev-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-teams li {
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--panel-deep);
+  font-size: 19px;
+  font-weight: 600;
+}
+.ev-agenda {
+  margin-top: 28px;
+  background: var(--panel);
+}
+.ev-agenda ol {
+  margin: 0;
+  padding: 0 24px 20px;
+  list-style: none;
+}
+.ev-agenda li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ev-agenda-time {
+  color: var(--mint-soft);
+  font-variant-numeric: tabular-nums;
+}
+.ev-agenda strong {
+  font-weight: 600;
+}
+.ev-agenda-detail {
+  display: block;
+}
+
+/* ---------- Speakers ---------- */
+.ev-speakers {
+  padding: 88px 0;
+  background: var(--panel);
+  border-radius: 48px;
+}
+.ev-speaker-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 56px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-speaker-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.ev-speaker-photo {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 18%;
+  background: var(--panel-deep);
+}
+.ev-speaker-initial {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 30%, #7c3aed, var(--brand-deep));
+  font-size: 34px;
+  font-weight: 600;
+}
+.ev-speaker-body {
+  min-width: 0;
+}
+.ev-speaker-body h3 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.15;
+  font-weight: 600;
+}
+.ev-speaker-topic {
+  margin: 8px 0 0;
+}
+.ev-bio summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--mint-soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.ev-bio summary::-webkit-details-marker {
+  display: none;
+}
+.ev-bio p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--mist);
+}
+.ev-bio .ev-bio-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.ev-bio-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Aliados y lugar ---------- */
+.ev-allies {
+  padding: 88px 0 56px;
+}
+.ev-allies ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 32px 16px;
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ev-ally {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-decoration: none;
+  line-height: 1.35;
+}
+a.ev-ally:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ev-ally strong {
+  font-weight: 600;
+}
+.ev-ally-logo {
+  display: flex;
+  align-items: center;
+  height: 72px;
+  margin-bottom: 12px;
+}
+.ev-ally-logo img {
+  width: auto;
+  max-width: 130px;
+  height: auto;
+  max-height: 64px;
+  border-radius: 8px;
+}
+.ev-venue {
+  padding: 40px 0 88px;
+}
+.ev-venue-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 32px 56px;
+}
+.ev-venue iframe {
+  width: 100%;
+  height: 340px;
+  border: 0;
+  border-radius: 40px 40px 40px 12px;
+}
+.ev .hm-faq a {
+  color: var(--mint-soft);
+}
+
+@media (max-width: 759px) {
+  .ev-hero {
+    padding-top: calc(var(--nav-space) + 32px);
+    padding-bottom: 44px;
+  }
+  .ev-lede {
+    font-size: 18px;
+  }
+  .ev-group {
+    margin-top: 28px;
+    padding: 0;
+  }
+  .ev-group img {
+    border-radius: 28px 28px 28px 0;
+  }
+  .ev-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 28px;
+  }
+  .ev-chapter,
+  .ev-speakers {
+    padding: 60px 0;
+  }
+  .ev-chapter-head {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 26px;
+  }
+  .ev-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ev-photos button,
+  .ev-photos li:nth-child(3n + 1) button {
+    border-radius: 22px;
+  }
+  .ev-photo-caption {
+    padding: 36px 14px 12px;
+    font-size: 14px;
+  }
+  .ev-speaker-list,
+  .ev-venue-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ev-speaker-list {
+    gap: 28px;
+  }
+  .ev-speaker-photo {
+    width: 72px;
+    height: 72px;
+  }
+  .ev-allies ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .ev-agenda li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

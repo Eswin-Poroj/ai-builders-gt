@@ -4,6 +4,7 @@ import {
 } from "./community"
 import { LEGAL_CONTACT_EMAIL } from "./legal"
 import type { EventContent } from "./types"
+import { XELA_GROUP_PHOTO } from "./xela-2026-photos"
 
 const INSTAGRAM_URL = "https://instagram.com/aibuilders.gt_"
 
@@ -37,9 +38,10 @@ export const event: EventContent = {
     ogCta: COMMUNITY_CTA_LABEL,
   },
   hero: {
+    title: "AI Builders Xela",
     lines: ["AI", "BUILDERS", "XELA"],
     subhead:
-      "Fue el primer hackathon de inteligencia artificial en el occidente de Guatemala",
+      "El primer hackathon de inteligencia artificial del occidente de Guatemala. Dos días de charlas, equipos y prototipos en la Universidad Mesoamericana.",
   },
   about: {
     heading: "Lo que pasó",
@@ -52,26 +54,10 @@ export const event: EventContent = {
     quotaLinkLabel: "",
     quotaHref: null,
     stats: [
-      {
-        id: "speakers",
-        value: "10",
-        label: "speakers del summit",
-      },
-      {
-        id: "prize",
-        value: "Premios",
-        label: "en créditos de GrokBot",
-      },
-      {
-        id: "days",
-        value: "2 días",
-        label: "19 y 20 de septiembre",
-      },
-      {
-        id: "price",
-        value: "Gratis",
-        label: "entrada libre",
-      },
+      { id: "speakers", value: "10", label: "speakers en el summit" },
+      { id: "teams", value: "9", label: "equipos en el hackathon" },
+      { id: "participants", value: "Unas 40", label: "personas construyendo" },
+      { id: "price", value: "Gratis", label: "entrada libre" },
     ],
   },
   format: {
@@ -244,7 +230,8 @@ export const event: EventContent = {
         name: "Carlos Sosa",
         role: "",
         topic: "Agentes en AWS",
-        photoSrc: "/speakers/carlos-sosa.jpg",
+        // Pidió no usar su foto: va con su inicial.
+        photoSrc: null,
         href: null,
         confirmed: true,
         bio: "Desarrollador e investigador enfocado en aplicaciones prácticas de inteligencia artificial para el contexto latinoamericano.",
@@ -490,15 +477,7 @@ export const event: EventContent = {
         logoWidth: 1200,
         logoHeight: 1191,
       },
-      {
-        id: "voz-xela",
-        name: "La Voz de Xela",
-        tier: "media",
-        href: "https://lavozdexela.com/",
-        logoSrc: "/sponsors/voz-xela.png",
-        logoWidth: 500,
-        logoHeight: 167,
-      },
+      // La Voz de Xela: fuera también acá, igual que en el carrusel de la home.
     ],
   },
   faq: {
@@ -544,9 +523,9 @@ export const event: EventContent = {
         id: "fotos",
         question: "¿Dónde están las fotos?",
         answer:
-          "Todavía no tenemos fotos del recinto para este archivo. Las que vayan saliendo se publican en el grupo de WhatsApp; acá abajo están los equipos que compitieron.",
-        href: "#recap",
-        linkLabel: "Ver los equipos",
+          "Acá mismo, arriba: las del sábado, las del domingo y las de la premiación. Tocá cualquiera para verla en grande.",
+        href: "#sabado",
+        linkLabel: "Ir a las fotos",
       },
       {
         id: "proxima",
@@ -600,12 +579,23 @@ export const event: EventContent = {
     heading: "Así se vio",
     lede:
       "El sábado fue summit. El domingo, GrokBot Hackathon. Este muro es el archivo visual de la primera edición en Xela.",
-    // COMENTARIO: fotos reales del recinto van acá cuando existan. Mientras
-    // tanto, esta sección no las inventa: muestra a los equipos en su lugar.
-    photos: [],
+    // La primera foto es la imagen del evento para buscadores (json-ld.tsx).
+    photos: [XELA_GROUP_PHOTO],
+    story: {
+      summit: {
+        heading: "El sábado vinimos a escuchar",
+        lede: "En el Building with AI Summit se habló de robots, de un modelo en kaqchikel, de mapas, de agentes y de cómo volver empresa un proyecto.",
+      },
+      hackathon: {
+        heading: "El domingo tocó construir",
+        lede: "Nueve equipos, un solo reto y un día para llegar de la idea al prototipo en el GrokBot Hackathon. Hubo mentoría, pizza y Demo Day.",
+      },
+      awards: {
+        heading: "Y cerramos con la premiación",
+        lede: "Después de los pitches y la deliberación del jurado, de vuelta al escenario del auditorio.",
+      },
+    },
     teamsHeading: "Los equipos",
-    teamsLede:
-      "Todavía no tenemos fotos del recinto. Estos son los equipos que compitieron el domingo 20 en el GrokBot Hackathon.",
     teams: [
       { teamName: "No’j Code" },
       { teamName: "UNIC" },

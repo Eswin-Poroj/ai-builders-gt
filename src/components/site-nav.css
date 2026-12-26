@@ -94,8 +94,8 @@
     justify-content: center;
     min-height: 44px;
     padding: 0.5rem 0.32rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.05em;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
     white-space: nowrap;
   }
 }
@@ -104,6 +104,6 @@
 @media (max-width: 379px) {
   .site-tab {
     padding-inline: 0.24rem;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
   }
 }

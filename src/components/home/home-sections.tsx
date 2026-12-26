@@ -5,6 +5,7 @@ import { pastCommunityEvents } from "@/content/events"
 import { FAQ, HOME_LINKS, SHOW_PATH } from "@/content/home"
 import { LEGAL_LINKS } from "@/content/legal"
 import { AccountButton } from "@/components/home/account-button"
+import { NavMenu } from "@/components/home/nav-menu"
 
 /** En la home los links son anclas; en las demás páginas (base "/") llevan a la home. */
 export function HomeNav({ base = "" }: { base?: "" | "/" }) {
@@ -15,7 +16,11 @@ export function HomeNav({ base = "" }: { base?: "" | "/" }) {
           <Image src="/brand/logo-mark-knockout.png" alt="" width={64} height={64} />
           <span className="hm-serif">AI Builders GT</span>
         </Link>
-        <nav aria-label="Secciones">
+        {/* En celular «Unite» queda fuera del menú, siempre a la vista. */}
+        <a href={`${base}#grupo`} className="hm-nav-cta hm-nav-cta-bar">
+          Unite
+        </a>
+        <NavMenu>
           <a href={`${base}#builders`}>Builders</a>
           <a href={`${base}#charlas`}>Charlas</a>
           <a href={`${base}#eventos-pasados`}>Eventos</a>
@@ -23,7 +28,7 @@ export function HomeNav({ base = "" }: { base?: "" | "/" }) {
             Unite
           </a>
           <AccountButton />
-        </nav>
+        </NavMenu>
       </div>
     </header>
   )

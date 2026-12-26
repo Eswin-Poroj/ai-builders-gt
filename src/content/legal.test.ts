@@ -62,6 +62,15 @@ for (const [name, doc] of docs) {
     }
   })
 
+  test(`${name}: el resumen tiene tres grupos con puntos`, () => {
+    assert.equal(doc.summary.length, 3)
+    for (const g of doc.summary) {
+      assert.ok(g.heading.trim().length > 0)
+      assert.ok(g.points.length > 0)
+      for (const point of g.points) assert.ok(point.trim().length > 0, `${g.heading} con un punto vacío`)
+    }
+  })
+
   test(`${name}: ids únicos y con formato de ancla`, () => {
     const ids = doc.sections.map((s) => s.id)
     assert.equal(new Set(ids).size, ids.length)

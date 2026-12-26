@@ -1,4 +1,4 @@
-# ADR-0002: Cómo se muestran y se guardan las reacciones y los comentarios (red, entrega 2)
+# ADR-0004: Cómo se muestran y se guardan las reacciones y los comentarios (red, entrega 2)
 
 **Estado:** propuesto · **Fecha:** 2026-12-26 · **Decide:** Eswin
 **Parte de:** [diseño de la red de builders](../superpowers/specs/2026-12-09-red-de-builders-design.md), §7.4, §10 y §11 (entrega 2)

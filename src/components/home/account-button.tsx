@@ -107,13 +107,17 @@ export function AccountButton() {
   }, [userId])
 
   if (state.status === "loading") {
-    return <span className="hm-account hm-account-ghost" aria-hidden="true" />
+    return (
+      <span className="hm-account-link" aria-hidden="true">
+        <span className="hm-account hm-account-ghost" />
+      </span>
+    )
   }
 
   if (state.status === "out") {
     const href = pathname && pathname !== ENTRAR_PATH ? entrarNextPath(pathname) : ENTRAR_PATH
     return (
-      <Link href={href} prefetch={false}>
+      <Link href={href} prefetch={false} className="hm-account-enter">
         Entrar
       </Link>
     )
@@ -122,13 +126,16 @@ export function AccountButton() {
   const accountAvatar = state.user.user_metadata?.avatar_url ?? state.user.user_metadata?.picture
   const avatar = photo ?? (typeof accountAvatar === "string" && accountAvatar ? accountAvatar : null)
   return (
-    <Link href="/perfil" prefetch={false} className="hm-account" aria-label="Tu perfil">
-      {photo === undefined ? null : avatar ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={avatar} alt="" referrerPolicy="no-referrer" />
-      ) : (
-        <span aria-hidden="true">{initialsOf(state.user)}</span>
-      )}
+    <Link href="/perfil" prefetch={false} className="hm-account-link" aria-label="Tu perfil">
+      <span className="hm-account">
+        {photo === undefined ? null : avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatar} alt="" referrerPolicy="no-referrer" />
+        ) : (
+          <span aria-hidden="true">{initialsOf(state.user)}</span>
+        )}
+      </span>
+      <span className="hm-account-label">Tu perfil</span>
     </Link>
   )
 }

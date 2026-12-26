@@ -75,7 +75,7 @@ export function BuildersMap({ builders: items, total }: { builders: Builder[]; t
           <h1 id="hm-hero-title" className="hm-serif hm-hero-title">
             ¿Qué querés construir?
           </h1>
-          <p className="hm-hero-lede">Escribilo y te mostramos quién en la comunidad ya anda en eso.</p>
+          <p className="hm-hero-lede">Elegí un tema y te mostramos quién en la comunidad ya anda en eso.</p>
           <div className="hm-search">
             <label htmlFor={inputId} className="hm-sr">
               Tema

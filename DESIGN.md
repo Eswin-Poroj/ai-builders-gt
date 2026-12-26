@@ -274,3 +274,11 @@ Los tokens viven en `src/styles/tokens.css` (`--ink`, `--brand`, `--brand-deep`,
 - **Don't** poner blanco sobre ámbar.
 - **Don't** usar teal como riel de día ni como eyebrow.
 - **Don't** animar con slam o `translateX`; el invite solo sube en Y. El FAQ «+» es la única rotación permitida.
+
+## Sistema orgánico (`.hm`)
+
+La home, la red (`/proyectos`, `/builders`, `/perfil`, `/entrar`) y las páginas legales no usan los tokens de arriba, sino los de `src/components/home/home.css`: Fraunces para títulos, Figtree para el cuerpo, noche + violeta + menta, sin ámbar.
+
+- **Menú (`HomeNav`)**: va en el flujo de la página. Hasta 680px es una fila (marca, «Unite» y botón de menú); las secciones y la cuenta van en un panel (`NavMenu`). Las páginas nuevas no reservan espacio para el menú: su `padding-top` es solo aire.
+- **Áreas táctiles**: 44px de alto mínimo en controles y enlaces sueltos.
+- **Páginas de lectura (`LegalPage`)**: resumen en tres bloques (teal, violeta, lila), texto a 42rem sobre una hoja `--panel` e índice que sigue la lectura: fijo a la izquierda desde 861px, tira deslizable arriba en celular. Los puntos con término se pintan como ficha, no como viñetas.

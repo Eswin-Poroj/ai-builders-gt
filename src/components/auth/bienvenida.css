@@ -13,7 +13,7 @@
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 120px var(--gutter) 72px;
+  padding: 38px var(--gutter) 72px;
 }
 .bv-center .bv-main {
   display: grid;
@@ -164,7 +164,7 @@
   gap: 8px;
 }
 .bv-chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -334,7 +334,7 @@
 }
 @media (max-width: 860px) {
   .bv-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .bv-preview {
     position: static;

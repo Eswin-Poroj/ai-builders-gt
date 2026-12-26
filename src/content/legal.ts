@@ -27,14 +27,16 @@ export type LegalBlock =
   | { type: "p"; parts: LegalInline[] }
   | { type: "ul"; items: LegalListItem[] }
 export type LegalSection = { id: string; heading: string; blocks: LegalBlock[] }
+/** Resumen al inicio. No reemplaza el texto: cada punto tiene que estar dicho en `sections`. */
+export type LegalSummaryGroup = { heading: string; points: string[] }
 export type LegalDoc = {
   path: string
   /** <title> de la página. */
   metaTitle: string
   description: string
-  kicker: string
   title: string
   lede: string
+  summary: LegalSummaryGroup[]
   sections: LegalSection[]
 }
 
@@ -50,6 +52,9 @@ const email = link(LEGAL_CONTACT_EMAIL, MAILTO)
 export const LEGAL_LABELS = {
   updated: "Última actualización:",
   toc: "En esta página",
+  docs: "Páginas legales",
+  summary: "En corto",
+  summaryNote: "Esto es un resumen. Lo que vale es el texto completo de abajo.",
   privacyShort: "Privacidad",
   termsShort: "Condiciones",
   privacyLong: "Política de privacidad",
@@ -96,9 +101,22 @@ export const privacyDoc: LegalDoc = {
   metaTitle: "Política de privacidad · AI Builders GT",
   description:
     "Qué datos guarda AI Builders GT, para qué los usa, qué es público y cómo podés ver, corregir o borrar los tuyos.",
-  kicker: "Tus datos, en claro",
   title: "Política de privacidad",
   lede: "Qué guardamos, para qué, quién lo ve y qué podés hacer con tus datos. Sin letra pequeña.",
+  summary: [
+    {
+      heading: "Lo ve cualquiera",
+      points: ["Tu perfil publicado", "Tus proyectos publicados", "Tu paso por la comunidad, como las charlas que diste"],
+    },
+    {
+      heading: "No sale en público",
+      points: ["Tu correo y tus contactos", "Tus propuestas de charla", "Tus proyectos en revisión"],
+    },
+    {
+      heading: "Lo que no hacemos",
+      points: ["Vender tus datos", "Mostrar anuncios", "Entrenar modelos de inteligencia artificial con tus datos"],
+    },
+  ],
   sections: [
     {
       id: "quienes-somos",
@@ -341,9 +359,22 @@ export const termsDoc: LegalDoc = {
   metaTitle: "Condiciones de uso · AI Builders GT",
   description:
     "Las reglas para usar aibuildersgt.com: tu cuenta, tu contenido, lo que no se vale y cómo moderamos la red de builders.",
-  kicker: "Las reglas del juego",
   title: "Condiciones de uso",
   lede: "Lo que aceptás al usar el sitio, en pocas palabras. Lo que subís sigue siendo tuyo.",
+  summary: [
+    {
+      heading: "Lo tuyo es tuyo",
+      points: ["Tu perfil, proyectos, fotos y textos siguen siendo tuyos", "Los mostramos en el sitio y en nuestros canales, siempre con tu crédito"],
+    },
+    {
+      heading: "Lo que te pedimos",
+      points: ["Una cuenta por persona, con datos reales", "Tener al menos 13 años, y permiso si tenés entre 13 y 17", "Subir solo lo que tenés derecho a publicar"],
+    },
+    {
+      heading: "Lo que no se vale",
+      points: ["Hacerte pasar por otra persona", "Spam, estafas y cuentas falsas", "Acoso, odio o amenazas"],
+    },
+  ],
   sections: [
     {
       id: "que-es",

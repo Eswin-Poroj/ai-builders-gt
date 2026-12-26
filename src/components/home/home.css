@@ -13,6 +13,8 @@
   --mist: #d9cff2;
   --text: #f6f2ff;
   --gutter: clamp(20px, 6vw, 80px);
+  /* Alto del menú en reposo. Solo lo usa la home, para que su fondo pase por debajo. */
+  --nav-space: 82px;
 
   background: var(--ink);
   color: var(--text);
@@ -139,16 +141,18 @@
   color: var(--text);
 }
 
-/* ---------- Nav ---------- */
+/* ---------- Nav ----------
+   Va en el flujo de la página: si crece, empuja el contenido en vez de taparlo.
+   Ver docs/adr/0002-menu-en-flujo-y-paginas-legales.md. */
 .hm-nav-wrap {
-  position: absolute;
-  inset: 0 0 auto;
+  position: relative;
   z-index: 10;
   display: flex;
   justify-content: center;
   padding: 18px clamp(12px, 4vw, 40px) 0;
 }
 .hm-nav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -191,6 +195,10 @@
 .hm-nav nav a:hover {
   color: var(--text);
 }
+.hm-nav-cta-bar,
+.hm-menu-button {
+  display: none;
+}
 .hm-nav nav .hm-nav-cta {
   margin-left: 4px;
   padding: 11px 18px;
@@ -211,7 +219,8 @@
   max-width: 1280px;
   margin: 0 auto;
   min-height: 660px;
-  padding-top: 88px;
+  margin-top: calc(-1 * var(--nav-space));
+  padding-top: calc(var(--nav-space) + 6px);
 }
 #builders {
   max-width: none;
@@ -383,6 +392,13 @@
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
 }
+/* Agranda el área táctil de las caras chicas sin cambiar cómo se ven. */
+.hm-star::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
 .hm-star img {
   display: block;
   width: 100%;
@@ -509,6 +525,9 @@
   font-weight: 600;
 }
 .hm-tag-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: var(--text);
@@ -1169,7 +1188,12 @@ a.hm-inperson-card:hover {
 .hm-footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 0 20px;
+}
+.hm-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .hm-footer a:hover {
   color: var(--lilac);
@@ -1177,11 +1201,62 @@ a.hm-inperson-card:hover {
 
 /* ---------- Responsive y movimiento ---------- */
 @media (max-width: 720px) {
+  /* Primero la gente: título, caras, y los temas en una tira debajo. El campo
+     de texto queda para pantallas grandes; los temas filtran lo mismo. */
   .hm-hero {
-    padding-top: 120px;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    min-height: 0;
+    padding-top: calc(var(--nav-space) + 36px);
+    padding-bottom: 28px;
+  }
+  .hm-hero-copy,
+  .hm-sky-wrap {
+    display: contents;
+  }
+  .hm-hero-copy > :not(.hm-topics) {
+    margin-inline: var(--gutter);
+  }
+  .hm-hero-title {
+    margin-top: 12px;
+  }
+  .hm-hero-lede {
+    margin-top: 14px;
+    font-size: 18px;
+  }
+  .hm-search {
+    display: none;
   }
   .hm-sky {
-    min-height: 420px;
+    order: 1;
+    flex: none;
+    height: 420px;
+    min-height: 0;
+    margin-top: 8px;
+  }
+  .hm-topics {
+    order: 2;
+    flex-wrap: nowrap;
+    margin-top: 12px;
+    padding: 6px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hm-topics::-webkit-scrollbar {
+    display: none;
+  }
+  .hm-topics .hm-chip {
+    flex: none;
+  }
+  .hm-summary {
+    order: 3;
+    margin-top: 10px;
+    min-height: 3.2em;
+    text-align: center;
+  }
+  .hm-sky-all {
+    order: 4;
+    margin: 4px 0 0;
   }
   .hm-star {
     --s: 0.68;
@@ -1193,9 +1268,6 @@ a.hm-inperson-card:hover {
   }
   .hm-path-show {
     margin-top: 0;
-  }
-  .hm-nav {
-    border-radius: 28px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1216,13 +1288,19 @@ a.hm-inperson-card:hover {
 }
 
 /* Botón de cuenta en el menú. */
-.hm-nav nav .hm-account {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
+.hm-nav nav .hm-account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
   margin-left: 4px;
   padding: 0;
+}
+.hm-account {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--lilac);
@@ -1235,7 +1313,142 @@ a.hm-inperson-card:hover {
   height: 100%;
   object-fit: cover;
 }
-
-.hm-nav nav .hm-account-ghost {
+.hm-account-ghost {
   background: transparent;
+}
+.hm-account-label {
+  display: none;
+}
+
+/* ---------- Menú en celular: una fila y un panel ---------- */
+@media (max-width: 680px) {
+  .hm {
+    --nav-space: 72px;
+  }
+  .hm-nav-wrap {
+    padding-top: 12px;
+  }
+  .hm-nav {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 7px 7px 7px 14px;
+  }
+  .hm-brand {
+    min-width: 0;
+    min-height: 44px;
+    margin-right: auto;
+    gap: 8px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .hm-nav-cta-bar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--mint);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .hm .hm-nav-cta-bar {
+    color: var(--ink);
+  }
+  .hm-nav-cta-bar:hover {
+    background: var(--mint-soft);
+  }
+  .hm-menu-button {
+    position: relative;
+    display: block;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+  }
+  /* Dos líneas que se cruzan al abrir. */
+  .hm-menu-button span::before,
+  .hm-menu-button span::after {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 21px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.2s;
+  }
+  .hm-menu-button span::before {
+    transform: translateY(-4px);
+  }
+  .hm-menu-button span::after {
+    transform: translateY(4px);
+  }
+  .hm-menu-button[aria-expanded="true"] span::before {
+    transform: rotate(45deg);
+  }
+  .hm-menu-button[aria-expanded="true"] span::after {
+    transform: rotate(-45deg);
+  }
+
+  .hm-nav nav {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: none;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: 0;
+    padding: 14px;
+    border-radius: 32px 12px 32px 32px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--panel);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .hm-nav nav[data-open] {
+    display: flex;
+  }
+  .hm-nav nav a {
+    padding: 11px 14px;
+    border-radius: 20px;
+    font-family: var(--hm-font-serif), Georgia, serif;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .hm-nav nav a:hover {
+    background: var(--panel-deep);
+  }
+  .hm-nav nav .hm-nav-cta {
+    display: none;
+  }
+  .hm-nav nav .hm-account-link,
+  .hm-nav nav .hm-account-enter {
+    margin: 12px 0 0;
+    padding: 8px 14px;
+    background: var(--panel-deep);
+    font-family: inherit;
+    font-size: 17px;
+  }
+  .hm-nav nav .hm-account-enter {
+    padding: 14px;
+    text-align: center;
+  }
+  .hm-account-label {
+    display: inline;
+  }
+}
+@media (max-width: 340px) {
+  .hm-brand {
+    font-size: 16px;
+  }
+  .hm-nav-cta-bar {
+    padding: 0 14px;
+  }
 }

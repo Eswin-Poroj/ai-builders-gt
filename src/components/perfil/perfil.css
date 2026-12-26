@@ -6,7 +6,7 @@
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 104px 16px 56px;
+  padding: 28px 16px 56px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -47,7 +47,7 @@
     grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
     align-items: start;
     gap: 40px;
-    padding: 120px var(--gutter) 72px;
+    padding: 38px var(--gutter) 72px;
   }
   .pc-shell[data-view="hub"] .pc-content {
     display: flex;

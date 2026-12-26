@@ -63,7 +63,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 28px;
-  padding-top: 148px;
+  padding-top: 66px;
   padding-bottom: 48px;
 }
 .pr-hero .hm-kicker {
@@ -124,6 +124,7 @@
 }
 .pr-card-body {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -290,7 +291,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: clamp(28px, 4vw, 56px);
-  padding-top: 132px;
+  padding-top: 50px;
   padding-bottom: 64px;
 }
 .pr-detail-copy {
@@ -403,7 +404,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 32px;
-  padding-top: 132px;
+  padding-top: 50px;
   padding-bottom: 72px;
 }
 .pr-builder-grid {
@@ -434,7 +435,7 @@
   .pr-hero,
   .pr-detail-hero,
   .pr-builder {
-    padding-top: 224px;
+    padding-top: 40px;
   }
   .pr-mark-lg {
     width: 150px;
@@ -463,8 +464,13 @@
 .pr-bcard .pr-card-title {
   font-size: 22px;
 }
+/* La foto se mide contra la tarjeta, no contra la ventana: la rejilla cambia de columnas. */
 .pr-bcard .pr-mark {
   flex: none;
+  width: clamp(96px, 38%, 200px);
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 40px;
 }
 
 /* ---------- Busca ayuda, editar, recorrido ---------- */

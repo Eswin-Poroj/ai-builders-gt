@@ -464,15 +464,13 @@
 .pr-bcard .pr-card-title {
   font-size: 22px;
 }
+/* La foto se mide contra la tarjeta, no contra la ventana: la rejilla cambia de columnas. */
 .pr-bcard .pr-mark {
   flex: none;
-}
-@media (max-width: 400px) {
-  .pr-bcard .pr-mark {
-    width: 96px;
-    height: 96px;
-    font-size: 36px;
-  }
+  width: clamp(96px, 38%, 200px);
+  height: auto;
+  aspect-ratio: 1;
+  font-size: 40px;
 }
 
 /* ---------- Busca ayuda, editar, recorrido ---------- */

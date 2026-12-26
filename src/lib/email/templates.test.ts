@@ -56,3 +56,80 @@ test("el asunto es una sola línea", () => {
     assert.doesNotMatch(mail.subject, /[\r\n]/)
   }
 })
+
+// ---------------------------------------------------------------- entrega 2
+
+test("te echan la mano: trae solo los contactos que se compartieron, el mensaje y la búsqueda", async () => {
+  const { offerEmail } = await import("./templates.ts")
+  const mail = offerEmail({
+    offererName: "Beto",
+    projectTitle: "Hermes",
+    projectUrl: `${SITE}/proyectos/hermes`,
+    body: "Doy un taller los sábados.\nLo puedo probar con mi grupo.",
+    needTitle: "Alguien que lo pruebe en un aula",
+    shared: { whatsapp: "+50255550000", linkedin: "https://www.linkedin.com/in/beto" },
+  })
+  assert.match(mail.subject, /Beto te echa la mano con Hermes/)
+  for (const body of [mail.html, mail.text]) {
+    assert.ok(body.includes("+50255550000"), body)
+    assert.ok(body.includes("https://www.linkedin.com/in/beto"), body)
+    assert.ok(body.includes("Alguien que lo pruebe en un aula"), body)
+    assert.ok(body.includes("Lo puedo probar con mi grupo."), body)
+    assert.ok(body.includes(`${SITE}/proyectos/hermes#conversacion`), body)
+    assert.ok(body.includes(`${SITE}/perfil/contacto`), body)
+    assert.ok(!body.includes("Correo:"), "no compartió el correo")
+  }
+})
+
+test("te echan la mano: escapa el mensaje y el nombre", async () => {
+  const { offerEmail } = await import("./templates.ts")
+  const mail = offerEmail({
+    offererName: EVIL,
+    projectTitle: "Hermes",
+    projectUrl: `${SITE}/proyectos/hermes`,
+    body: EVIL,
+    needTitle: null,
+    shared: { email: "beto@example.com" },
+  })
+  assert.ok(!mail.html.includes("<script>"), mail.html)
+  assert.ok(mail.text.includes(EVIL))
+  assert.ok(mail.text.includes("Correo: beto@example.com"))
+  assert.doesNotMatch(mail.subject, /[\r\n]/)
+})
+
+test("resumen diario: agrupa por proyecto y enlaza a cada conversación", async () => {
+  const { digestEmail } = await import("./templates.ts")
+  const mail = digestEmail({
+    name: "Ana",
+    siteUrl: SITE,
+    projects: [
+      { slug: "hermes", title: "Hermes", comments: [{ author: "Beto", body: "¿Funciona sin internet?" }, { author: "Dora", body: "Me encantó." }] },
+      { slug: "ojo-de-roya", title: "Ojo de roya", comments: [{ author: "Cuenta eliminada", body: "Hola" }] },
+    ],
+  })
+  assert.match(mail.subject, /3 comentarios nuevos en tus proyectos/)
+  for (const body of [mail.html, mail.text]) {
+    assert.ok(body.includes("Hermes"), body)
+    assert.ok(body.includes("Beto: ¿Funciona sin internet?"), body)
+    assert.ok(body.includes(`${SITE}/proyectos/hermes#conversacion`), body)
+    assert.ok(body.includes(`${SITE}/proyectos/ojo-de-roya#conversacion`), body)
+    assert.ok(body.includes(`${SITE}/perfil/contacto`), body)
+  }
+  assert.ok(mail.text.indexOf("Hermes") < mail.text.indexOf("Ojo de roya"))
+})
+
+test("resumen diario: un solo proyecto lo nombra en el asunto", async () => {
+  const { digestEmail } = await import("./templates.ts")
+  const mail = digestEmail({ name: "Ana", siteUrl: SITE, projects: [{ slug: "hermes", title: "Hermes", comments: [{ author: "Beto", body: "Hola" }] }] })
+  assert.match(mail.subject, /1 comentario nuevo en Hermes/)
+})
+
+test("reporte: a organizadores, con el texto reportado y sin enlace a avisos", async () => {
+  const { reportEmail } = await import("./templates.ts")
+  const mail = reportEmail({ reason: "spam", excerpt: "compre ya", projectUrl: `${SITE}/proyectos/hermes`, studioHint: STUDIO })
+  for (const body of [mail.html, mail.text]) {
+    assert.ok(body.includes("spam") && body.includes("compre ya"), body)
+    assert.ok(body.includes(`${SITE}/proyectos/hermes#conversacion`), body)
+    assert.ok(!body.includes("/perfil"), body)
+  }
+})

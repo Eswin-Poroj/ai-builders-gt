@@ -106,7 +106,7 @@ export const privacyDoc: LegalDoc = {
   summary: [
     {
       heading: "Lo ve cualquiera",
-      points: ["Tu perfil publicado", "Tus proyectos publicados", "Tu paso por la comunidad, como las charlas que diste"],
+      points: ["Tu perfil publicado", "Tus proyectos publicados", "Tus comentarios y reacciones en proyectos", "Tu paso por la comunidad, como las charlas que diste"],
     },
     {
       heading: "No sale en público",
@@ -147,6 +147,10 @@ export const privacyDoc: LegalDoc = {
             "Título, descripción (qué hace, qué problema resuelve y para quién), etapa, temas, modelos y herramientas, portada, links, equipo y lo que el proyecto busca.",
           ),
           item(
+            "Tus reacciones y comentarios.",
+            "Si en un proyecto marcás Lo probé o Lo usaría, comentás, respondés u ofrecés tu mano, lo guardamos con tu perfil y la fecha. Si reportás un comentario, guardamos el reporte y el motivo que escribiste.",
+          ),
+          item(
             "Formularios.",
             "Si proponés una charla: tu nombre, rol, presentación, foto, links, un contacto, el tema y las fechas que te quedan bien. Si registraste un equipo para un hackathon: el nombre del equipo, los nombres de quienes lo forman y un contacto.",
           ),
@@ -168,7 +172,7 @@ export const privacyDoc: LegalDoc = {
           item(undefined, "Mostrar tu perfil y tus proyectos en el sitio: en la lista de builders, en la portada y en las páginas de cada proyecto."),
           item(
             undefined,
-            "Mandarte los correos que tienen que ver con lo que hacés: el enlace para entrar, las invitaciones a un equipo y el aviso cuando tu proyecto se publica. Las invitaciones las podés apagar en ",
+            "Mandarte los correos que tienen que ver con lo que hacés: el enlace para entrar, las invitaciones a un equipo, el aviso cuando tu proyecto se publica, el aviso cuando alguien te echa la mano y un resumen de los comentarios nuevos en tus proyectos (como mucho uno al día). Las invitaciones, las manos y los comentarios los podés apagar en ",
             link("tu perfil", PROFILE_PATH),
             ".",
           ),
@@ -176,7 +180,7 @@ export const privacyDoc: LegalDoc = {
             undefined,
             "Organizar charlas y eventos: revisar propuestas y coordinar con speakers y equipos. Si aceptamos tu charla, usamos tu nombre, rol, foto y presentación para anunciarla, y la grabación se publica en YouTube (eso lo aceptás en el formulario).",
           ),
-          item(undefined, "Revisar proyectos antes de publicarlos, moderar y frenar el spam y los abusos."),
+          item(undefined, "Revisar proyectos antes de publicarlos, revisar los reportes, moderar y frenar el spam y los abusos."),
         ),
         p("No mostramos anuncios, no vendemos tus datos y no los usamos para entrenar modelos de inteligencia artificial."),
       ],
@@ -192,8 +196,13 @@ export const privacyDoc: LegalDoc = {
           ),
           item(
             undefined,
-            "Tu correo y tus contactos no salen en público. Los que marcás para compartir solo se los pasamos a la otra persona, por correo, cuando ofrecés o recibís una mano.",
+            "Tus reacciones y comentarios en proyectos publicados los puede ver cualquiera, con tu nombre y tu foto. Cuando ofrecés tu mano, tu mensaje también es público.",
           ),
+          item(
+            undefined,
+            "Tu correo y tus contactos no salen en público. Los que marcás para compartir solo se los pasamos al equipo del proyecto, por correo, cuando le ofrecés tu mano.",
+          ),
+          item(undefined, "Los reportes son privados: solo los ve quien organiza la comunidad."),
           item(undefined, "Un proyecto en revisión solo lo ve su equipo, y quienes organizamos la comunidad para revisarlo."),
           item(undefined, "Las propuestas de charla son privadas. Si la aceptamos, lo que se publica es el anuncio de la charla."),
           item(undefined, "En los hackathons, el nombre de tu equipo y cuántas personas lo forman salen en la lista pública de equipos."),
@@ -276,7 +285,11 @@ export const privacyDoc: LegalDoc = {
             undefined,
             "Si borrás tu cuenta desde ",
             link("tu perfil", PROFILE_PATH),
-            " («Borrar mi cuenta»), borramos tu perfil, tu foto, tus contactos y tu usuario.",
+            " («Borrar mi cuenta»), borramos tu perfil, tu foto, tus contactos, tus reacciones y tu usuario.",
+          ),
+          item(
+            undefined,
+            "Tus comentarios se quedan en la conversación para que se entienda lo que pasó, pero sin tu nombre ni tu foto: salen como «Cuenta eliminada». Si querés que borremos alguno, escribinos.",
           ),
           item(
             undefined,
@@ -410,7 +423,7 @@ export const termsDoc: LegalDoc = {
       id: "tu-contenido",
       heading: "Tu contenido",
       blocks: [
-        p("Lo que subís (tu perfil, tus proyectos, fotos, textos y links) sigue siendo tuyo."),
+        p("Lo que subís (tu perfil, tus proyectos, tus comentarios, fotos, textos y links) sigue siendo tuyo."),
         p(
           "Al publicarlo, le das a AI Builders GT un permiso gratuito y no exclusivo para mostrarlo en el sitio y compartirlo en los canales de la comunidad, como nuestras redes y Builders en Vivo, siempre dándote el crédito.",
         ),
@@ -444,6 +457,9 @@ export const termsDoc: LegalDoc = {
       heading: "Moderación",
       blocks: [
         p("El primer proyecto de cada persona lo revisamos antes de publicarlo."),
+        p(
+          "Los comentarios se publican al momento. Cualquier persona con cuenta puede reportar un comentario, y el equipo de un proyecto puede ocultar los de su proyecto. Para frenar el spam hay un límite de comentarios y de manos ofrecidas por hora.",
+        ),
         p(
           "Podemos ocultar contenido o cuentas que rompan estas reglas o el espíritu de la comunidad. Si no estás de acuerdo con una decisión, escribinos a ",
           email,

@@ -44,7 +44,7 @@ export async function loadComments(slug: string, before?: string) {
 
 export async function loadConversation(slug: string): Promise<ProjectConversation> {
   const supabase = createClient()
-  const [reactions, needs, page] = await Promise.all([
+  const [reactions, needs, stats, page] = await Promise.all([
     supabase
       .from("project_reactions")
       .select("kind, created_at, builder:builders(handle, display_name, avatar_path), projects!inner(slug)")
@@ -56,6 +56,7 @@ export async function loadConversation(slug: string): Promise<ProjectConversatio
       .eq("projects.slug", slug)
       .eq("status", "open")
       .order("position"),
+    supabase.from("project_stats").select("offer_people").eq("slug", slug).maybeSingle(),
     loadComments(slug),
   ])
   if (reactions.error) throw reactions.error
@@ -69,6 +70,7 @@ export async function loadConversation(slug: string): Promise<ProjectConversatio
   }
   return {
     counts: { [REACTION.probe]: reactors.probe.length, [REACTION.usaria]: reactors.usaria.length },
+    offerPeople: Number((stats.data as { offer_people?: number } | null)?.offer_people ?? 0),
     reactors,
     comments: page.comments,
     hasMore: page.hasMore,

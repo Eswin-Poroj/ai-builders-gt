@@ -140,6 +140,26 @@ Primero desplegá el PR del `/perfil` por secciones; después corré el archivo 
 - `builders.links` acepta 16 redes (cada una revisada por su dominio), `website` (cualquier `https`) y hasta 3 `otros` con nombre. La lista vive en `private.link_networks()` y en `LINK_NETWORKS` (`src/lib/builders/links.ts`), con la misma prueba.
 - Para revisar después de correrlo: `select data_type from information_schema.columns where table_schema = 'public' and table_name = 'builders' and column_name = 'books';` debe decir `jsonb`.
 
+### 7.3 Aplicar `20261228110000_schema_log.sql` (PR de deuda)
+
+Antes o después del deploy, da igual; es idempotente. Crea `private.schema_log` y anota las migraciones que ya están. Para revisar: `select name from private.schema_log order by name;`.
+
+### 7.4 Entrega 2: reacciones, conversación y Te echo la mano
+
+1. Fusionar el PR de reacciones y conversación (2a) y después el de Te echo la mano (2b). Esperar el deploy.
+2. Correr `20261228120000_red_entrega_2.sql` en el SQL Editor. Si ya lo habías corrido con la versión del PR 2a, **corrélo otra vez** después del PR 2b (es idempotente; la 2b le agrega `slug` a `project_stats` y el `id` de cada comentario al resumen). Mientras falte, la conversación dice "No pudimos cargar la conversación" y las tarjetas de `/proyectos` no muestran conteos.
+3. En Vercel → Settings → Environment Variables, crear `CRON_SECRET` (solo Production) con un valor largo y aleatorio. Vercel lo manda al cron solo. Sin esa variable, el resumen diario no corre (responde 401).
+4. Revisar en Vercel → Settings → Cron Jobs que aparezca `/api/cron/comentarios` a las 13:00 UTC (7:00 en Guatemala).
+
+Qué hace:
+
+- **Reacciones:** Lo probé y Lo usaría, una por persona y tipo; no se reacciona a lo propio.
+- **Conversación:** comentarios y respuestas de un nivel, editables por su autor. Texto plano, sin links clicables.
+- **Te echo la mano:** es un comentario con etiqueta. Al equipo le llega un correo al momento con los contactos que la persona marcó para compartir.
+- **Resumen diario:** a cada miembro con `notify_comments`, con los comentarios nuevos de otras personas (sin las ofertas, que ya llegaron).
+- **Límites:** 20 comentarios y 5 ofertas por persona por hora; 10 reportes por hora.
+- **Tope de correos:** 80 avisos al día en total y el resumen hasta 60, así quedan unos 20 para los enlaces de entrada (el plan gratis de Resend da 100 al día).
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.
@@ -254,6 +274,21 @@ returning slug, status;
 Tiene que devolver 1 fila con `published`. Si no devuelve ninguna, el slug no existe o ya no estaba en revisión.
 
 Para rechazar, lo mismo con `status = 'rejected'`. No sale correo y no hay campo para la nota: escribile a la persona.
+
+### Comentarios y reportes
+
+- **Ocultar un comentario:** el equipo del proyecto lo puede hacer desde la página ("Ocultar"). Un organizador, en Studio: tabla `comments`, buscá el `id` (viene en el correo del reporte) y cambiá `status` a `hidden`. Para volver a mostrarlo, `visible`.
+- **Reportes:** cada reporte manda un correo a `ORGANIZER_EMAILS` con el texto y cómo ocultarlo. Todos quedan en `private.reports`:
+
+  ```sql
+  select r.created_at, r.reason, c.body, p.slug
+  from private.reports r
+  left join public.comments c on c.id = r.comment_id
+  left join public.projects p on p.id = coalesce(r.project_id, c.project_id)
+  order by r.created_at desc limit 20;
+  ```
+
+- **Si se llegó al tope de correos:** las ofertas se guardan igual y la persona ve que hoy no salió el correo. El resumen que no salió se manda al día siguiente con lo pendiente. Para ver el día: la consulta 3 del chequeo de salud.
 
 ### Ocultar
 

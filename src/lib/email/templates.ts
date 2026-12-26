@@ -107,3 +107,98 @@ export function reviewPendingEmail({
     reason: "Te llegó este correo porque sos parte de la organización de AI Builders GT.",
   })
 }
+
+// ---------------------------------------------------------------- entrega 2
+
+const CONVERSATION = "#conversacion"
+const EXCERPT = 280
+
+const excerpt = (value: string) => {
+  const flat = oneLine(value)
+  return flat.length > EXCERPT ? `${flat.slice(0, EXCERPT - 1).trimEnd()}…` : flat
+}
+
+export type SharedContacts = { email?: string; whatsapp?: string; linkedin?: string }
+
+/** "Te echan la mano": al equipo del proyecto, con lo que quien ofrece eligió compartir. */
+export function offerEmail({
+  offererName,
+  projectTitle,
+  projectUrl,
+  body,
+  needTitle,
+  shared,
+}: {
+  offererName: string
+  projectTitle: string
+  projectUrl: string
+  body: string
+  needTitle: string | null
+  shared: SharedContacts
+}): Email {
+  const contacts = [
+    shared.email ? `Correo: ${shared.email}` : null,
+    shared.whatsapp ? `WhatsApp: ${shared.whatsapp}` : null,
+    shared.linkedin ? `LinkedIn: ${shared.linkedin}` : null,
+  ].filter((line): line is string => Boolean(line))
+  return render({
+    subject: `${offererName} te echa la mano con ${projectTitle}`,
+    title: "Alguien te echa la mano",
+    lines: [
+      `${offererName} se ofreció a echarle la mano a ${projectTitle}.`,
+      ...(needTitle ? [`Con: ${needTitle}`] : []),
+      "Su mensaje:",
+      ...body.split(/\n+/).map((line) => line.trim()).filter(Boolean),
+      ...(contacts.length > 0 ? ["Para contactarle:", ...contacts] : []),
+      "Su mensaje también quedó en la conversación del proyecto.",
+    ],
+    action: { url: `${projectUrl}${CONVERSATION}`, label: "Ver la conversación" },
+    reason: `Te llegó este correo porque sos parte del equipo de ${projectTitle} en AI Builders GT.`,
+    settingsUrl: profileUrl(projectUrl),
+  })
+}
+
+export type DigestProject = { slug: string; title: string; comments: { author: string; body: string }[] }
+
+/** Resumen diario de comentarios nuevos (sin las ofertas, que ya llegaron al momento). */
+export function digestEmail({ name, siteUrl, projects }: { name: string; siteUrl: string; projects: DigestProject[] }): Email {
+  const total = projects.reduce((n, p) => n + p.comments.length, 0)
+  const what = total === 1 ? "1 comentario nuevo" : `${total} comentarios nuevos`
+  const where = projects.length === 1 ? projects[0].title : "tus proyectos"
+  const url = (slug: string) => `${new URL(`/proyectos/${slug}`, siteUrl).href}${CONVERSATION}`
+  const lines = [`Hola, ${name}. Esto se comentó en las últimas horas:`]
+  for (const project of projects) {
+    lines.push(`${project.title} (${url(project.slug)})`)
+    for (const comment of project.comments) lines.push(`${comment.author}: ${excerpt(comment.body)}`)
+  }
+  return render({
+    subject: `${what} en ${where}`,
+    title: what.charAt(0).toUpperCase() + what.slice(1),
+    lines,
+    action: { url: url(projects[0]?.slug ?? ""), label: "Ver la conversación" },
+    reason: "Te llegó este resumen porque sos parte del equipo de estos proyectos en AI Builders GT. Llega como máximo una vez al día.",
+    settingsUrl: profileUrl(siteUrl),
+  })
+}
+
+/** Reporte de un comentario: a organizadores. */
+export function reportEmail({
+  reason,
+  excerpt: reported,
+  projectUrl,
+  studioHint,
+}: {
+  reason: string | null
+  excerpt: string
+  projectUrl: string
+  studioHint: string
+}): Email {
+  return render({
+    subject: "Reportaron un comentario",
+    title: "Reportaron un comentario",
+    lines: [`Comentario: «${excerpt(reported)}»`, `Motivo: ${reason?.trim() || "sin motivo"}`],
+    action: { url: `${projectUrl}${CONVERSATION}`, label: "Ver la conversación" },
+    hint: studioHint,
+    reason: "Te llegó este correo porque sos parte de la organización de AI Builders GT.",
+  })
+}

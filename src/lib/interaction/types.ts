@@ -5,6 +5,8 @@ export type Person = { handle: string; name: string; avatarUrl: string | null }
 /** Lo público de un proyecto: cualquiera lo lee por RLS. */
 export type ProjectConversation = {
   counts: Record<ReactionKind, number>
+  /** Personas distintas que ofrecieron su mano (de la vista project_stats). */
+  offerPeople: number
   reactors: Record<ReactionKind, Person[]>
   comments: PublicComment[]
   hasMore: boolean

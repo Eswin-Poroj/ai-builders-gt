@@ -1,4 +1,4 @@
-# ADR-0002: Menú en el flujo de la página y plantilla de lectura
+# ADR-0003: Menú en el flujo de la página y plantilla de lectura
 
 **Status:** Propuesto
 **Fecha:** 2026-12-26

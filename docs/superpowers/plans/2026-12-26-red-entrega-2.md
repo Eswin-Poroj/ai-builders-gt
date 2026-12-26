@@ -4,7 +4,7 @@
 
 **Objetivo:** que en `/proyectos/[slug]` una persona con cuenta pueda decir Lo probé y Lo usaría, comentar y ofrecer su mano en una búsqueda. Al dueño le llega el correo con el contacto que la persona eligió compartir.
 
-**Arquitectura:** la página del proyecto sigue estática. Una isla del cliente lee conteos y conversación de Supabase (lo público, por RLS) y escribe por server actions que llaman RPCs `security definer`. Las reglas, los límites y el tope de correos viven en la base. El resumen diario de comentarios sale con Vercel Cron. Detalle y alternativas: [ADR-0002](../../adr/0002-interaccion-en-proyectos.md).
+**Arquitectura:** la página del proyecto sigue estática. Una isla del cliente lee conteos y conversación de Supabase (lo público, por RLS) y escribe por server actions que llaman RPCs `security definer`. Las reglas, los límites y el tope de correos viven en la base. El resumen diario de comentarios sale con Vercel Cron. Detalle y alternativas: [ADR-0003](../../adr/0003-interaccion-en-proyectos.md).
 
 **Stack:** Next.js 16.3.2 (App Router, server actions, `useActionState`), React 19.2, `@supabase/ssr` 0.12, Postgres 16 / Supabase, Resend (API), Vercel Hobby (Cron).
 

@@ -1201,8 +1201,62 @@ a.hm-inperson-card:hover {
 
 /* ---------- Responsive y movimiento ---------- */
 @media (max-width: 720px) {
+  /* Primero la gente: título, caras, y los temas en una tira debajo. El campo
+     de texto queda para pantallas grandes; los temas filtran lo mismo. */
+  .hm-hero {
+    flex-flow: column nowrap;
+    align-items: stretch;
+    min-height: 0;
+    padding-top: calc(var(--nav-space) + 36px);
+    padding-bottom: 28px;
+  }
+  .hm-hero-copy,
+  .hm-sky-wrap {
+    display: contents;
+  }
+  .hm-hero-copy > :not(.hm-topics) {
+    margin-inline: var(--gutter);
+  }
+  .hm-hero-title {
+    margin-top: 12px;
+  }
+  .hm-hero-lede {
+    margin-top: 14px;
+    font-size: 18px;
+  }
+  .hm-search {
+    display: none;
+  }
   .hm-sky {
-    min-height: 420px;
+    order: 1;
+    flex: none;
+    height: 420px;
+    min-height: 0;
+    margin-top: 8px;
+  }
+  .hm-topics {
+    order: 2;
+    flex-wrap: nowrap;
+    margin-top: 12px;
+    padding: 6px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hm-topics::-webkit-scrollbar {
+    display: none;
+  }
+  .hm-topics .hm-chip {
+    flex: none;
+  }
+  .hm-summary {
+    order: 3;
+    margin-top: 10px;
+    min-height: 3.2em;
+    text-align: center;
+  }
+  .hm-sky-all {
+    order: 4;
+    margin: 4px 0 0;
   }
   .hm-star {
     --s: 0.68;

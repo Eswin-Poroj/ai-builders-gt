@@ -62,7 +62,7 @@
 **Interfaces:**
 - Produces, todas en `public`:
   - `am_i_admin() → boolean`
-  - `admin_overview() → jsonb {projects_pending, talks_new, reports_open, emails_today, email_cap:80}`
+  - `admin_overview() → jsonb {projects_pending, talks_new, reports_open, emails_today, email_cap:80, last_decision_at}`
   - `admin_projects_queue() → jsonb[]`, del más viejo al más nuevo. Cada elemento: `{id, slug, title, one_liner, problem, stage, repo_url, demo_url, video_url, press_url, submitted_at, needs:[{title}], team:[{name, handle}], first_project:boolean}`.
   - `admin_review_project(p_slug text, p_decision text, p_note text) → jsonb {action_id, status}`
   - `rejection_notification(p_action uuid) → jsonb {project:{slug,title}, note, recipients:[{email,name}]}`, solo `service_role`.
@@ -252,7 +252,7 @@
   - Links externos con "(se abre en otra pestaña)".
   - Barra fija con la línea de efecto ligada por `aria-describedby`.
   - Al terminar, aviso `role="status"` con "Deshacer" (manda `undo`) y "Revisar el siguiente".
-  - Cola vacía: "No hay nada por revisar." Error: el mensaje y "Reintentar".
+  - Cola vacía: "No hay nada por revisar." con la fecha de `lastDecisionAt`. Error: el mensaje y "Reintentar". Cargando: `proyectos/loading.tsx` con el esqueleto de la tarjeta.
   - `RejectSheet` es un `<dialog>` modal con el patrón de `offer-sheet.tsx`: el foco entra al campo, Escape cierra y el foco vuelve. Tiene los 3 motivos frecuentes de `content/admin.ts`, y si falta el motivo muestra el error con ícono, `aria-invalid` y `role="alert"`.
 - [ ] **Step 4:** `reviewProjectAction`:
   1. vuelve a pedir la sesión con `requireAdmin` (Review Focus 2);

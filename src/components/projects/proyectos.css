@@ -474,6 +474,11 @@
 }
 
 /* ---------- Busca ayuda, editar, recorrido ---------- */
+.pr-card-stats {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mint-soft);
+}
 .pr-card-seeks {
   font-size: 14px;
   color: var(--mint-soft);

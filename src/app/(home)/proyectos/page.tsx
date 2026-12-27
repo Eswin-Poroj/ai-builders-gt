@@ -3,7 +3,7 @@ import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { ProjectsGallery } from "@/components/projects/projects-gallery"
 import { projectsCopy } from "@/content/projects"
 import { PROJECTS_PATH, PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
-import { listPublishedProjects } from "@/lib/projects/data"
+import { listProjectStats, listPublishedProjects } from "@/lib/projects/data"
 import { projectsMetadata } from "@/lib/projects/seo"
 import "@/components/projects/proyectos.css"
 
@@ -16,7 +16,7 @@ export const metadata = projectsMetadata({
 })
 
 export default async function ProjectsPage() {
-  const projects = await listPublishedProjects()
+  const [projects, stats] = await Promise.all([listPublishedProjects(), listProjectStats()])
   const copy = projectsCopy
 
   return (
@@ -37,7 +37,7 @@ export default async function ProjectsPage() {
         </section>
 
         <section className="hm-wrap pr-list" aria-label="Lista de proyectos">
-          <ProjectsGallery projects={projects} />
+          <ProjectsGallery projects={projects} stats={stats} />
         </section>
 
         {/* Con la lista vacía, la tarjeta de arriba ya invita a mandar el primero. */}

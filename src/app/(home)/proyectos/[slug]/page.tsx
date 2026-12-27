@@ -1,5 +1,9 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Conversation } from "@/components/interaction/conversation"
+import { InteractionProvider } from "@/components/interaction/interaction-context"
+import { OfferNeedButton, OfferNotice, OfferSheet } from "@/components/interaction/offer-sheet"
+import { ReactionBar } from "@/components/interaction/reaction-bar"
 import { EditProjectLink } from "@/components/projects/edit-project-link"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCover } from "@/components/projects/project-cover"
@@ -59,11 +63,14 @@ export default async function ProjectPage({ params }: PageProps) {
   ].filter((entry): entry is [string, string] => Boolean(entry[1]))
   const primary = links[0]
   const edition = project.editionSlug ? getEdition(project.editionSlug) : null
+  // "Echale la mano a …": el primer nombre de quien encabeza el equipo.
+  const ownerName = project.builders[0]?.name.split(/\s+/)[0] ?? project.title
 
   return (
     <div className="pr">
       <HomeNav base="/" />
       <main id="inicio">
+        <InteractionProvider slug={project.slug} ownerName={ownerName}>
         <section className="hm-wrap pr-detail-hero" aria-labelledby="proyecto-title">
           <div className="pr-detail-copy">
             <Link className="pr-back" href={PROJECTS_PATH}>
@@ -74,6 +81,8 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.title}
             </h1>
             <p className="pr-lede">{project.oneLiner}</p>
+            <ReactionBar />
+            <OfferNotice />
             <EditProjectLink slug={project.slug} label={copy.edit} />
             {primary ? (
               <a className="hm-btn hm-btn-mint hm-btn-lg" href={primary[1]} data-cta="proyecto" {...EXTERNAL}>
@@ -114,11 +123,13 @@ export default async function ProjectPage({ params }: PageProps) {
                       <li key={index}>
                         <span className="pr-need-title">{need.title}</span>
                         {need.detail ? <span className="pr-need-detail">{need.detail}</span> : null}
+                        <OfferNeedButton title={need.title} />
                       </li>
                     ))}
                   </ul>
                 </>
               ) : null}
+              <Conversation />
             </div>
 
             <aside className="pr-facts-card" aria-label={copy.madeWith}>
@@ -201,6 +212,8 @@ export default async function ProjectPage({ params }: PageProps) {
             </aside>
           </div>
         </section>
+          <OfferSheet />
+        </InteractionProvider>
       </main>
       <HomeFooter base="/" />
     </div>

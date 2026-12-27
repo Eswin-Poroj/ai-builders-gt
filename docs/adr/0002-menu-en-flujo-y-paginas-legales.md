@@ -34,4 +34,5 @@ El menú de la red era `position: absolute` y cada página reservaba su propio e
 ## Pendiente
 
 - [ ] Prueba de navegador a 320, 360, 390 y 768px que falle si el menú tapa el `h1` (necesita Playwright como dependencia).
-- [ ] Pasar `/eventos/[slug]` y `/registro-hackathon` al sistema `.hm`.
+- [x] Pasar `/eventos/[slug]` al sistema `.hm`.
+- [ ] Pasar `/registro-hackathon` al sistema `.hm`.

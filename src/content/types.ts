@@ -60,15 +60,18 @@ export type RecapTeam = {
   teamName: string
 }
 
+export type RecapChapter = { heading: string; lede: string }
+
 export type RecapContent = {
   heading: string
   lede: string
   photos: RecapPhoto[]
+  /** Los tres capítulos del archivo. Sus fotos están en `xela-2026-photos.ts`. */
+  story: { summit: RecapChapter; hackathon: RecapChapter; awards: RecapChapter }
   /** Snapshot of registered teams, frozen once registration closed. Shown
    *  only when there are no editorial photos yet — never fabricated. */
   teams?: RecapTeam[]
   teamsHeading?: string
-  teamsLede?: string
   winners?: HackathonWinner[]
   winnersHeading?: string
   winnersLede?: string
@@ -209,6 +212,7 @@ export type EventContent = {
     ogCta?: string
   }
   hero: {
+    title: string
     lines: [string, string, string]
     subhead: string
   }

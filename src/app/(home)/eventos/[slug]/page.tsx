@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { EventArchive } from "@/components/event-archive"
-import { FooterSection } from "@/components/sections/footer"
+import { EditionPage } from "@/components/edition/edition-page"
 import {
   editionPath,
   getEdition,
@@ -51,10 +50,5 @@ export default async function EventPage({ params }: PageProps) {
   const edition = getEdition(slug)
   if (!edition) notFound()
 
-  return (
-    <main>
-      <EventArchive pageUrl={`${SITE_URL}${editionPath(slug)}`} />
-      <FooterSection />
-    </main>
-  )
+  return <EditionPage edition={edition} pageUrl={`${SITE_URL}${editionPath(slug)}`} />
 }

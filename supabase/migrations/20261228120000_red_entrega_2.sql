@@ -7,7 +7,7 @@
 -- vacía mientras falte.
 --
 -- Diseño: docs/superpowers/specs/2026-12-09-red-de-builders-design.md §7.4 y
--- §10; decisiones en docs/adr/0002-interaccion-en-proyectos.md.
+-- §10; decisiones en docs/adr/0004-interaccion-en-proyectos.md.
 --
 -- Nada se escribe directo desde el cliente: anon y authenticated solo leen
 -- (por RLS) y todo cambio pasa por las funciones de abajo, que validan la
@@ -145,7 +145,9 @@ select
   p.id as project_id,
   (select count(*) from public.project_reactions r where r.project_id = p.id and r.kind = 'probe')::int as probe_count,
   (select count(*) from public.project_reactions r where r.project_id = p.id and r.kind = 'usaria')::int as usaria_count,
-  (select count(distinct c.builder_id) from public.comments c where c.project_id = p.id and c.kind = 'offer')::int as offer_people
+  (select count(distinct c.builder_id) from public.comments c where c.project_id = p.id and c.kind = 'offer')::int as offer_people,
+  -- Al final: create or replace view solo deja agregar columnas al final.
+  p.slug
 from public.projects p
 where p.status = 'published';
 
@@ -566,7 +568,7 @@ $$;
 -- visibles de otras personas en sus proyectos publicados, de los últimos 7
 -- días, que todavía no se resumieron. Las ofertas no van: ya salieron al
 -- momento.
---   { recipients: [{ email, name, projects: [{ slug, title, comments: [{ author, body, created_at }] }] }],
+--   { recipients: [{ email, name, projects: [{ slug, title, comments: [{ id, author, body, created_at }] }] }],
 --     comment_ids: [uuid, …] }
 create or replace function public.comment_digest()
 returns jsonb
@@ -600,7 +602,7 @@ as $$
   ),
   per_project as (
     select recipient_id, email, recipient_name, project_id,
-           jsonb_agg(jsonb_build_object('author', author, 'body', body, 'created_at', created_at) order by created_at) as comments
+           jsonb_agg(jsonb_build_object('id', comment_id, 'author', author, 'body', body, 'created_at', created_at) order by created_at) as comments
     from pairs
     group by recipient_id, email, recipient_name, project_id
   ),

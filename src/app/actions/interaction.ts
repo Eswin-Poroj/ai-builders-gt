@@ -18,6 +18,7 @@ import {
   type PublicComment,
   type ReactionKind,
 } from "@/lib/interaction/rules"
+import { notifyOffer, notifyReport } from "@/lib/email/notify"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
 
 const errors = interactionCopy.errors
@@ -68,8 +69,10 @@ export type CommentState = {
   error?: string
   /** El comentario recién creado (la isla lo agrega a la lista). */
   comment?: PublicComment
-  /** Sube con cada envío correcto: la isla limpia el borrador al cambiar. */
+  /** Sube con cada envío correcto. */
   sent?: number
+  /** Solo en ofertas: si al equipo le llegó el correo. */
+  emailed?: boolean
 }
 
 const field = (fd: FormData, key: string) => {
@@ -99,7 +102,10 @@ export async function addComment(slug: string, prev: CommentState, fd: FormData)
       },
     })
     if (error) return { error: errorFor(error) }
-    return { comment: mapComment(data as CommentRow, toAvatar), sent: (prev.sent ?? 0) + 1 }
+    const comment = mapComment(data as CommentRow, toAvatar)
+    // El correo nunca hace fallar la oferta: ya quedó en la conversación.
+    const emailed = comment.kind === COMMENT_KIND.offer ? await notifyOffer(comment.id) : undefined
+    return { comment, sent: (prev.sent ?? 0) + 1, emailed }
   } catch (error) {
     console.error("[interaccion] comentar falló", error instanceof Error ? error.name : "desconocido")
     return { error: errors.generic }
@@ -134,14 +140,15 @@ export async function hideComment(id: string): Promise<ActionResult<Record<never
   }
 }
 
-export async function reportComment(id: string, reason: string): Promise<ActionResult<Record<never, never>>> {
+export async function reportComment(id: string, reason: string, slug: string): Promise<ActionResult<Record<never, never>>> {
   const session = await getSession(errors.generic)
   if ("error" in session) return { ok: false, error: session.error }
   try {
-    const { error } = await session.supabase.rpc("report_content", {
-      p: { comment_id: id, reason: reason.trim().slice(0, 300) || null },
-    })
+    const clean = reason.trim().slice(0, 300) || null
+    const { data, error } = await session.supabase.rpc("report_content", { p: { comment_id: id, reason: clean } })
     if (error) return { ok: false, error: errorFor(error) }
+    // null = esta persona ya lo había reportado: no se avisa otra vez.
+    if (typeof data === "string") await notifyReport({ id: data, commentId: id, reason: clean, slug })
     return { ok: true }
   } catch (error) {
     console.error("[interaccion] reportar falló", error instanceof Error ? error.name : "desconocido")

@@ -2,9 +2,19 @@ import "server-only"
 // Quién recibe cada aviso. Todo corre en el servidor con el cliente admin: los
 // correos nunca vuelven al navegador ni se registran. Ninguna de estas
 // funciones lanza: un aviso que falla no hace fallar la acción.
-import { parseEmailList, studioHint, type PublishedProject } from "@/lib/email/helpers"
+import { digestIdsToMark, moderationHint, parseEmailList, studioHint, type PublishedProject } from "@/lib/email/helpers"
+import { canSendEmail } from "@/lib/email/environment"
 import { sendEmail } from "@/lib/email/send"
-import { inviteEmail, projectPublishedEmail, reviewPendingEmail } from "@/lib/email/templates"
+import {
+  digestEmail,
+  inviteEmail,
+  offerEmail,
+  projectPublishedEmail,
+  reportEmail,
+  reviewPendingEmail,
+  type DigestProject,
+  type SharedContacts,
+} from "@/lib/email/templates"
 import { projectPath } from "@/lib/projects/constants"
 import { SITE_URL } from "@/lib/site"
 import { BUILDER_STATUS, MEMBER_STATUS } from "@/lib/status"
@@ -134,4 +144,124 @@ export async function notifyPublished(project: PublishedProject) {
   } catch (error) {
     logFailure("aviso de publicación", error)
   }
+}
+
+// ---------------------------------------------------------------- entrega 2
+
+const EMAIL_KIND = { offer: "offer", report: "report", digest: "digest" } as const
+
+/** ¿Cabe este correo hoy? `claim_email` lleva el tope diario (ver la migración de la entrega 2). */
+async function claimEmail(admin: Admin, kind: string, ref: string | null): Promise<boolean> {
+  // Un preview usa la base de producción: si no va a mandar, que no gaste cupo.
+  if (!canSendEmail({ VERCEL_ENV: process.env.VERCEL_ENV, EMAIL_ALLOW_PREVIEW: process.env.EMAIL_ALLOW_PREVIEW })) return false
+  const { data, error } = await admin.rpc("claim_email", { p_kind: kind, p_ref: ref })
+  if (error) {
+    logFailure("claim_email", error)
+    return false
+  }
+  return data === true
+}
+
+type OfferNotification = {
+  project: { slug: string; title: string }
+  offerer: { name: string; handle: string }
+  body: string
+  need_title: string | null
+  shared: SharedContacts
+  recipients: string[]
+}
+
+/**
+ * "Te echan la mano" → al equipo del proyecto, al momento. `true` si salió al
+ * menos un correo; `false` si no había a quién, si hoy ya no hay cupo o si
+ * algo falló. Un mismo comentario no se avisa dos veces.
+ */
+export async function notifyOffer(commentId: string): Promise<boolean> {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.rpc("offer_notification", { p_comment: commentId })
+    const info = (data as OfferNotification | null) ?? null
+    if (error || !info) {
+      logFailure("leer la oferta", error)
+      return false
+    }
+    if (info.recipients.length === 0) return false
+    if (!(await claimEmail(admin, EMAIL_KIND.offer, commentId))) return false
+
+    const mail = offerEmail({
+      offererName: info.offerer.name,
+      projectTitle: info.project.title,
+      projectUrl: `${SITE_URL}${projectPath(info.project.slug)}`,
+      body: info.body,
+      needTitle: info.need_title,
+      shared: info.shared ?? {},
+    })
+    let sent = false
+    // De uno en uno: así nadie ve el correo del resto del equipo.
+    for (const to of info.recipients) {
+      const result = await sendEmail({ to, ...mail })
+      sent = sent || result.ok
+    }
+    return sent
+  } catch (error) {
+    logFailure("aviso de mano", error)
+    return false
+  }
+}
+
+/** Reporte de un comentario → a los organizadores. */
+export async function notifyReport(report: { id: string; commentId: string; reason: string | null; slug: string }) {
+  try {
+    const to = parseEmailList(process.env.ORGANIZER_EMAILS)
+    if (to.length === 0) {
+      console.warn("[correo] ORGANIZER_EMAILS vacío: nadie se entera del reporte")
+      return
+    }
+    const admin = createAdminClient()
+    const { data } = await admin.from("comments").select("body").eq("id", report.commentId).maybeSingle()
+    if (!(await claimEmail(admin, EMAIL_KIND.report, report.id))) return
+    await sendEmail({
+      to,
+      ...reportEmail({
+        reason: report.reason,
+        excerpt: (data as { body?: string } | null)?.body ?? "(ya no está)",
+        projectUrl: `${SITE_URL}${projectPath(report.slug)}`,
+        studioHint: moderationHint(report.commentId, process.env.NEXT_PUBLIC_SUPABASE_URL),
+      }),
+    })
+  } catch (error) {
+    logFailure("aviso de reporte", error)
+  }
+}
+
+type DigestData = {
+  recipients: { email: string; name: string; projects: (DigestProject & { comments: { id: string; author: string; body: string }[] })[] }[]
+  comment_ids: string[]
+}
+
+/**
+ * El resumen diario (lo llama el cron). Manda un correo por persona mientras
+ * haya cupo y marca como resumidos solo los comentarios que les llegaron a
+ * todas las personas que los esperaban.
+ */
+export async function sendCommentDigest(): Promise<{ recipients: number; sent: number; marked: number }> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc("comment_digest")
+  if (error) {
+    logFailure("comment_digest", error)
+    throw new Error("comment_digest falló")
+  }
+  const digest = (data as DigestData | null) ?? { recipients: [], comment_ids: [] }
+  const sent = new Set<string>()
+  for (const r of digest.recipients) {
+    if (!(await claimEmail(admin, EMAIL_KIND.digest, null))) break
+    const result = await sendEmail({ to: r.email, ...digestEmail({ name: r.name, siteUrl: SITE_URL, projects: r.projects }) })
+    if (result.ok) sent.add(r.email)
+  }
+  const ids = digestIdsToMark(digest.recipients, sent)
+  if (ids.length > 0) {
+    const { error: markError } = await admin.rpc("mark_comments_digested", { p_ids: ids })
+    if (markError) logFailure("mark_comments_digested", markError)
+  }
+  return { recipients: digest.recipients.length, sent: sent.size, marked: ids.length }
 }

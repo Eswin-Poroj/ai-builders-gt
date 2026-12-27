@@ -10,8 +10,13 @@ import type { ProjectConversation, Viewer, ViewerResponse } from "@/lib/interact
 
 type Status = "loading" | "ready" | "error"
 
+/** Cómo terminó la última oferta: `emailed` = al equipo le llegó el correo. */
+export type OfferNotice = { emailed: boolean }
+
 type InteractionValue = {
   slug: string
+  /** Primer nombre de quien encabeza el equipo ("Echale la mano a …"). */
+  ownerName: string
   status: Status
   data: ProjectConversation | null
   /** undefined = todavía no se sabe; null = sin sesión. */
@@ -23,6 +28,13 @@ type InteractionValue = {
   replaceComment: (comment: PublicComment) => void
   removeComment: (id: string) => void
   loadOlder: () => Promise<void>
+  /** undefined = la hoja está cerrada; null = "Otra cosa"; si no, el id de la búsqueda. */
+  offerNeed: string | null | undefined
+  openOffer: (needId: string | null) => void
+  closeOffer: () => void
+  offerNotice: OfferNotice | null
+  offerSent: (comment: PublicComment, emailed: boolean) => void
+  dismissNotice: () => void
 }
 
 const InteractionContext = createContext<InteractionValue | null>(null)
@@ -38,12 +50,14 @@ export function useInteraction(): InteractionValue {
  * mira, y lo comparte con la barra de reacciones y la conversación. La página
  * del proyecto es estática: todo esto pasa ya montado el cliente.
  */
-export function InteractionProvider({ slug, children }: { slug: string; children: ReactNode }) {
+export function InteractionProvider({ slug, ownerName, children }: { slug: string; ownerName: string; children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading")
   const [data, setData] = useState<ProjectConversation | null>(null)
   const [viewer, setViewer] = useState<Viewer | null | undefined>(undefined)
   const [reactionError, setReactionError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [offerNeed, setOfferNeed] = useState<string | null | undefined>(undefined)
+  const [offerNotice, setOfferNotice] = useState<OfferNotice | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -141,9 +155,27 @@ export function InteractionProvider({ slug, children }: { slug: string; children
     )
   }, [slug, data])
 
+  const openOffer = useCallback((needId: string | null) => setOfferNeed(needId), [])
+  const closeOffer = useCallback(() => setOfferNeed(undefined), [])
+  const dismissNotice = useCallback(() => setOfferNotice(null), [])
+  const offerSent = useCallback(
+    (comment: PublicComment, emailed: boolean) => {
+      addComment(comment)
+      setOfferNeed(undefined)
+      setOfferNotice({ emailed })
+      setData((d) => {
+        if (!d) return d
+        const before = d.comments.some((c) => c.kind === comment.kind && c.author?.handle === comment.author?.handle && c.id !== comment.id)
+        return before ? d : { ...d, offerPeople: d.offerPeople + 1 }
+      })
+    },
+    [addComment],
+  )
+
   const value = useMemo<InteractionValue>(
     () => ({
       slug,
+      ownerName,
       status,
       data,
       viewer,
@@ -154,8 +186,33 @@ export function InteractionProvider({ slug, children }: { slug: string; children
       replaceComment,
       removeComment,
       loadOlder,
+      offerNeed,
+      openOffer,
+      closeOffer,
+      offerNotice,
+      offerSent,
+      dismissNotice,
     }),
-    [slug, status, data, viewer, reactionError, retry, toggleReaction, addComment, replaceComment, removeComment, loadOlder],
+    [
+      slug,
+      ownerName,
+      status,
+      data,
+      viewer,
+      reactionError,
+      retry,
+      toggleReaction,
+      addComment,
+      replaceComment,
+      removeComment,
+      loadOlder,
+      offerNeed,
+      openOffer,
+      closeOffer,
+      offerNotice,
+      offerSent,
+      dismissNotice,
+    ],
   )
 
   return <InteractionContext.Provider value={value}>{children}</InteractionContext.Provider>

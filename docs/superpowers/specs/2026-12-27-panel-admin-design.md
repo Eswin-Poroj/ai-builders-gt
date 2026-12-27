@@ -33,7 +33,7 @@ Hoy Eswin aprueba proyectos, lee propuestas de charla y revisa reportes en Supab
 | Moderar | Buscar un perfil, proyecto o comentario y **Ocultar** o **Volver a mostrar** | `status` a mano |
 | Historial | Las últimas decisiones: quién, qué y cuándo | No existe |
 
-**Pendiente de Eswin:** al rechazar un proyecto, ¿le llega un correo a la persona con el motivo? Mientras no decida, el plan lo deja **sin correo**: el motivo queda en `review_note` y la persona lo ve en "Mis proyectos". Así no sale nada que no se haya decidido.
+**Decidido (Eswin, 27 dic):** al rechazar un proyecto le llega un correo a quien lo mandó, con el motivo y un link para editarlo. El motivo también queda en `review_note` y se ve en "Mis proyectos", así que si el correo no sale, la persona igual se entera.
 
 ## Arquitectura: clean architecture en su versión justa
 
@@ -135,7 +135,7 @@ Una sola migración, `20261229120000_admin.sql`, idempotente, que termina con `i
 - Reporte: `abierto → hidden | dismissed`.
 - Cualquier otra transición responde `CONFLICT`, por ejemplo si otra persona ya decidió.
 
-**Correos.** Al publicar, el webhook `proyecto-publicado` ya manda "ya está publicado", así que el panel no manda nada nuevo. El rechazo depende de la decisión pendiente de Eswin. Nada sale desde un preview: ya lo cuida `canSendEmail`.
+**Correos.** Al publicar, el webhook `proyecto-publicado` ya manda "ya está publicado", así que el panel no manda nada nuevo. Al rechazar, el notificador manda un correo "Tu proyecto necesita cambios" con el motivo y el link a editarlo. Pasa por `claim_email` (cuenta para el tope de 80 al día) con la llave `rechazo/<proyecto>/<reviewed_at>`, así un reintento no lo duplica; si el tope ya se llenó, no se manda y el motivo sigue en "Mis proyectos". Sale después de guardar la decisión: si falla, la decisión no se revierte. Un segundo rechazo del mismo proyecto manda otro correo; Deshacer no manda nada. Nada sale desde un preview: ya lo cuida `canSendEmail`.
 
 ## Diseño de pantallas: celular primero
 

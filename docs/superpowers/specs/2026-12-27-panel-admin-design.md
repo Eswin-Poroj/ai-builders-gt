@@ -146,10 +146,22 @@ Mismo lenguaje visual que el sitio: fondo `#0f0a1e`, paneles violeta, menta `#5e
   - Desde 960px, un índice a la izquierda, igual que `/perfil`.
 - **Tarjeta de revisión:**
   - Todo lo necesario para decidir cabe en la tarjeta, sin abrir otra página: título, una línea, problema (cortado con "ver más"), equipo, links y qué busca.
-  - Las acciones van fijas abajo, de 48px de alto: Publicar (menta) y Rechazar (borde).
-  - Rechazar abre una hoja desde abajo con el motivo; el motivo es opcional para propuestas y obligatorio para proyectos.
+  - Las acciones van fijas abajo, de 56px de alto: Publicar (menta) y Rechazar (borde). Encima, una línea dice qué pasa al decidir ("Publicar lo muestra en /proyectos y le avisa a Lucía"), ligada al botón con `aria-describedby`.
+  - Rechazar abre una hoja desde abajo con el motivo; el motivo es opcional para propuestas y obligatorio para proyectos. Si falta, un error visible con ícono y texto (no solo color), `aria-invalid` y `role="alert"`. Los motivos frecuentes son botones que llenan el campo.
 - **Sin swipe para decidir.** Una decisión equivocada por un gesto es cara, y los botones explícitos son accesibles.
-- **Confirmación sin modal:** tras decidir, la tarjeta se va y aparece "Publicado · Deshacer" durante 8 segundos. Deshacer aplica la transición inversa y queda en el historial.
+- **Confirmación sin modal y sin tiempo límite:** tras decidir, la tarjeta se cambia por un aviso (`role="status"`) con "Deshacer" y "Revisar el siguiente". El aviso no se va solo (WCAG 2.2.1); Deshacer aplica la transición inversa y también está en el historial.
+
+### Accesibilidad (piso, no extra)
+
+- Texto base 17px en celular; nada menor a 14px. Texto secundario `#d9cff2` (12:1 sobre los paneles).
+- Bordes de botones y campos con `rgba(246,242,255,.55)`, 5:1 contra el fondo (WCAG 1.4.11). Foco visible: anillo menta de 3px con 3px de separación.
+- Áreas táctiles de 44px como mínimo; las decisiones, 56px.
+- Los conteos de la barra de abajo se leen en voz ("Proyectos, 2 por revisar"); el globito de color es `aria-hidden`. Cada categoría tiene nombre e ícono, el color solo acompaña.
+- Los links externos dicen "(se abre en otra pestaña)" para lectores de pantalla. "Ver todo el texto" es un botón con `aria-expanded`.
+- La hoja de rechazo es un `dialog` modal: el foco entra al campo, Escape cierra y el foco vuelve a Rechazar.
+- En escritorio, link "Ir a la revisión" al inicio, y el detalle recibe el foco al elegir otro proyecto de la cola.
+- Sin degradados ni animaciones de entrada; lo que se mueva respeta `prefers-reduced-motion`.
+- Sin texto unido con "·": cada dato en su línea o en una frase.
 - **Estados:**
   - Cola vacía: "No hay nada por revisar." más la fecha de la última decisión.
   - Error: el mensaje, con "Reintentar".

@@ -10,12 +10,13 @@ import {
   inviteEmail,
   offerEmail,
   projectPublishedEmail,
+  projectRejectedEmail,
   reportEmail,
   reviewPendingEmail,
   type DigestProject,
   type SharedContacts,
 } from "@/lib/email/templates"
-import { projectPath } from "@/lib/projects/constants"
+import { projectEditPath, projectPath } from "@/lib/projects/constants"
 import { SITE_URL } from "@/lib/site"
 import { BUILDER_STATUS, MEMBER_STATUS } from "@/lib/status"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -148,7 +149,7 @@ export async function notifyPublished(project: PublishedProject) {
 
 // ---------------------------------------------------------------- entrega 2
 
-const EMAIL_KIND = { offer: "offer", report: "report", digest: "digest" } as const
+const EMAIL_KIND = { offer: "offer", report: "report", digest: "digest", rejection: "rejection" } as const
 
 /** ¿Cabe este correo hoy? `claim_email` lleva el tope diario (ver la migración de la entrega 2). */
 async function claimEmail(admin: Admin, kind: string, ref: string | null): Promise<boolean> {
@@ -264,4 +265,46 @@ export async function sendCommentDigest(): Promise<{ recipients: number; sent: n
     if (markError) logFailure("mark_comments_digested", markError)
   }
   return { recipients: digest.recipients.length, sent: sent.size, marked: ids.length }
+}
+
+// ---------------------------------------------------------------- panel /admin
+
+type RejectionNotification = {
+  project: { slug: string; title: string }
+  note: string
+  recipients: { email: string; name: string }[]
+}
+
+/**
+ * Proyecto rechazado desde el panel → un correo a cada miembro aceptado, con el
+ * motivo. La llave del cupo es la decisión (admin_actions.id): un reintento no
+ * lo duplica y un segundo rechazo sí avisa. Nunca lanza.
+ */
+export async function notifyProjectRejected(actionId: string): Promise<void> {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.rpc("rejection_notification", { p_action: actionId })
+    const info = (data as RejectionNotification | null) ?? null
+    if (error || !info) {
+      logFailure("leer el rechazo", error)
+      return
+    }
+    if (info.recipients.length === 0) return
+    if (!(await claimEmail(admin, EMAIL_KIND.rejection, actionId))) return
+
+    const editUrl = `${SITE_URL}${projectEditPath(info.project.slug)}`
+    // De uno en uno: así nadie ve el correo del resto del equipo.
+    for (const person of info.recipients) {
+      try {
+        await sendEmail({
+          to: person.email,
+          ...projectRejectedEmail({ name: person.name, title: info.project.title, note: info.note, editUrl }),
+        })
+      } catch (personError) {
+        logFailure("aviso de rechazo", personError)
+      }
+    }
+  } catch (error) {
+    logFailure("aviso de rechazo", error)
+  }
 }

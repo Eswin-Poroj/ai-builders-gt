@@ -79,6 +79,32 @@ export function projectPublishedEmail({ name, title, url }: { name: string; titl
   })
 }
 
+/** Proyecto rechazado desde el panel → a su equipo, con el motivo y dónde corregirlo. */
+export function projectRejectedEmail({
+  name,
+  title,
+  note,
+  editUrl,
+}: {
+  name: string
+  title: string
+  note: string
+  editUrl: string
+}): Email {
+  return render({
+    subject: "Tu proyecto necesita cambios",
+    title: "Tu proyecto necesita cambios",
+    lines: [
+      `Hola, ${name}.`,
+      `Revisamos ${title} y todavía no lo publicamos. Este es el motivo:`,
+      ...note.split(/\n+/).map((line) => line.trim()).filter(Boolean),
+      "Cuando lo corrijas, editalo y lo volvemos a revisar. El motivo también queda en tu perfil, en tus proyectos.",
+    ],
+    action: { url: editUrl, label: "Editar el proyecto" },
+    reason: "Te llegó este correo porque sos parte del equipo de este proyecto en AI Builders GT.",
+  })
+}
+
 export function inviteEmail({ inviterName, title, url }: { inviterName: string; title: string; url: string }): Email {
   return render({
     subject: `${inviterName} te invitó a ${title}`,

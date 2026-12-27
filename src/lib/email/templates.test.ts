@@ -133,3 +133,21 @@ test("reporte: a organizadores, con el texto reportado y sin enlace a avisos", a
     assert.ok(!body.includes("/perfil"), body)
   }
 })
+
+test("projectRejectedEmail: el motivo sale escapado, por párrafos, y el link para editar", async () => {
+  const { projectRejectedEmail } = await import("./templates.ts")
+  const mail = projectRejectedEmail({
+    name: "Lucía",
+    title: "Ojo de Roya",
+    note: "<b>Falta</b> un link\n\nal demo",
+    editUrl: `${SITE}/proyectos/ojo-de-roya/editar`,
+  })
+  assert.equal(mail.subject, "Tu proyecto necesita cambios")
+  assert.ok(!mail.html.includes("<b>Falta</b>"), mail.html)
+  assert.ok(mail.html.includes("&lt;b&gt;Falta&lt;/b&gt; un link"), mail.html)
+  assert.ok(mail.html.includes(">al demo</p>"), "cada línea del motivo es un párrafo")
+  assert.ok(mail.html.includes(`href="${SITE}/proyectos/ojo-de-roya/editar"`), mail.html)
+  assert.ok(mail.text.includes("<b>Falta</b> un link"), "el texto plano va tal cual")
+  assert.ok(mail.text.includes("Ojo de Roya"))
+  assert.ok(mail.text.includes(`${SITE}/proyectos/ojo-de-roya/editar`))
+})

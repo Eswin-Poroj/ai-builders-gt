@@ -42,8 +42,9 @@ const selectHref = (slug: string) => `${ADMIN_PROJECTS_PATH}?${ADMIN_SELECTED_PA
 export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]; selected: string | null; emptyLast: string | null }) {
   const [state, action, pending] = useActionState(reviewProjectAction, IDLE)
   const [dismissedAt, setDismissedAt] = useState<number | null>(null)
-  const [sheetFor, setSheetFor] = useState<string | null>(null)
-  const [expanded, setExpanded] = useState(false)
+  // La hoja se abre para un proyecto y se cierra sola con la primera decisión guardada después.
+  const [sheet, setSheet] = useState<{ slug: string; base: ReviewState } | null>(null)
+  const [expandedFor, setExpandedFor] = useState<string | null>(null)
   const cardRef = useRef<HTMLElement>(null)
   const shownSlug = useRef<string | null>(null)
   const ids = { effect: useId(), problem: useId() }
@@ -53,17 +54,16 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
   const noteError = state.kind === "error" && state.field === "note" ? state.message : null
   const generalError = state.kind === "error" && !state.field ? state.message : null
 
-  // Una decisión guardada cierra la hoja.
-  useEffect(() => {
-    if (state.kind === "done") setSheetFor(null)
-  }, [state])
+  // "base" es el estado al abrir: mientras no llegue otro, o si llega un error, sigue abierta.
+  const sheetOpen =
+    sheet !== null && current !== null && sheet.slug === current.slug && (state === sheet.base || state.kind === "error")
+  const expanded = current !== null && expandedFor === current.slug
 
   // Al cambiar de proyecto (en escritorio, desde la cola) el foco va al detalle.
   useEffect(() => {
     const slug = done ? null : (current?.slug ?? null)
     if (slug && shownSlug.current && shownSlug.current !== slug) cardRef.current?.focus()
     if (slug) shownSlug.current = slug
-    setExpanded(false)
   }, [current?.slug, done])
 
   const position = current ? items.indexOf(current) + 1 : 0
@@ -146,7 +146,7 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
                 : `${current.problem.slice(0, SHORT_PROBLEM).trimEnd()}…`}
             </p>
             {current.problem.length > SHORT_PROBLEM ? (
-              <button type="button" className="ad-link" aria-expanded={expanded} aria-controls={ids.problem} onClick={() => setExpanded((v) => !v)}>
+              <button type="button" className="ad-link" aria-expanded={expanded} aria-controls={ids.problem} onClick={() => setExpandedFor(expanded ? null : current.slug)}>
                 {expanded ? copy.projects.showLess : copy.projects.showMore}
               </button>
             ) : null}
@@ -182,7 +182,7 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
           <div className="ad-decide">
             <p id={ids.effect}>{firstName ? copy.projects.effect(firstName) : copy.projects.effectNoName}</p>
             <div className="ad-decide-row">
-              <button type="button" className="ad-btn ad-btn-decide" onClick={() => setSheetFor(current.slug)}>
+              <button type="button" className="ad-btn ad-btn-decide" onClick={() => setSheet({ slug: current.slug, base: state })}>
                 {copy.projects.reject}
               </button>
               <form action={action} className="ad-decide-form">
@@ -207,13 +207,13 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
       {current ? (
         <RejectSheet
           key={current.slug}
-          open={sheetFor === current.slug}
-          onClose={() => setSheetFor(null)}
+          open={sheetOpen}
+          onClose={() => setSheet(null)}
           slug={current.slug}
           title={current.title}
           action={action}
           pending={pending}
-          error={sheetFor === current.slug ? noteError : null}
+          error={sheetOpen && state !== sheet?.base ? noteError : null}
         />
       ) : null}
     </div>

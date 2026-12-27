@@ -4,6 +4,7 @@ import { PROJECT_STATUS, type ProjectStatus } from "@/lib/status"
 export const PROJECTS_PATH = "/proyectos"
 export const PROJECTS_SUBMIT_PATH = "/proyectos/nuevo"
 export const PROJECTS_TAG = "projects"
+export const BUILDERS_PATH = "/builders"
 export const PROJECTS_BUCKET = "project-covers"
 
 export function projectPath(slug: string) {

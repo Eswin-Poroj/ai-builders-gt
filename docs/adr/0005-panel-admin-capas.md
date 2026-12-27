@@ -1,6 +1,6 @@
 # ADR-0005: Capas del panel de administración
 
-**Estado:** propuesto · **Fecha:** 2026-12-27 · **Decide:** Eswin
+**Estado:** aceptado · **Fecha:** 2026-12-27 · **Decide:** Eswin
 **Diseño:** [panel /admin](../superpowers/specs/2026-12-27-panel-admin-design.md)
 
 ## Contexto

@@ -1,6 +1,6 @@
 # Panel de administración (`/admin`): diseño
 
-**Estado:** propuesto, falta la revisión de Eswin · **Fecha:** 2026-12-27
+**Estado:** aprobado por Eswin · **Fecha:** 2026-12-27
 **Decisión de arquitectura:** [ADR-0005](../../adr/0005-panel-admin-capas.md)
 **Prototipo:** canvas "Panel /admin" (el link va en el PR)
 
@@ -33,7 +33,7 @@ Hoy Eswin aprueba proyectos, lee propuestas de charla y revisa reportes en Supab
 | Moderar | Buscar un perfil, proyecto o comentario y **Ocultar** o **Volver a mostrar** | `status` a mano |
 | Historial | Las últimas decisiones: quién, qué y cuándo | No existe |
 
-**Decidido (Eswin, 27 dic):** al rechazar un proyecto le llega un correo a quien lo mandó, con el motivo y un link para editarlo. El motivo también queda en `review_note` y se ve en "Mis proyectos", así que si el correo no sale, la persona igual se entera.
+**Decidido (Eswin, 27 dic):** al rechazar un proyecto le llega un correo a quien lo mandó, con el motivo y un link para editarlo. El motivo también queda guardado y se ve en "Mis proyectos", así que si el correo no sale, la persona igual se entera.
 
 ## Arquitectura: clean architecture en su versión justa
 
@@ -41,7 +41,7 @@ El sitio es Next.js 16 sobre Supabase. Se aplican capas y SOLID donde pagan: en 
 
 ```
 ┌──────────────────────────── Presentación (Next) ────────────────────────────┐
-│ app/(admin)/admin/**/page.tsx   Server Components: leen con un caso de uso   │
+│ app/(home)/admin/**/page.tsx   Server Components: leen con un caso de uso   │
 │ app/actions/admin.ts            Server Actions: FormData → caso de uso → UI  │
 │ components/admin/*              UI; los botones solo llaman acciones         │
 └───────────────┬──────────────────────────────────────────────────────────────┘
@@ -94,7 +94,7 @@ Una prueba (`architecture.test.ts`) lee los archivos de `domain/` y `application
 
 ### Seguridad, en capas
 
-1. **`app/(admin)/admin/layout.tsx`** llama `requireAdmin()`. Sin sesión, manda a `/entrar?next=/admin`. Si la persona no es admin, responde 404, no 403, para no revelar que el panel existe.
+1. **`app/(home)/admin/layout.tsx`** llama `requireAdmin()`. Sin sesión, manda a `/entrar?next=/admin`. Si la persona no es admin, responde 404, no 403, para no revelar que el panel existe.
 2. **Cada acción** vuelve a pedir la sesión: nunca confía en que el layout ya revisó.
 3. **Cada RPC `admin_*`** revisa `private.is_admin()` y, si falla, responde `FORBIDDEN`. Las tablas privadas siguen sin permisos para `anon` y `authenticated`.
 4. **Auditoría:** `private.admin_actions (id, admin_user_id, action, target_type, target_id, note, created_at)` se escribe dentro de la misma RPC. Una decisión sin registro no puede existir.
@@ -107,7 +107,8 @@ Una sola migración, `20261229120000_admin.sql`, idempotente, que termina con `i
 
 - `private.admin_actions`: tabla nueva, la de la auditoría de arriba.
 - `private.reports`: se agregan `resolved_at timestamptz`, `resolution text check in ('hidden','dismissed')` y `resolved_by uuid`.
-- `public.projects`: se agrega `reviewed_at timestamptz`. `review_note` ya existe.
+- `public.projects`: se agrega `reviewed_at timestamptz`.
+- `private.project_reviews (project_id, note, decided_by, decided_at)`: el último motivo de rechazo. El `review_note` de `private.project_submissions` es del flujo anónimo retirado y los proyectos de la red no tienen esa fila. El equipo lee su motivo con `my_rejection_notes()`.
 
 **RPCs de lectura**, solo para admins; devuelven `jsonb` porque `private` no se expone por la API:
 
@@ -135,7 +136,7 @@ Una sola migración, `20261229120000_admin.sql`, idempotente, que termina con `i
 - Reporte: `abierto → hidden | dismissed`.
 - Cualquier otra transición responde `CONFLICT`, por ejemplo si otra persona ya decidió.
 
-**Correos.** Al publicar, el webhook `proyecto-publicado` ya manda "ya está publicado", así que el panel no manda nada nuevo. Al rechazar, el notificador manda un correo "Tu proyecto necesita cambios" con el motivo y el link a editarlo. Pasa por `claim_email` (cuenta para el tope de 80 al día) con la llave `rechazo/<proyecto>/<reviewed_at>`, así un reintento no lo duplica; si el tope ya se llenó, no se manda y el motivo sigue en "Mis proyectos". Sale después de guardar la decisión: si falla, la decisión no se revierte. Un segundo rechazo del mismo proyecto manda otro correo; Deshacer no manda nada. Nada sale desde un preview: ya lo cuida `canSendEmail`.
+**Correos.** Al publicar, el webhook `proyecto-publicado` ya manda "ya está publicado", así que el panel no manda nada nuevo. Al rechazar, el notificador manda un correo "Tu proyecto necesita cambios" con el motivo y el link a editarlo. Pasa por `claim_email` (cuenta para el tope de 80 al día) con la llave del registro de la decisión (`admin_actions.id`, porque `claim_email` recibe un `uuid`), así un reintento no lo duplica; si el tope ya se llenó, no se manda y el motivo sigue en "Mis proyectos". Sale después de guardar la decisión: si falla, la decisión no se revierte. Un segundo rechazo del mismo proyecto manda otro correo; Deshacer no manda nada. Nada sale desde un preview: ya lo cuida `canSendEmail`.
 
 ## Diseño de pantallas: celular primero
 

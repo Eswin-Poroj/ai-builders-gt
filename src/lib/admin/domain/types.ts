@@ -1,4 +1,5 @@
 import type { ProjectStatus } from "../../status.ts"
+import type { ReportOutcome, TalkStatus } from "./constants.ts"
 
 /** Lo que muestra el inicio del panel. */
 export type Overview = {
@@ -30,3 +31,63 @@ export type QueueProject = {
 }
 
 export type ProjectReviewOutcome = { actionId: string; status: ProjectStatus }
+
+/** Una propuesta de charla, con todo lo que hace falta para decidir. */
+export type TalkProposal = {
+  id: string
+  title: string
+  takeaways: string[]
+  level: string
+  format: string
+  speakerName: string
+  speakerRole: string | null
+  bio: string
+  profileUrl: string | null
+  previousTalkUrl: string | null
+  /** Ruta en el bucket privado; la URL firmada la arma la página. */
+  photoPath: string | null
+  /** Fechas ISO (aaaa-mm-dd). */
+  preferredDates: string[]
+  contact: string
+  notes: string | null
+  createdAt: string
+  status: TalkStatus
+}
+
+export type ReportedComment = {
+  id: string
+  body: string
+  status: string
+  authorName: string
+  authorFirstComment: boolean
+}
+
+export type Report = {
+  id: string
+  reason: string | null
+  createdAt: string
+  resolvedAt: string | null
+  resolution: ReportOutcome | null
+  reporterName: string | null
+  /** null si el reporte es de un proyecto. */
+  comment: ReportedComment | null
+  project: { slug: string; title: string; status: string }
+  sameTargetCount: number
+}
+
+export type SearchResults = {
+  builders: { id: string; handle: string; name: string; status: string }[]
+  projects: { id: string; slug: string; title: string; status: string }[]
+  comments: { id: string; body: string; projectSlug: string; status: string }[]
+}
+
+export type HistoryEntry = {
+  id: string
+  action: string
+  targetType: string
+  targetId: string
+  note: string | null
+  createdAt: string
+  adminName: string
+  targetLabel: string
+}

@@ -16,6 +16,14 @@ export const ADMIN_ACTION = {
   projectPublish: "project.publish",
   projectReject: "project.reject",
   projectUndo: "project.undo",
+  talkAccept: "talk.accept",
+  talkDiscard: "talk.discard",
+  talkUndo: "talk.undo",
+  reportHide: "report.hide",
+  reportDismiss: "report.dismiss",
+  reportUndo: "report.undo",
+  moderateHide: "moderate.hide",
+  moderateShow: "moderate.show",
 } as const
 export type AdminAction = (typeof ADMIN_ACTION)[keyof typeof ADMIN_ACTION]
 
@@ -41,3 +49,67 @@ export const EMAIL_DAILY_CAP = 80
 export function isProjectDecision(value: unknown): value is ProjectDecision {
   return Object.values(PROJECT_DECISION).some((decision) => decision === value)
 }
+
+// ---------------------------------------------------------------- charlas
+
+/** `private.talk_proposal_status`. */
+export const TALK_STATUS = {
+  nueva: "nueva",
+  aceptada: "aceptada",
+  descartada: "descartada",
+} as const
+export type TalkStatus = (typeof TALK_STATUS)[keyof typeof TALK_STATUS]
+
+export const TALK_DECISION = {
+  accept: "accept",
+  discard: "discard",
+  /** Vuelve la propuesta a "nueva". */
+  undo: "undo",
+} as const
+export type TalkDecision = (typeof TALK_DECISION)[keyof typeof TALK_DECISION]
+
+// ---------------------------------------------------------------- reportes
+
+/** Lo que se decide sobre un reporte. */
+export const REPORT_RESOLUTION = {
+  /** Oculta lo reportado (el comentario o el proyecto). */
+  hide: "hide",
+  /** Lo deja como está y cierra el reporte. */
+  dismiss: "dismiss",
+  /** Reabre el reporte y, si se había ocultado, lo vuelve a mostrar. */
+  undo: "undo",
+} as const
+export type ReportResolution = (typeof REPORT_RESOLUTION)[keyof typeof REPORT_RESOLUTION]
+
+/** `private.reports.resolution` (check `reports_resolution_valid`). */
+export const REPORT_OUTCOME = {
+  hidden: "hidden",
+  dismissed: "dismissed",
+} as const
+export type ReportOutcome = (typeof REPORT_OUTCOME)[keyof typeof REPORT_OUTCOME]
+
+// ---------------------------------------------------------------- moderar
+
+export const MODERATION_TARGET = {
+  builder: "builder",
+  project: "project",
+  comment: "comment",
+} as const
+export type ModerationTarget = (typeof MODERATION_TARGET)[keyof typeof MODERATION_TARGET]
+
+/** `admin_search`: de 2 a 80 caracteres. */
+export const SEARCH_LIMITS = { min: 2, max: 80 } as const
+
+/** `admin_history`: de 1 a 100; el panel pide 50. */
+export const HISTORY_LIMITS = { max: 100, default: 50 } as const
+
+const isOneOf =
+  <T extends string>(values: Record<string, T>) =>
+  (value: unknown): value is T =>
+    Object.values(values).some((v) => v === value)
+
+export const isTalkStatus = isOneOf(TALK_STATUS)
+export const isTalkDecision = isOneOf(TALK_DECISION)
+export const isReportResolution = isOneOf(REPORT_RESOLUTION)
+export const isReportOutcome = isOneOf(REPORT_OUTCOME)
+export const isModerationTarget = isOneOf(MODERATION_TARGET)

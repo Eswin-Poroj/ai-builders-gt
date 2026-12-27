@@ -2,11 +2,26 @@ import "server-only"
 // Adaptadores de los puertos del panel sobre las RPCs admin_* de Supabase.
 // Usan la sesión de la persona: la base vuelve a revisar que sea admin.
 import type { SupabaseServer } from "@/lib/actions/rpc"
-import type { OverviewPort, ProjectReviewPort } from "@/lib/admin/application/ports"
-import { ADMIN_ERROR } from "@/lib/admin/domain/constants"
+import type {
+  HistoryPort,
+  ModerationPort,
+  OverviewPort,
+  ProjectReviewPort,
+  ReportPort,
+  TalkProposalPort,
+} from "@/lib/admin/application/ports"
+import { ADMIN_ERROR, isReportOutcome, isTalkStatus } from "@/lib/admin/domain/constants"
 import { fail, ok, type AdminResult } from "@/lib/admin/domain/result"
-import type { QueueProject } from "@/lib/admin/domain/types"
-import { mapOverview, mapQueueProject, toAdminError } from "@/lib/admin/infrastructure/mappers"
+import type { HistoryEntry, QueueProject, Report, TalkProposal } from "@/lib/admin/domain/types"
+import {
+  mapHistoryEntry,
+  mapOverview,
+  mapQueueProject,
+  mapReport,
+  mapSearchResults,
+  mapTalkProposal,
+  toAdminError,
+} from "@/lib/admin/infrastructure/mappers"
 import { isProjectStatus } from "@/lib/status"
 
 /** Llama una RPC y devuelve sus datos, o el error del panel. Nunca lanza. */
@@ -24,7 +39,26 @@ async function call(supabase: SupabaseServer, fn: string, args?: Record<string, 
   }
 }
 
-export function supabaseAdminPorts(supabase: SupabaseServer): { overview: OverviewPort; reviews: ProjectReviewPort } {
+/** Una lista de la RPC, sin las filas que no tienen la forma esperada. */
+function rows<T>(value: unknown, map: (raw: unknown) => T | null): T[] {
+  return (Array.isArray(value) ? value : []).map(map).filter((item): item is T => item !== null)
+}
+
+const actionId = (value: unknown): string | null => {
+  const id = (value as { action_id?: unknown } | null)?.action_id
+  return typeof id === "string" ? id : null
+}
+
+export type AdminPorts = {
+  overview: OverviewPort
+  reviews: ProjectReviewPort
+  talks: TalkProposalPort
+  reports: ReportPort
+  moderation: ModerationPort
+  history: HistoryPort
+}
+
+export function supabaseAdminPorts(supabase: SupabaseServer): AdminPorts {
   return {
     overview: {
       async overview() {
@@ -47,6 +81,54 @@ export function supabaseAdminPorts(supabase: SupabaseServer): { overview: Overvi
         const out = result.value as { action_id?: unknown; status?: unknown } | null
         if (typeof out?.action_id !== "string" || !isProjectStatus(out.status)) return fail(ADMIN_ERROR.unavailable)
         return ok({ actionId: out.action_id, status: out.status })
+      },
+    },
+    talks: {
+      async list(status) {
+        const result = await call(supabase, "admin_talk_proposals", { p_status: status })
+        return result.ok ? ok(rows<TalkProposal>(result.value, mapTalkProposal)) : result
+      },
+      async decide(id, decision, note) {
+        const result = await call(supabase, "admin_decide_talk", { p_id: id, p_decision: decision, p_note: note })
+        if (!result.ok) return result
+        const status = (result.value as { status?: unknown } | null)?.status
+        const action = actionId(result.value)
+        return action && isTalkStatus(status) ? ok({ actionId: action, status }) : fail(ADMIN_ERROR.unavailable)
+      },
+    },
+    reports: {
+      async list(open) {
+        const result = await call(supabase, "admin_reports", { p_open: open })
+        return result.ok ? ok(rows<Report>(result.value, mapReport)) : result
+      },
+      async resolve(id, resolution) {
+        const result = await call(supabase, "admin_resolve_report", { p_id: id, p_resolution: resolution })
+        if (!result.ok) return result
+        const raw = (result.value as { resolution?: unknown } | null)?.resolution
+        const action = actionId(result.value)
+        if (!action || (raw !== null && !isReportOutcome(raw))) return fail(ADMIN_ERROR.unavailable)
+        return ok({ actionId: action, resolution: raw ?? null })
+      },
+    },
+    moderation: {
+      async search(query) {
+        const result = await call(supabase, "admin_search", { p_query: query })
+        if (!result.ok) return result
+        const found = mapSearchResults(result.value)
+        return found ? ok(found) : fail(ADMIN_ERROR.unavailable)
+      },
+      async moderate(type, id, visible) {
+        const result = await call(supabase, "admin_moderate", { p_type: type, p_id: id, p_visible: visible })
+        if (!result.ok) return result
+        const status = (result.value as { status?: unknown } | null)?.status
+        const action = actionId(result.value)
+        return action && typeof status === "string" ? ok({ actionId: action, status }) : fail(ADMIN_ERROR.unavailable)
+      },
+    },
+    history: {
+      async history(limit) {
+        const result = await call(supabase, "admin_history", { p_limit: limit })
+        return result.ok ? ok(rows<HistoryEntry>(result.value, mapHistoryEntry)) : result
       },
     },
   }

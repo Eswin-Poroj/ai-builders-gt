@@ -60,3 +60,37 @@ test("isProjectDecision", () => {
 test("ADMIN_ERROR", () => {
   assert.deepEqual(Object.values(ADMIN_ERROR).sort(), ["conflict", "forbidden", "unavailable", "validation"])
 })
+
+// ---------------------------------------------------------------- PR 2: charlas, reportes y moderación
+import { MODERATION_TARGET, REPORT_OUTCOME, REPORT_RESOLUTION, SEARCH_LIMITS, TALK_DECISION, TALK_STATUS, HISTORY_LIMITS } from "./constants.ts"
+import { nextReportOutcome, nextTalkStatus } from "./transitions.ts"
+
+test("nextTalkStatus", () => {
+  assert.equal(nextTalkStatus(TALK_STATUS.nueva, TALK_DECISION.accept), TALK_STATUS.aceptada)
+  assert.equal(nextTalkStatus(TALK_STATUS.nueva, TALK_DECISION.discard), TALK_STATUS.descartada)
+  assert.equal(nextTalkStatus(TALK_STATUS.aceptada, TALK_DECISION.undo), TALK_STATUS.nueva)
+  assert.equal(nextTalkStatus(TALK_STATUS.descartada, TALK_DECISION.undo), TALK_STATUS.nueva)
+  assert.equal(nextTalkStatus(TALK_STATUS.aceptada, TALK_DECISION.discard), null)
+  assert.equal(nextTalkStatus(TALK_STATUS.nueva, TALK_DECISION.undo), null)
+})
+
+test("nextReportOutcome", () => {
+  assert.deepEqual(nextReportOutcome(null, REPORT_RESOLUTION.hide), { resolution: REPORT_OUTCOME.hidden })
+  assert.deepEqual(nextReportOutcome(null, REPORT_RESOLUTION.dismiss), { resolution: REPORT_OUTCOME.dismissed })
+  assert.deepEqual(nextReportOutcome(REPORT_OUTCOME.hidden, REPORT_RESOLUTION.undo), { resolution: null })
+  assert.equal(nextReportOutcome(REPORT_OUTCOME.dismissed, REPORT_RESOLUTION.hide), null)
+  assert.equal(nextReportOutcome(null, REPORT_RESOLUTION.undo), null)
+})
+
+test("los valores del PR 2 coinciden con la migración", () => {
+  for (const s of Object.values(TALK_STATUS)) assert.ok(migration.includes(`'${s}'`), s)
+  for (const d of Object.values(TALK_DECISION)) assert.ok(migration.includes(`talk.${d}`), d)
+  for (const r of Object.values(REPORT_RESOLUTION)) assert.ok(migration.includes(`report.${r}`), r)
+  for (const o of Object.values(REPORT_OUTCOME)) assert.ok(migration.includes(`'${o}'`), o)
+  for (const t of Object.values(MODERATION_TARGET)) assert.ok(migration.includes(`'${t}'`), t)
+  assert.match(migration, /char_length\(v_query\) < 2 or char_length\(v_query\) > 80/)
+  assert.equal(SEARCH_LIMITS.min, 2)
+  assert.equal(SEARCH_LIMITS.max, 80)
+  assert.match(migration, /p_limit not between 1 and 100/)
+  assert.equal(HISTORY_LIMITS.max, 100)
+})

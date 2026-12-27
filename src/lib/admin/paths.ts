@@ -8,3 +8,11 @@ export const ADMIN_HISTORY_PATH = "/admin/historial"
 
 /** Parámetro de la cola en escritorio: qué proyecto se está revisando. */
 export const ADMIN_SELECTED_PARAM = "p"
+
+/** El campo de cada formulario de las colas que dice qué se decidió. */
+export const ADMIN_DECISION_FIELD = "decision"
+
+/** Filtros por parámetro (?estado=) de Charlas y Reportes, y la búsqueda (?q=) de Moderar. */
+export const ADMIN_FILTER_PARAM = "estado"
+export const ADMIN_QUERY_PARAM = "q"
+export const REPORT_FILTER = { open: "abiertos", resolved: "resueltos" } as const

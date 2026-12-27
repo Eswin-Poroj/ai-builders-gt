@@ -290,6 +290,8 @@ Desde el panel es más corto: `/admin/proyectos` → Publicar. Para rechazar, us
 
 ### Comentarios y reportes
 
+Desde el panel: `/admin/reportes` muestra cada reporte con el comentario, quién lo escribió y quién lo reportó; **Ocultar comentario** o **Dejarlo visible**, y Deshacer si te equivocás. Para ocultar algo sin reporte, `/admin/moderar` busca perfiles, proyectos y comentarios. Las propuestas de charla se aceptan o descartan en `/admin/charlas`. Lo de abajo queda como respaldo en Studio.
+
 - **Ocultar un comentario:** el equipo del proyecto lo puede hacer desde la página ("Ocultar"). Un organizador, en Studio: tabla `comments`, buscá el `id` (viene en el correo del reporte) y cambiá `status` a `hidden`. Para volver a mostrarlo, `visible`.
 - **Reportes:** cada reporte manda un correo a `ORGANIZER_EMAILS` con el texto y cómo ocultarlo. Todos quedan en `private.reports`:
 

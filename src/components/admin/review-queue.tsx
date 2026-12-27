@@ -56,7 +56,7 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
 
   // "base" es el estado al abrir: mientras no llegue otro, o si llega un error, sigue abierta.
   const sheetOpen =
-    sheet !== null && current !== null && sheet.slug === current.slug && (state === sheet.base || state.kind === "error")
+    sheet !== null && current !== null && sheet.slug === current.slug && (state === sheet.base || (state.kind === "error" && state.field === "note"))
   const expanded = current !== null && expandedFor === current.slug
 
   // Al cambiar de proyecto (en escritorio, desde la cola) el foco va al detalle.

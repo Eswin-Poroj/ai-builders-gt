@@ -192,6 +192,37 @@ El plan gratis de Resend da **100 correos al día y 3,000 al mes**, contando los
 
 ## Operación diaria
 
+### Chequeo de salud (una vez por semana, o si algo se ve raro)
+
+Tres consultas en el SQL Editor y una mirada a Resend:
+
+1. **¿Los webhooks responden?** Las últimas 20 llamadas que hizo Supabase al sitio. Todo debería ser `200`; un `401` es el secreto mal puesto (va en HTTP Headers, no en Parameters) y un `404`/`308`, la URL (va con `www`).
+
+   ```sql
+   select created, status_code, error_msg
+   from net._http_response
+   order by created desc
+   limit 20;
+   ```
+
+2. **¿Qué migraciones están aplicadas?** Desde `20261228110000_schema_log.sql`, cada migración se anota al final.
+
+   ```sql
+   select name, applied_at from private.schema_log order by name;
+   ```
+
+3. **¿Se está llegando al tope de correos?** (Desde la entrega 2.)
+
+   ```sql
+   select sent_on, kind, count(*) from private.email_log
+   group by sent_on, kind order by sent_on desc, kind limit 20;
+   ```
+
+4. **Resend:** en resend.com → Emails se ven los del día, con su estado (entregado, rebotado). El plan gratis manda 100 al día contando los enlaces de entrada.
+
+**Previews:** desde `src/lib/email/environment.ts`, los previews de Vercel no mandan correos (usan la base de producción, así que mandarían avisos reales). Para probar un correo en un preview a propósito, agregá `EMAIL_ALLOW_PREVIEW=1` solo al entorno Preview en Vercel y quitalo al terminar.
+
+
 ### Cuándo se ve un cambio hecho en Supabase
 
 Los cambios en `projects`, `builders` y `project_builders` se ven al momento si el webhook de revalidación está puesto (`docs/proyectos-operacion.md`). Lo demás (hitos, grabaciones) tarda hasta una hora. Para forzarlo, desde tu terminal, con `PROJECTS_SECRET` cargada en esa sesión:

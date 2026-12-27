@@ -240,5 +240,206 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 do $$ begin assert public.my_rejection_notes() = '{}'::jsonb, 'en revisión de nuevo: sin motivo visible'; end $$;
 reset role;
 
+-- ================================================================ parte B
+-- Propuestas, reportes, moderación, búsqueda e historial.
+insert into private.talk_proposals (id, title, takeaways, level, format, speaker_name, bio, photo_path, preferred_dates, contact, recording_consent, created_at) values
+  ('d0000000-0000-0000-0000-000000000001', 'Agentes que leen facturas', '{Cómo medir}', 'construye', 'charla', 'Andrea Tzoc',
+   'Data engineer en Xela, arma extractores de facturas.', 'p/andrea.jpg', '{2027-01-26,2027-02-02}', 'andrea@example.com', true, now() - interval '3 days'),
+  ('d0000000-0000-0000-0000-000000000002', 'Otra charla nueva', '{Algo}', 'empieza', 'demo', 'Luis',
+   'Una bio con suficiente texto para pasar el mínimo.', 'p/luis.jpg', '{2027-01-05}', 'luis@example.com', true, now() - interval '1 day');
+
+insert into public.comments (id, project_id, builder_id, body, client_key) values
+  ('c1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000002',
+   'Mi agencia hace landing pages desde Q499', gen_random_uuid()),
+  ('c1000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000004',
+   'Qué buen proyecto', gen_random_uuid());
+
+insert into private.reports (id, comment_id, project_id, reporter_id, reason) values
+  ('e0000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', null, 'a0000000-0000-0000-0000-000000000004', 'spam'),
+  ('e0000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000001', null, 'a0000000-0000-0000-0000-000000000001', null),
+  ('e0000000-0000-0000-0000-000000000003', null, 'b0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000002', 'no es suyo');
+
+do $$
+declare
+  v_fn regprocedure;
+  v_admin_fns regprocedure[] := array[
+    'public.admin_talk_proposals(text)', 'public.admin_decide_talk(uuid, text, text)',
+    'public.admin_reports(boolean)', 'public.admin_resolve_report(uuid, text)',
+    'public.admin_search(text)', 'public.admin_moderate(text, uuid, boolean)', 'public.admin_history(integer)'
+  ]::regprocedure[];
+begin
+  foreach v_fn in array v_admin_fns loop
+    assert (select prosecdef from pg_proc where oid = v_fn), v_fn || ' es security definer';
+    assert (select proconfig = array['search_path=""'] from pg_proc where oid = v_fn), v_fn || ' con search_path vacío';
+    assert has_function_privilege('authenticated', v_fn, 'execute'), 'authenticated ejecuta ' || v_fn;
+    assert not has_function_privilege('anon', v_fn, 'execute'), 'anon no ejecuta ' || v_fn;
+  end loop;
+end $$;
+
+set local role authenticated;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.expect_error($q$select public.admin_talk_proposals('nueva')$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'accept', null)$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_reports(true)$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'hide')$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_search('hermes')$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_moderate('comment', 'c1000000-0000-0000-0000-000000000002', false)$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_history(10)$q$, 'FORBIDDEN');
+reset role;
+
+-- ---------------------------------------------------------------- charlas
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_talk_proposals('otra')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'borrar', null)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'accept', repeat('a', 501))$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_decide_talk(gen_random_uuid(), 'accept', null)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'undo', null)$q$, 'CONFLICT');
+do $$
+declare
+  v jsonb;
+begin
+  v := public.admin_talk_proposals('nueva');
+  assert jsonb_array_length(v) = 2, 'dos nuevas: ' || v;
+  assert v -> 0 ->> 'speaker_name' = 'Andrea Tzoc', 'trae el speaker';
+  assert v -> 0 -> 'preferred_dates' -> 0 #>> '{}' = '2027-01-26', 'trae las fechas: ' || (v -> 0 -> 'preferred_dates');
+  assert v -> 0 ->> 'photo_path' = 'p/andrea.jpg' and v -> 0 ->> 'contact' = 'andrea@example.com', 'foto y contacto';
+
+  v := public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'accept', '  Fijar el 26  ');
+  assert v ->> 'status' = 'aceptada' and v ->> 'action_id' is not null, 'aceptada: ' || v;
+  assert jsonb_array_length(public.admin_talk_proposals('nueva')) = 1, 'queda una nueva';
+  assert jsonb_array_length(public.admin_talk_proposals('aceptada')) = 1, 'una aceptada';
+  v := public.admin_decide_talk('d0000000-0000-0000-0000-000000000002', 'discard', null);
+  assert v ->> 'status' = 'descartada', 'descartada: ' || v;
+end $$;
+select pg_temp.expect_error($q$select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'discard', null)$q$, 'CONFLICT');
+do $$
+declare
+  v jsonb := public.admin_decide_talk('d0000000-0000-0000-0000-000000000002', 'undo', null);
+begin
+  assert v ->> 'status' = 'nueva', 'deshacer el descarte: ' || v;
+end $$;
+reset role;
+do $$
+begin
+  assert (select notes from private.talk_proposals where id = 'd0000000-0000-0000-0000-000000000001') = 'Fijar el 26', 'la nota interna';
+  assert (select count(*) from private.admin_actions where action like 'talk.%') = 3, 'tres decisiones de charlas';
+end $$;
+
+-- ---------------------------------------------------------------- reportes
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'borrar')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_resolve_report(gen_random_uuid(), 'hide')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'undo')$q$, 'CONFLICT');
+do $$
+declare
+  v jsonb;
+  r jsonb;
+begin
+  v := public.admin_reports(true);
+  assert jsonb_array_length(v) = 3, 'tres abiertos: ' || v;
+  select x into r from jsonb_array_elements(v) x where x ->> 'id' = 'e0000000-0000-0000-0000-000000000001';
+  assert r -> 'comment' ->> 'body' = 'Mi agencia hace landing pages desde Q499', 'el comentario: ' || r;
+  assert r -> 'comment' ->> 'author_name' = 'Beto', 'quién lo escribió: ' || r;
+  assert (r -> 'comment' ->> 'author_first_comment')::boolean = true, 'su primer comentario: ' || r;
+  assert r -> 'project' ->> 'slug' = 'hermes', 'en qué proyecto: ' || r;
+  assert r ->> 'reporter_name' = 'Dora' and r ->> 'reason' = 'spam', 'quién y por qué: ' || r;
+  assert (r ->> 'same_target_count')::int = 2, 'dos reportes del mismo comentario: ' || r;
+  select x into r from jsonb_array_elements(v) x where x ->> 'id' = 'e0000000-0000-0000-0000-000000000003';
+  assert r -> 'comment' = 'null'::jsonb and r -> 'project' ->> 'slug' = 'hermes', 'reporte de un proyecto: ' || r;
+
+  v := public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'hide');
+  assert v ->> 'resolution' = 'hidden', 'ocultado: ' || v;
+  assert jsonb_array_length(public.admin_reports(true)) = 2, 'quedan dos abiertos';
+  assert jsonb_array_length(public.admin_reports(false)) = 1, 'uno resuelto';
+
+  v := public.admin_resolve_report('e0000000-0000-0000-0000-000000000003', 'dismiss');
+  assert v ->> 'resolution' = 'dismissed', 'descartado: ' || v;
+  assert (select status from public.projects where slug = 'hermes') = 'published', 'descartar no toca el proyecto';
+end $$;
+reset role;
+do $$ begin
+  assert (select status from public.comments where id = 'c1000000-0000-0000-0000-000000000001') = 'hidden', 'el comentario queda oculto';
+end $$;
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'dismiss')$q$, 'CONFLICT');
+do $$
+declare
+  v jsonb := public.admin_resolve_report('e0000000-0000-0000-0000-000000000001', 'undo');
+begin
+  assert v -> 'resolution' = 'null'::jsonb, 'reabierto: ' || v;
+end $$;
+reset role;
+do $$
+begin
+  assert (select resolved_at from private.reports where id = 'e0000000-0000-0000-0000-000000000001') is null, 'abierto de nuevo';
+  assert (select status from public.comments where id = 'c1000000-0000-0000-0000-000000000001') = 'visible', 'deshacer lo vuelve a mostrar';
+  assert (select resolved_by from private.reports where id = 'e0000000-0000-0000-0000-000000000003') = 'eeeeeeee-0000-0000-0000-000000000005', 'quién resolvió';
+end $$;
+
+-- ---------------------------------------------------------------- moderar
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_moderate('otra', 'c1000000-0000-0000-0000-000000000002', false)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_moderate('comment', gen_random_uuid(), false)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_moderate('comment', 'c1000000-0000-0000-0000-000000000002', true)$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_moderate('project', 'b0000000-0000-0000-0000-000000000001', false)$q$, 'CONFLICT');
+do $$
+declare
+  v jsonb;
+begin
+  v := public.admin_moderate('comment', 'c1000000-0000-0000-0000-000000000002', false);
+  assert v ->> 'status' = 'hidden', 'comentario oculto: ' || v;
+  v := public.admin_moderate('comment', 'c1000000-0000-0000-0000-000000000002', true);
+  assert v ->> 'status' = 'visible', 'comentario visible: ' || v;
+  v := public.admin_moderate('project', 'b0000000-0000-0000-0000-000000000002', false);
+  assert v ->> 'status' = 'hidden', 'proyecto oculto: ' || v;
+  v := public.admin_moderate('project', 'b0000000-0000-0000-0000-000000000002', true);
+  assert v ->> 'status' = 'published', 'proyecto visible: ' || v;
+  v := public.admin_moderate('builder', 'a0000000-0000-0000-0000-000000000002', false);
+  assert v ->> 'status' = 'hidden', 'perfil oculto: ' || v;
+  v := public.admin_moderate('builder', 'a0000000-0000-0000-0000-000000000002', true);
+  assert v ->> 'status' = 'published', 'perfil visible: ' || v;
+end $$;
+reset role;
+-- Un perfil pending (sin terminar) no se oculta ni se muestra desde el panel.
+update public.builders set status = 'pending' where handle = 'fito';
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_moderate('builder', 'a0000000-0000-0000-0000-000000000006', false)$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_moderate('builder', 'a0000000-0000-0000-0000-000000000006', true)$q$, 'CONFLICT');
+reset role;
+
+-- ---------------------------------------------------------------- buscar e historial
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+select pg_temp.expect_error($q$select public.admin_search('a')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_search('  b  ')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_history(0)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_history(101)$q$, 'VALIDATION');
+do $$
+declare
+  v jsonb;
+  h jsonb;
+begin
+  v := public.admin_search('herm');
+  assert jsonb_array_length(v -> 'projects') = 1 and v -> 'projects' -> 0 ->> 'slug' = 'hermes', 'proyecto: ' || v;
+  v := public.admin_search('Beto');
+  assert v -> 'builders' -> 0 ->> 'handle' = 'beto', 'perfil por nombre: ' || v;
+  v := public.admin_search('landing');
+  assert v -> 'comments' -> 0 ->> 'project_slug' = 'hermes', 'comentario: ' || v;
+  v := public.admin_search('100%_x');
+  assert jsonb_array_length(v -> 'projects') = 0 and jsonb_array_length(v -> 'builders') = 0, 'los comodines se escapan: ' || v;
+
+  h := public.admin_history(5);
+  assert jsonb_array_length(h) = 5, 'respeta el límite: ' || h;
+  assert (h -> 0 ->> 'created_at')::timestamptz >= (h -> 4 ->> 'created_at')::timestamptz, 'de la más nueva a la más vieja';
+  assert h -> 0 ->> 'admin_name' is not null and h -> 0 ->> 'target_label' is not null, 'quién y sobre qué: ' || (h -> 0)::text;
+  assert h -> 0 ->> 'action' = 'moderate.show', 'la última fue mostrar el perfil: ' || (h -> 0)::text;
+end $$;
+reset role;
+
 select 'admin_test: OK';
 rollback;

@@ -150,6 +150,10 @@ Mismo lenguaje visual que el sitio: fondo `#0f0a1e`, paneles violeta, menta `#5e
   - Rechazar abre una hoja desde abajo con el motivo; el motivo es opcional para propuestas y obligatorio para proyectos. Si falta, un error visible con ícono y texto (no solo color), `aria-invalid` y `role="alert"`. Los motivos frecuentes son botones que llenan el campo.
 - **Sin swipe para decidir.** Una decisión equivocada por un gesto es cara, y los botones explícitos son accesibles.
 - **Confirmación sin modal y sin tiempo límite:** tras decidir, la tarjeta se cambia por un aviso (`role="status"`) con "Deshacer" y "Revisar el siguiente". El aviso no se va solo (WCAG 2.2.1); Deshacer aplica la transición inversa y también está en el historial.
+- **Estados:**
+  - Cola vacía: "No hay nada por revisar." más la fecha de la última decisión.
+  - Error: el mensaje, con "Reintentar".
+  - Cargando: esqueleto de la tarjeta.
 
 ### Accesibilidad (piso, no extra)
 
@@ -162,10 +166,6 @@ Mismo lenguaje visual que el sitio: fondo `#0f0a1e`, paneles violeta, menta `#5e
 - En escritorio, link "Ir a la revisión" al inicio, y el detalle recibe el foco al elegir otro proyecto de la cola.
 - Sin degradados ni animaciones de entrada; lo que se mueva respeta `prefers-reduced-motion`.
 - Sin texto unido con "·": cada dato en su línea o en una frase.
-- **Estados:**
-  - Cola vacía: "No hay nada por revisar." más la fecha de la última decisión.
-  - Error: el mensaje, con "Reintentar".
-  - Cargando: esqueleto de la tarjeta.
 
 ## Entregas
 

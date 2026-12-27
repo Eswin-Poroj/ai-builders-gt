@@ -341,3 +341,10 @@
     order: -1;
   }
 }
+
+/* El motivo de un rechazo desde el panel: texto de la persona, tal cual (con sus saltos). */
+.pf-review-note,
+.pf-review-note span {
+  color: var(--text);
+  white-space: pre-line;
+}

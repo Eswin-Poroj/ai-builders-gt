@@ -1,0 +1,10 @@
+// Rutas del panel. Sin imports: las usan páginas, acciones y pruebas.
+export const ADMIN_PATH = "/admin"
+export const ADMIN_PROJECTS_PATH = "/admin/proyectos"
+export const ADMIN_TALKS_PATH = "/admin/charlas"
+export const ADMIN_REPORTS_PATH = "/admin/reportes"
+export const ADMIN_MODERATE_PATH = "/admin/moderar"
+export const ADMIN_HISTORY_PATH = "/admin/historial"
+
+/** Parámetro de la cola en escritorio: qué proyecto se está revisando. */
+export const ADMIN_SELECTED_PARAM = "p"

@@ -10,8 +10,9 @@ import { avatarUrl } from "@/lib/builders/avatar"
 import { parseBooks, type Book } from "@/lib/builders/books"
 import { linkList, parseLinks, type ProfileLinks } from "@/lib/builders/links"
 import { PERFIL_PATH, profileChecklist } from "@/lib/perfil/sections"
+import { rejectionNote } from "@/lib/projects/review-note"
 import { getSupabasePublicEnv } from "@/lib/supabase/env"
-import { BUILDER_STATUS, MEMBER_STATUS, isProjectStatus } from "@/lib/status"
+import { BUILDER_STATUS, MEMBER_STATUS, PROJECT_STATUS, isProjectStatus } from "@/lib/status"
 import { isTopic, type Topic } from "@/lib/topics"
 
 type Row = {
@@ -74,20 +75,29 @@ type MemberRow = { projects: { slug: string; title: string; status: string; subm
  */
 async function loadMyProjects(supabase: SupabaseServer, builderId: string): Promise<MyProject[] | null> {
   try {
-    const { data, error } = await supabase
-      .from("project_builders")
-      .select("projects!inner ( slug, title, status, submitted_at )")
-      .eq("builder_id", builderId)
-      .eq("status", MEMBER_STATUS.accepted)
+    const [{ data, error }, notes] = await Promise.all([
+      supabase
+        .from("project_builders")
+        .select("projects!inner ( slug, title, status, submitted_at )")
+        .eq("builder_id", builderId)
+        .eq("status", MEMBER_STATUS.accepted),
+      // El motivo de los rechazados. Si falla, la lista sale igual, sin motivos.
+      supabase.rpc("my_rejection_notes"),
+    ])
     if (error) {
       console.error("[perfil] leer mis proyectos falló", error.code)
       return null
     }
+    const noteMap = notes.error ? null : notes.data
     return ((data ?? []) as unknown as MemberRow[])
       .map((r) => r.projects)
       .filter((p): p is NonNullable<MemberRow["projects"]> => p !== null)
       .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""))
-      .flatMap((p): MyProject[] => (isProjectStatus(p.status) ? [{ slug: p.slug, title: p.title, status: p.status }] : []))
+      .flatMap((p): MyProject[] =>
+        isProjectStatus(p.status)
+          ? [{ slug: p.slug, title: p.title, status: p.status, note: p.status === PROJECT_STATUS.rejected ? rejectionNote(noteMap, p.slug) : null }]
+          : [],
+      )
   } catch {
     return null
   }

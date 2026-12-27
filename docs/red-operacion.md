@@ -160,6 +160,19 @@ Qué hace:
 - **Límites:** 20 comentarios y 5 ofertas por persona por hora; 10 reportes por hora.
 - **Tope de correos:** 80 avisos al día en total y el resumen hasta 60, así quedan unos 20 para los enlaces de entrada (el plan gratis de Resend da 100 al día).
 
+### 7.5 Panel `/admin`
+
+1. Fusionar el PR del panel (1/2) y esperar el deploy.
+2. Correr `20261229120000_admin.sql` en el SQL Editor (es idempotente). Trae las RPCs de los dos PRs del panel, así que no hay que correrla otra vez con el 2/2. Mientras falte, `/admin` responde 404 a todos: `am_i_admin()` todavía no existe.
+3. Tener tu cuenta en `private.admins` (paso 9). Abrí `https://www.aibuildersgt.com/admin` desde el celular.
+
+Qué cambia:
+
+- **Proyectos:** se publican y se rechazan desde `/admin/proyectos`. Rechazar pide un motivo (10 a 500 caracteres): le llega por correo al equipo ("Tu proyecto necesita cambios") y lo ve en su perfil y al editar. El correo cuenta en el tope de 80 al día; si ya no hay cupo, no sale, pero el motivo igual se ve en el perfil.
+- **Deshacer:** vuelve el proyecto a "en revisión". Deshacer una publicación no recupera el correo "ya está publicado" que ya salió.
+- **Registro:** cada decisión queda en `private.admin_actions` (quién, qué y cuándo).
+- **Studio:** sigue sirviendo de respaldo. Lo que cambies a mano ahí no queda en el registro.
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.
@@ -185,7 +198,7 @@ returning user_id;
 
 Si no devuelve ninguna fila, ya estabas.
 
-Hoy ninguna pantalla ni política usa esta tabla: se modera desde Supabase. Queda lista para más adelante. No tiene relación con `ORGANIZER_EMAILS`, que solo decide quién recibe correos.
+Esta tabla decide quién entra a `/admin` (el panel y cada una de sus funciones lo vuelven a revisar). No tiene relación con `ORGANIZER_EMAILS`, que solo decide quién recibe correos.
 
 ### 10. Antes de anunciar
 
@@ -273,7 +286,7 @@ returning slug, status;
 
 Tiene que devolver 1 fila con `published`. Si no devuelve ninguna, el slug no existe o ya no estaba en revisión.
 
-Para rechazar, lo mismo con `status = 'rejected'`. No sale correo y no hay campo para la nota: escribile a la persona.
+Desde el panel es más corto: `/admin/proyectos` → Publicar. Para rechazar, usá el panel: pide el motivo y se lo manda al equipo. Hacerlo en Studio con `status = 'rejected'` no manda correo ni guarda motivo.
 
 ### Comentarios y reportes
 

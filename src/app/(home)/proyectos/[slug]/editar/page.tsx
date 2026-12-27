@@ -16,6 +16,7 @@ import { requireUser } from "@/lib/auth/session"
 import { PROJECTS_BUCKET, projectEditPath, projectPath } from "@/lib/projects/constants"
 import { STAGES, type ProjectStage } from "@/lib/projects/validate"
 import { BUILDER_STATUS, MEMBER_STATUS, NEED_STATUS, PROJECT_STATUS } from "@/lib/status"
+import { rejectionNote } from "@/lib/projects/review-note"
 import { publicStorageUrl } from "@/lib/supabase/public"
 import { isTopic } from "@/lib/topics"
 import "@/components/auth/bienvenida.css"
@@ -67,7 +68,7 @@ function Unavailable({ slug }: { slug: string }) {
 }
 
 /** Qué pasa con el proyecto según su estado (solo lo ve el equipo). */
-function StatusNote({ status, slug }: { status: string; slug: string }) {
+function StatusNote({ status, slug, note }: { status: string; slug: string; note: string | null }) {
   const contact = event.footer.contactEmail
   switch (status) {
     case PROJECT_STATUS.published:
@@ -80,7 +81,14 @@ function StatusNote({ status, slug }: { status: string; slug: string }) {
         </>
       )
     case PROJECT_STATUS.rejected:
-      return <>No lo publicamos. Lo ven solo vos y tu equipo. Si tenés dudas, escribinos a {contact}.</>
+      return note ? (
+        <>
+          No lo publicamos porque: <span className="pf-review-note">{note}</span> Corregilo aquí y guardá: lo volvemos a revisar.
+          Si tenés dudas, escribinos a {contact}.
+        </>
+      ) : (
+        <>No lo publicamos. Lo ven solo vos y tu equipo. Si tenés dudas, escribinos a {contact}.</>
+      )
     case PROJECT_STATUS.hidden:
       return <>Está oculto: no se ve en público. Si querés que vuelva a verse, escribinos a {contact}.</>
     default:
@@ -95,6 +103,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
   let link: { handle?: string; status?: string } | null
   let mine: { display_name?: string } | null
   let row: Row | null
+  let reviewNote: string | null = null
   try {
     const rpc = await supabase.rpc("link_or_create_profile")
     if (rpc.error) return <Unavailable slug={slug} />
@@ -102,7 +111,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
     if (!link?.handle || !link.status) return <Unavailable slug={slug} />
     if (link.status === BUILDER_STATUS.published) {
       // Los miembros leen su proyecto (aunque esté en revisión), su equipo y sus búsquedas por RLS.
-      const [own, project] = await Promise.all([
+      const [own, project, notes] = await Promise.all([
         supabase.from("builders").select("display_name").eq("handle", link.handle).maybeSingle(),
         supabase
           .from("projects")
@@ -113,8 +122,11 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
           )
           .eq("slug", slug)
           .maybeSingle(),
+        // El motivo, si el panel lo rechazó. Si falla, la página sale sin él.
+        supabase.rpc("my_rejection_notes"),
       ])
       if (own.error || project.error) return <Unavailable slug={slug} />
+      reviewNote = notes.error ? null : rejectionNote(notes.data, slug)
       mine = own.data as { display_name?: string } | null
       row = (project.data as unknown as Row | null) ?? null
     } else {
@@ -172,7 +184,7 @@ export default async function EditarProyectoPage({ params }: { params: Promise<P
         <header className="bv-head">
           <h1 className="hm-serif bv-title">Editar {row.title}</h1>
           <p className="bv-lede">
-            <StatusNote status={row.status} slug={row.slug} />
+            <StatusNote status={row.status} slug={row.slug} note={reviewNote} />
           </p>
         </header>
         <ProjectForm mode="edit" userId={user.id} authorName={myName} slug={row.slug} initial={initial} />

@@ -43,7 +43,7 @@ export function ProfilePreview({ profile }: { profile: PerfilProfile }) {
               const store = b.url ? bookStore(b.url) : null
               return (
                 <li key={b.title}>
-                  <BookCover isbn={b.isbn} title={b.title} size="S" />
+                  <BookCover isbn={b.isbn} cover={b.cover} title={b.title} size="S" />
                   <span>
                     {b.title}
                     {store ? <span className="pc-preview-store"> en {store.label}</span> : null}

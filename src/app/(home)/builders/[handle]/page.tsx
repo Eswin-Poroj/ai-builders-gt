@@ -110,7 +110,7 @@ export default async function BuilderPage({ params }: PageProps) {
                           const store = book.url ? bookStore(book.url) : null
                           return (
                             <li key={book.title} className="pr-book">
-                              <BookCover isbn={book.isbn} title={book.title} size="S" />
+                              <BookCover isbn={book.isbn} cover={book.cover} title={book.title} size="S" />
                               <span className="pr-book-text">
                                 <span className="pr-book-title">{book.title}</span>
                                 {book.author ? <span className="pr-book-author">{book.author}</span> : null}

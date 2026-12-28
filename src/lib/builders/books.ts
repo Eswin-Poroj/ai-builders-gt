@@ -8,6 +8,11 @@ export type Book = {
   isbn?: string
   /** Enlace de compra, solo de una tienda de BOOK_STORES. */
   url?: string
+  /**
+   * Portada de Open Library encontrada por título y autor, cuando no hay ISBN.
+   * La pone el servidor, nunca el formulario. 0: se buscó y no había.
+   */
+  cover?: number
 }
 
 export const BOOK_LIMITS = { max: 5, titleMax: 80, authorMax: 80 } as const
@@ -59,9 +64,62 @@ export function cleanIsbn(value: string): string | null {
   return /^([0-9]{9}[0-9X]|97[89][0-9]{10})$/.test(v) ? v : null
 }
 
-/** Portada de Open Library por ISBN. Con default=false responde 404 si no hay portada. */
-export function bookCoverUrl(isbn: string | undefined, size: "S" | "M" | "L" = "M"): string | null {
-  return isbn ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-${size}.jpg?default=false` : null
+const COVERS = "https://covers.openlibrary.org/b"
+
+/**
+ * Portada de Open Library: por ISBN si la persona lo escribió, si no por la que
+ * se encontró por título. Con default=false responde 404 si no hay portada.
+ */
+export function bookCoverUrl(book: Pick<Book, "isbn" | "cover">, size: "S" | "M" | "L" = "M"): string | null {
+  if (book.isbn) return `${COVERS}/isbn/${encodeURIComponent(book.isbn)}-${size}.jpg?default=false`
+  if (book.cover && book.cover > 0) return `${COVERS}/id/${book.cover}-${size}.jpg?default=false`
+  return null
+}
+
+const isCoverId = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647
+
+/** La búsqueda de Open Library que trae solo el número de portada del mejor resultado. */
+export function coverSearchUrl(title: string, author?: string): string {
+  const params = new URLSearchParams({ title })
+  if (author) params.set("author", author)
+  params.set("limit", "1")
+  params.set("fields", "cover_i")
+  return `https://openlibrary.org/search.json?${params}`
+}
+
+/** De la respuesta de la búsqueda: el número de portada, null si no hay, undefined si no se entiende. */
+export function parseCoverSearch(json: unknown): number | null | undefined {
+  const docs = (json as { docs?: unknown } | null)?.docs
+  if (!Array.isArray(docs)) return undefined
+  const cover = (docs[0] as { cover_i?: unknown } | undefined)?.cover_i
+  return isCoverId(cover) && cover > 0 ? cover : null
+}
+
+/** Busca la portada de un libro: número, null si no hay, undefined si la búsqueda falló. */
+export type CoverLookup = (title: string, author?: string) => Promise<number | null | undefined>
+
+const bookKey = (b: Pick<Book, "title" | "author">) => `${squash(b.title).toLowerCase()}\u0000${squash(b.author ?? "").toLowerCase()}`
+
+/**
+ * Les pone portada a los libros sin ISBN: reutiliza la que ya tenían guardada
+ * (mismo título y autor) y busca solo los nuevos. Si la búsqueda falla, el libro
+ * queda sin `cover` y se vuelve a intentar después; si no hay portada, queda 0.
+ */
+export async function withCovers(books: Book[], stored: Book[], lookup: CoverLookup): Promise<Book[]> {
+  const known = new Map(stored.filter((b) => !b.isbn && isCoverId(b.cover)).map((b) => [bookKey(b), b.cover as number]))
+  return Promise.all(
+    books.map(async (book) => {
+      // La portada nunca viene del formulario: se reutiliza o se busca.
+      const rest: Book = { ...book }
+      delete rest.cover
+      if (rest.isbn) return rest
+      const reused = known.get(bookKey(rest))
+      if (reused !== undefined) return { ...rest, cover: reused }
+      const found = await lookup(rest.title, rest.author)
+      return found === undefined ? rest : { ...rest, cover: found ?? 0 }
+    }),
+  )
 }
 
 export type BooksResult = { ok: true; value: Book[] } | { ok: false; error: string }
@@ -112,6 +170,7 @@ export function parseBooks(raw: unknown): Book[] {
       ...(typeof b.author === "string" && b.author ? { author: b.author } : {}),
       ...(typeof b.isbn === "string" && b.isbn ? { isbn: b.isbn } : {}),
       ...(typeof b.url === "string" && bookStore(b.url) ? { url: b.url } : {}),
+      ...(isCoverId(b.cover) ? { cover: b.cover } : {}),
     })
   }
   return out

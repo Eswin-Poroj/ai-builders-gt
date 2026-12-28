@@ -1,7 +1,19 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { BOOK_ERROR, BOOK_STORES, bookCoverUrl, bookStore, cleanIsbn, parseBooks, urlHost, validateBooks } from "./books.ts"
+import {
+  BOOK_ERROR,
+  BOOK_STORES,
+  bookCoverUrl,
+  bookStore,
+  cleanIsbn,
+  coverSearchUrl,
+  parseBooks,
+  parseCoverSearch,
+  urlHost,
+  validateBooks,
+  withCovers,
+} from "./books.ts"
 import { LINK_ERROR, LINK_NETWORKS, linkList, parseLinks, validateLinks } from "./links.ts"
 
 const SQL = readFileSync(new URL("../../../supabase/migrations/20261227120000_perfil_jsonb.sql", import.meta.url), "utf8")
@@ -73,8 +85,92 @@ test("parseBooks lee la forma nueva y la de antes", () => {
 })
 
 test("bookCoverUrl pide la portada a Open Library sin imagen de relleno", () => {
-  assert.equal(bookCoverUrl("9780307887894"), "https://covers.openlibrary.org/b/isbn/9780307887894-M.jpg?default=false")
-  assert.equal(bookCoverUrl(undefined), null)
+  assert.equal(bookCoverUrl({ isbn: "9780307887894" }), "https://covers.openlibrary.org/b/isbn/9780307887894-M.jpg?default=false")
+  assert.equal(bookCoverUrl({}), null)
+})
+
+test("bookCoverUrl: sin ISBN, la portada que se encontró por título", () => {
+  assert.equal(bookCoverUrl({ cover: 8231856 }, "S"), "https://covers.openlibrary.org/b/id/8231856-S.jpg?default=false")
+  // 0: se buscó y no había portada.
+  assert.equal(bookCoverUrl({ cover: 0 }), null)
+  // El ISBN que escribió la persona manda.
+  assert.equal(bookCoverUrl({ isbn: "9780307887894", cover: 1 }), "https://covers.openlibrary.org/b/isbn/9780307887894-M.jpg?default=false")
+})
+
+test("parseBooks guarda la portada encontrada y descarta la que no sirve", () => {
+  assert.deepEqual(parseBooks([{ title: "A", cover: 8231856 }]), [{ title: "A", cover: 8231856 }])
+  assert.deepEqual(parseBooks([{ title: "A", cover: 0 }]), [{ title: "A", cover: 0 }])
+  assert.deepEqual(parseBooks([{ title: "A", cover: -1 }, { title: "B", cover: "9" }, { title: "C", cover: 1.5 }]), [
+    { title: "A" },
+    { title: "B" },
+    { title: "C" },
+  ])
+})
+
+test("validateBooks no deja que el formulario elija la portada", () => {
+  assert.deepEqual(validateBooks([{ title: "A", cover: 99 } as never]), { ok: true, value: [{ title: "A" }] })
+})
+
+test("coverSearchUrl: búsqueda por título y autor en Open Library", () => {
+  assert.equal(
+    coverSearchUrl("The Lean Startup", "Eric Ries"),
+    "https://openlibrary.org/search.json?title=The+Lean+Startup&author=Eric+Ries&limit=1&fields=cover_i",
+  )
+  assert.equal(coverSearchUrl("Co-Intelligence"), "https://openlibrary.org/search.json?title=Co-Intelligence&limit=1&fields=cover_i")
+})
+
+test("parseCoverSearch: el número de portada, null si no hay, undefined si no se entiende", () => {
+  assert.equal(parseCoverSearch({ docs: [{ cover_i: 8231856 }] }), 8231856)
+  assert.equal(parseCoverSearch({ docs: [{}] }), null)
+  assert.equal(parseCoverSearch({ docs: [] }), null)
+  assert.equal(parseCoverSearch({ numFound: 0 }), undefined)
+  assert.equal(parseCoverSearch(null), undefined)
+  assert.equal(parseCoverSearch({ docs: [{ cover_i: -3 }] }), null)
+})
+
+test("withCovers: busca solo lo nuevo y reutiliza lo que ya tenía", async () => {
+  const calls: unknown[][] = []
+  const lookup = async (title: string, author?: string) => {
+    calls.push([title, author])
+    if (title === "Nuevo") return 77
+    if (title === "Raro") return null
+    return undefined
+  }
+  const stored = [
+    { title: "The Phoenix Project", author: "Gene Kim", cover: 12 },
+    { title: "Sin suerte", cover: 0 },
+  ]
+  const result = await withCovers(
+    [
+      { title: "the phoenix  project", author: "Gene Kim" },
+      { title: "Sin suerte" },
+      { title: "Con ISBN", isbn: "9780307887894" },
+      { title: "Nuevo", author: "Ana" },
+      { title: "Raro" },
+      { title: "Falla la red" },
+    ],
+    stored,
+    lookup,
+  )
+  assert.deepEqual(result, [
+    { title: "the phoenix  project", author: "Gene Kim", cover: 12 },
+    { title: "Sin suerte", cover: 0 },
+    { title: "Con ISBN", isbn: "9780307887894" },
+    { title: "Nuevo", author: "Ana", cover: 77 },
+    { title: "Raro", cover: 0 },
+    { title: "Falla la red" },
+  ])
+  assert.deepEqual(calls, [["Nuevo", "Ana"], ["Raro", undefined], ["Falla la red", undefined]])
+})
+
+test("withCovers: cambiar el autor vuelve a buscar", async () => {
+  const calls: string[] = []
+  const result = await withCovers([{ title: "A", author: "Otra" }], [{ title: "A", author: "Una", cover: 5 }], async (t) => {
+    calls.push(t)
+    return 6
+  })
+  assert.deepEqual(result, [{ title: "A", author: "Otra", cover: 6 }])
+  assert.deepEqual(calls, ["A"])
 })
 
 test("validateLinks revisa el dominio de cada red", () => {

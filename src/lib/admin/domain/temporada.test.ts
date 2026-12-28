@@ -5,7 +5,7 @@ import type { Talk } from "../../charlas/feed.ts"
 import { ADMIN_ACTION, PROFILE_MODE, SCHEDULE_MAX_DAYS, SEASON_WEEKS, SPEAKER_DEFAULT_HEADLINE, isProfileMode } from "./constants.ts"
 import { seasonCalendar, scheduleOptions } from "./season.ts"
 import { validateTalkDate } from "./schedule.ts"
-import { contactEmail, handleFromName, isHandle } from "./speaker.ts"
+import { contactEmail, handleFromName, isHandle, lumaSpeakerKey, speakerAvatarPath } from "./speaker.ts"
 
 const migration = readFileSync(new URL("../../../../supabase/migrations/20261230120000_admin_temporada.sql", import.meta.url), "utf8")
 
@@ -132,4 +132,19 @@ test("scheduleOptions: los martes libres más el que ya tiene la charla", () => 
   assert.deepEqual(free.slice(0, 3), ["2027-01-05", "2027-01-19", "2027-02-02"])
   assert.ok(!free.includes("2027-01-12") && !free.includes("2027-01-26") && !free.includes("2027-02-16"))
   assert.deepEqual(scheduleOptions(calendar, "2027-01-26").slice(0, 3), ["2027-01-05", "2027-01-19", "2027-01-26"])
+})
+
+test("speakerAvatarPath: la ruta en builder-avatars que acepta la migración", () => {
+  assert.equal(speakerAvatarPath("2026-12/abc-andrea.jpg", "andrea-tzoc"), "speakers/andrea-tzoc.jpg")
+  assert.equal(speakerAvatarPath("2026-12/abc-andrea.JPEG", "andrea-tzoc"), "speakers/andrea-tzoc.jpg")
+  assert.equal(speakerAvatarPath("x/y.webp", "luis"), "speakers/luis.webp")
+  assert.equal(speakerAvatarPath("x/y.gif", "luis"), null)
+  assert.match(migration, /\^speakers\/.*\(jpg\|png\|webp\)\$/)
+})
+
+test("lumaSpeakerKey: el nombre como lo lee Luma, o null si no da", () => {
+  assert.equal(lumaSpeakerKey("Rocío Magaña"), "rocio-magana")
+  assert.equal(lumaSpeakerKey("Al"), null)
+  assert.equal(lumaSpeakerKey("  "), null)
+  assert.ok(isHandle(lumaSpeakerKey("María de los Ángeles Castañeda Quiñónez Batres") ?? ""))
 })

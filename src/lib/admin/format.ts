@@ -14,11 +14,14 @@ export function talkDate(iso: string): string {
   return DAY.format(new Date(`${iso}T12:00:00Z`))
 }
 
+const joinList = (items: string[], word: string) =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${word} ${items[items.length - 1]}`
+
 /** Una lista legible: "a", "a o b", "a, b o c". */
-export function orList(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? ""
-  return `${items.slice(0, -1).join(", ")} o ${items[items.length - 1]}`
-}
+export const orList = (items: string[]) => joinList(items, "o")
+
+/** "Ana", "Ana y Luis", "Ana, Luis y Sofi". */
+export const andList = (items: string[]) => joinList(items, "y")
 
 /** "27 dic, 11:46 a. m." en hora de Guatemala. */
 export function stamp(iso: string): string {

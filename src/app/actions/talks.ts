@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 import { CHARLAS_SEASON } from "@/content/home"
 import { openTuesdays, speakerSlug } from "@/lib/charlas/feed"
 import { getTalks } from "@/lib/charlas/luma-feed"
+import { getScheduledDates } from "@/lib/charlas/scheduled-dates"
 import { parseProposal, type ProposalField } from "@/lib/charlas/proposal"
 import { createAdminClient } from "@/lib/supabase/admin"
 
@@ -38,7 +39,8 @@ export async function proposeTalk(_prev: ProposeTalkState, formData: FormData): 
   const photoValue = formData.get("photo")
   const photo = photoValue instanceof File && photoValue.size > 0 ? photoValue : null
 
-  const allowedDates = openTuesdays(await getTalks(), new Date(), CHARLAS_SEASON, 8)
+  const [talks, scheduled] = await Promise.all([getTalks(), getScheduledDates()])
+  const allowedDates = openTuesdays(talks, new Date(), CHARLAS_SEASON, 8, scheduled)
   const parsed = parseProposal(
     {
       title: text(formData, "title"),

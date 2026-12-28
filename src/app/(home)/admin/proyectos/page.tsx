@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ReviewQueue, type QueueItem } from "@/components/admin/review-queue"
 import { adminCopy as copy } from "@/content/admin"
 import { adminApp } from "@/lib/admin/container"
+import { getAdminOverview } from "@/lib/admin/overview"
 import { ADMIN_PROJECTS_PATH, ADMIN_SELECTED_PARAM } from "@/lib/admin/paths"
 import { requireAdmin } from "@/lib/admin/require-admin"
 import { timeAgo } from "@/lib/interaction/rules"
@@ -12,7 +13,7 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 export default async function AdminProjectsPage({ searchParams }: PageProps) {
   const { supabase } = await requireAdmin(ADMIN_PROJECTS_PATH)
   const app = adminApp(supabase)
-  const [queue, overview, sp] = await Promise.all([app.listProjectQueue(), app.getOverview(), searchParams])
+  const [queue, overview, sp] = await Promise.all([app.listProjectQueue(), getAdminOverview(), searchParams])
 
   if (!queue.ok) {
     return (

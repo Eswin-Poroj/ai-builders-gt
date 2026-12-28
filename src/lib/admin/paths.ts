@@ -15,4 +15,6 @@ export const ADMIN_DECISION_FIELD = "decision"
 /** Filtros por parámetro (?estado=) de Charlas y Reportes, y la búsqueda (?q=) de Moderar. */
 export const ADMIN_FILTER_PARAM = "estado"
 export const ADMIN_QUERY_PARAM = "q"
+/** La pestaña de Charlas que muestra los próximos martes (?estado=temporada). */
+export const SEASON_FILTER = "temporada"
 export const REPORT_FILTER = { open: "abiertos", resolved: "resueltos" } as const

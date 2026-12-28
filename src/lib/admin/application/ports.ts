@@ -3,6 +3,7 @@
 // infrastructure/; las pruebas usan adaptadores en memoria.
 import type {
   ModerationTarget,
+  ProfileMode,
   ProjectDecision,
   ReportOutcome,
   ReportResolution,
@@ -17,8 +18,10 @@ import type {
   QueueProject,
   Report,
   SearchResults,
+  SpeakerProfileOutcome,
   TalkProposal,
 } from "../domain/types.ts"
+import type { SeasonInput } from "../domain/season.ts"
 
 export type OverviewPort = {
   overview(): Promise<AdminResult<Overview>>
@@ -37,6 +40,29 @@ export type NotifierPort = {
 export type TalkProposalPort = {
   list(status: TalkStatus): Promise<AdminResult<TalkProposal[]>>
   decide(id: string, decision: TalkDecision, note: string | null): Promise<AdminResult<{ actionId: string; status: TalkStatus }>>
+}
+
+/** Fecha y perfil del speaker de una charla aceptada. */
+export type TalkSeasonPort = {
+  schedule(id: string, date: string | null): Promise<AdminResult<{ actionId: string; scheduledOn: string | null }>>
+  speakerProfile(input: {
+    id: string
+    handle: string
+    mode: ProfileMode
+    avatarPath: string | null
+    /** Su nombre como sale en Luma, o null. */
+    speakerKey: string | null
+  }): Promise<AdminResult<SpeakerProfileOutcome>>
+}
+
+export type SpeakerPhotoPort = {
+  /** Copia la foto de la propuesta al bucket público. La ruta nueva, o null si no se pudo. Nunca lanza. */
+  copy(photoPath: string, handle: string): Promise<string | null>
+}
+
+export type LumaPort = {
+  /** Las charlas del calendario de Luma; [] si no responde. */
+  talks(): Promise<SeasonInput["talks"]>
 }
 
 export type ReportPort = {

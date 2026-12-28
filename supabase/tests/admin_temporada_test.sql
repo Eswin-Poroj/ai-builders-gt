@@ -64,7 +64,7 @@ do $$
 declare
   v_fn regprocedure;
 begin
-  foreach v_fn in array array['public.admin_schedule_talk(uuid, date)', 'public.admin_speaker_profile(uuid, text, text, text)']::regprocedure[] loop
+  foreach v_fn in array array['public.admin_schedule_talk(uuid, date)', 'public.admin_speaker_profile(uuid, text, text, text, text)']::regprocedure[] loop
     assert (select prosecdef from pg_proc where oid = v_fn), v_fn || ' es security definer';
     assert (select proconfig = array['search_path=""'] from pg_proc where oid = v_fn), v_fn || ' con search_path vacío';
     assert has_function_privilege('authenticated', v_fn, 'execute'), 'authenticated ejecuta ' || v_fn;
@@ -78,7 +78,7 @@ end $$;
 set local role authenticated;
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', pg_temp.tuesday(2))$q$, 'FORBIDDEN');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000002', 'luis-perez', 'create', null)$q$, 'FORBIDDEN');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000002', 'luis-perez', 'create', null, 'luis-perez')$q$, 'FORBIDDEN');
 reset role;
 
 -- ---------------------------------------------------------------- fecha
@@ -150,27 +150,31 @@ reset role;
 -- ---------------------------------------------------------------- perfil
 set local role authenticated;
 select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'create', null)$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'create', null, 'andrea-tzoc')$q$, 'CONFLICT');
 select public.admin_decide_talk('d0000000-0000-0000-0000-000000000001', 'accept', null);
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'borrar', null)$q$, 'VALIDATION');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'Andrea Tzoc', 'create', null)$q$, 'VALIDATION');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'rocio-magana', 'create', null)$q$, 'CONFLICT');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'marvin-lopez', 'create', null)$q$, 'CONFLICT');
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'nadie-aqui', 'link', null)$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'borrar', null, 'andrea-tzoc')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'Andrea Tzoc', 'create', null, 'andrea-tzoc')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-t', 'create', null, 'Andrea Tzoc')$q$, 'VALIDATION');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-t', 'create', 'otra/andrea.jpg', 'andrea-tzoc')$q$, 'VALIDATION');
+-- El usuario está tomado, o ya hay un perfil ligado a ese nombre de Luma.
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'rocio-magana', 'create', null, 'andrea-tzoc')$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-t', 'create', null, 'marvin-lopez')$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'nadie-aqui', 'link', null, 'andrea-tzoc')$q$, 'VALIDATION');
 do $$
 declare
   v jsonb;
 begin
-  v := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'create', 'speakers/andrea-tzoc.jpg');
-  assert v ->> 'handle' = 'andrea-tzoc' and (v ->> 'created')::boolean and (v ->> 'claimed')::boolean, 'creado con claim: ' || v;
+  -- El usuario puede ser distinto del nombre en Luma.
+  v := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea', 'create', 'speakers/andrea.jpg', 'andrea-tzoc');
+  assert v ->> 'handle' = 'andrea' and (v ->> 'created')::boolean and (v ->> 'claimed')::boolean, 'creado con claim: ' || v;
 end $$;
-select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea-tzoc', 'link', null)$q$, 'CONFLICT');
+select pg_temp.expect_error($q$select public.admin_speaker_profile('d0000000-0000-0000-0000-000000000001', 'andrea', 'link', null, 'andrea-tzoc')$q$, 'CONFLICT');
 do $$
 declare
   v jsonb;
 begin
-  -- Ligar a un perfil sin speaker_key le pone uno; a uno con speaker_key, lo deja.
-  v := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000003', 'rocio-magana', 'link', null);
+  -- Ligar a un perfil sin speaker_key le pone el nombre de Luma.
+  v := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000003', 'rocio-magana', 'link', null, 'rocio-magana');
   assert v ->> 'handle' = 'rocio-magana' and not (v ->> 'created')::boolean and not (v ->> 'claimed')::boolean, 'ligado: ' || v;
 end $$;
 reset role;
@@ -179,11 +183,12 @@ do $$
 declare
   b record;
 begin
-  select * into b from public.builders where handle = 'andrea-tzoc';
+  select * into b from public.builders where handle = 'andrea';
   assert b.display_name = 'Andrea Tzoc' and b.status = 'published', 'nombre y publicado';
   assert char_length(b.headline) = 80, 'rol recortado a 80';
   assert b.bio = 'Data engineer en Xela, arma extractores de facturas.', 'la bio';
-  assert b.avatar_path = 'speakers/andrea-tzoc.jpg' and b.speaker_key = 'andrea-tzoc', 'foto y speaker_key';
+  assert b.avatar_path = 'speakers/andrea.jpg', 'la foto';
+  assert b.speaker_key = 'andrea-tzoc', 'speaker_key es el nombre de Luma, no el usuario';
   assert (select email from private.builder_claims where builder_id = b.id) = 'andrea@example.com', 'claim en minúsculas y sin espacios';
   assert (select builder_id from private.talk_proposals where id = 'd0000000-0000-0000-0000-000000000001') = b.id, 'propuesta ligada';
   assert (select speaker_key from public.builders where handle = 'rocio-magana') = 'rocio-magana', 'ligar pone speaker_key';
@@ -191,13 +196,13 @@ begin
   assert (select count(*) from private.admin_actions where action = 'talk.profile') = 2, 'dos perfiles registrados';
 end $$;
 
--- Sin correo: perfil sin claim, con el rol por defecto.
+-- Sin correo ni nombre de Luma: perfil sin claim ni speaker_key, con el rol por defecto.
 set local role authenticated;
 select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
 select public.admin_decide_talk('d0000000-0000-0000-0000-000000000002', 'accept', null);
 do $$
 declare
-  v jsonb := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000002', 'luis-perez', 'create', null);
+  v jsonb := public.admin_speaker_profile('d0000000-0000-0000-0000-000000000002', 'luis-perez', 'create', null, null);
   r jsonb;
 begin
   assert (v ->> 'created')::boolean and not (v ->> 'claimed')::boolean, 'sin claim: ' || v;
@@ -209,6 +214,7 @@ reset role;
 do $$ begin
   assert (select headline from public.builders where handle = 'luis-perez') = 'Speaker de Builders en Vivo', 'rol por defecto';
   assert (select avatar_path from public.builders where handle = 'luis-perez') is null, 'sin foto';
+  assert (select speaker_key from public.builders where handle = 'luis-perez') is null, 'sin speaker_key';
 end $$;
 
 select 'admin_temporada_test: OK';

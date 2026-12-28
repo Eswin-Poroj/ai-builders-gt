@@ -22,7 +22,7 @@ Cada martes necesita un speaker con fecha, perfil y foto. Hoy eso vive en el cal
 
 ## Pantallas (celular primero)
 
-- **`/admin/charlas?estado=temporada`** (pestaña nueva **Temporada**, primera de los filtros): los próximos 10 martes, uno por fila. Cada uno dice qué hay:
+- **`/admin/charlas?estado=temporada`** (pestaña nueva **Temporada**, después de Descartadas: Nuevas sigue siendo la que abre): los próximos 10 martes, uno por fila. Cada uno dice qué hay:
   - **En Luma:** el tema y los speakers del evento publicado.
   - **Asignado:** el título y el speaker de la propuesta, más "Falta crearlo en Luma".
   - **Libre** (con link a las aceptadas sin fecha), **Pausa** o **Reservado** (de `CHARLAS_SEASON`).

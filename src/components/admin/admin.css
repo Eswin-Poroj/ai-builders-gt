@@ -760,3 +760,134 @@
 .ad-history-line {
   margin: 0;
 }
+
+/* ------------------------------------------------------------- temporada */
+/* Un martes por fila: la fecha a la izquierda y lo que tiene. El estado se lee
+   en palabras (En Luma, Asignado, Libre); el borde solo lo refuerza. */
+.ad-season {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ad-slot {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--panel);
+  border-left: 6px solid var(--ad-soft-line);
+}
+.ad-slot[data-kind="luma"] {
+  border-left-color: var(--mint);
+}
+.ad-slot[data-kind="scheduled"] {
+  border-left-color: var(--lilac);
+}
+.ad-slot[data-kind="open"] {
+  background: transparent;
+  border: 1.5px dashed var(--ad-line);
+  border-left-width: 6px;
+}
+.ad-slot-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.ad-slot-day {
+  font-family: var(--hm-font-serif), Georgia, serif;
+  font-size: 34px;
+  font-weight: 600;
+}
+.ad-slot-month {
+  margin-top: 4px;
+  color: var(--mist);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ad-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ad-slot-kind {
+  margin: 0;
+  color: var(--mist);
+  font-size: 15px;
+  font-weight: 700;
+}
+.ad-slot-title {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ad-slot .ad-link {
+  min-height: 44px;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------- fecha y perfil */
+.ad-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ad-soft-line);
+}
+.ad-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ad-tool-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ad-label {
+  font-weight: 700;
+}
+.ad-select {
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--ad-line);
+  background: var(--ink);
+  color: var(--text);
+  font: inherit;
+}
+.ad-input-block {
+  flex: none;
+  width: 100%;
+}
+.ad-tool-line {
+  margin: 0;
+  align-self: center;
+  font-weight: 700;
+}
+.ad-tool-done {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--mint);
+  font-weight: 600;
+}
+@media (min-width: 720px) {
+  .ad-tools {
+    flex-direction: row;
+  }
+  .ad-tool {
+    flex: 1;
+  }
+  .ad-tool-form .ad-btn {
+    align-self: flex-start;
+  }
+}

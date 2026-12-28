@@ -28,6 +28,8 @@ test("mapQueueProject: lee la fila de admin_projects_queue", () => {
   assert.deepEqual(p.needs, ["Alguien que lo pruebe"])
   assert.deepEqual(p.team, [{ name: "Lucía Pérez", handle: "lucia" }])
   assert.equal(p.firstProject, true)
+  assert.equal(p.creatorName, null)
+  assert.equal(mapQueueProject({ ...ROW, creator_name: "Beto" })?.creatorName, "Beto")
 })
 
 test("mapQueueProject: sin slug o sin título no sirve", () => {
@@ -56,7 +58,7 @@ test("toAdminError: los códigos de private.fail", () => {
 })
 
 // ---------------------------------------------------------------- PR 2
-import { mapHistoryEntry, mapReport, mapSearchResults, mapTalkProposal } from "./mappers.ts"
+import { mapHistoryEntry, mapReport, mapScheduledDates, mapSearchResults, mapSpeakerProfile, mapTalkProposal } from "./mappers.ts"
 
 const TALK = {
   id: "d0000000-0000-0000-0000-000000000001",
@@ -87,6 +89,30 @@ test("mapTalkProposal: fechas válidas, links https y estado conocido", () => {
   assert.equal(t.speakerName, "Andrea Tzoc")
   assert.equal(mapTalkProposal({ ...TALK, status: "otra" }), null)
   assert.equal(mapTalkProposal({ ...TALK, id: "" }), null)
+})
+
+test("mapTalkProposal: el martes asignado y el perfil", () => {
+  assert.equal(mapTalkProposal(TALK)?.scheduledOn, null)
+  assert.equal(mapTalkProposal(TALK)?.builderHandle, null)
+  const t = mapTalkProposal({ ...TALK, status: "aceptada", scheduled_on: "2027-01-26", builder_handle: "andrea-tzoc" })
+  assert.equal(t?.scheduledOn, "2027-01-26")
+  assert.equal(t?.builderHandle, "andrea-tzoc")
+  assert.equal(mapTalkProposal({ ...TALK, scheduled_on: "mañana" })?.scheduledOn, null)
+})
+
+test("mapSpeakerProfile", () => {
+  assert.deepEqual(mapSpeakerProfile({ action_id: "a1", handle: "andrea-tzoc", created: true, claimed: false }), {
+    actionId: "a1",
+    handle: "andrea-tzoc",
+    created: true,
+    claimed: false,
+  })
+  assert.equal(mapSpeakerProfile({ action_id: "a1", created: true }), null)
+})
+
+test("mapScheduledDates: solo fechas válidas", () => {
+  assert.deepEqual(mapScheduledDates(["2027-01-12", "x", 3, "2027-02-30"]), ["2027-01-12"])
+  assert.deepEqual(mapScheduledDates(null), [])
 })
 
 const REPORT = {

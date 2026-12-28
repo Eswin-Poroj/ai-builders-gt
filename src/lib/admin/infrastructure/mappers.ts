@@ -8,6 +8,7 @@ import type {
   QueueProject,
   Report,
   SearchResults,
+  SpeakerProfileOutcome,
   TalkProposal,
   TeamMember,
 } from "../domain/types.ts"
@@ -76,6 +77,7 @@ export function mapQueueProject(raw: unknown): QueueProject | null {
       return name && handle ? [{ name, handle }] : []
     }),
     firstProject: row.first_project === true,
+    creatorName: text(row.creator_name),
   }
 }
 
@@ -128,7 +130,22 @@ export function mapTalkProposal(raw: unknown): TalkProposal | null {
     notes: text(row.notes),
     createdAt: text(row.created_at) ?? "",
     status: row.status,
+    scheduledOn: isoDate(row.scheduled_on),
+    builderHandle: text(row.builder_handle),
   }
+}
+
+export function mapSpeakerProfile(raw: unknown): SpeakerProfileOutcome | null {
+  const row = asRow(raw)
+  const actionId = text(row?.action_id)
+  const handle = text(row?.handle)
+  if (!row || !actionId || !handle) return null
+  return { actionId, handle, created: row.created === true, claimed: row.claimed === true }
+}
+
+/** `scheduled_talk_dates()`: los martes ya asignados. */
+export function mapScheduledDates(raw: unknown): string[] {
+  return list(raw).flatMap((d) => (isoDate(d) ? [isoDate(d) as string] : []))
 }
 
 export function mapReport(raw: unknown): Report | null {

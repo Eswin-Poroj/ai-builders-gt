@@ -214,8 +214,10 @@ $$;
 
 -- Crea el perfil del speaker desde su propuesta aceptada ('create'), o liga
 -- la propuesta a un perfil que ya existe ('link'). La app copia la foto antes
--- y pasa su ruta en builder-avatars (ADR-0006).
-create or replace function public.admin_speaker_profile(p_id uuid, p_handle text, p_mode text, p_avatar_path text)
+-- y pasa su ruta en builder-avatars (ADR-0006). p_speaker_key es su nombre
+-- como sale en Luma (sin tildes, con guiones): liga el perfil a sus charlas.
+-- Puede ser null si el nombre no da para uno.
+create or replace function public.admin_speaker_profile(p_id uuid, p_handle text, p_mode text, p_avatar_path text, p_speaker_key text)
 returns jsonb
 language plpgsql
 security definer
@@ -236,6 +238,9 @@ begin
   if p_handle is null or p_handle !~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' then
     perform private.fail('VALIDATION');
   end if;
+  if p_speaker_key is not null and p_speaker_key !~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' then
+    perform private.fail('VALIDATION');
+  end if;
   if p_avatar_path is not null and p_avatar_path !~ '^speakers/[a-z0-9][a-z0-9-]{1,38}[a-z0-9]\.(jpg|png|webp)$' then
     perform private.fail('VALIDATION');
   end if;
@@ -249,7 +254,8 @@ begin
   end if;
 
   if p_mode = 'create' then
-    if exists (select 1 from public.builders b where b.handle = p_handle or b.speaker_key = p_handle) then
+    -- El usuario está tomado, o esa persona ya tiene perfil ligado a Luma: ligalo.
+    if exists (select 1 from public.builders b where b.handle = p_handle or b.speaker_key = p_speaker_key) then
       perform private.fail('CONFLICT');
     end if;
     insert into public.builders (handle, display_name, headline, bio, avatar_path, status, speaker_key)
@@ -260,7 +266,7 @@ begin
       v_talk.bio,
       p_avatar_path,
       'published',
-      p_handle
+      p_speaker_key
     )
     returning * into v_builder;
     v_created := true;
@@ -276,9 +282,9 @@ begin
     if not found then
       perform private.fail('VALIDATION');
     end if;
-    if v_builder.speaker_key is null
-       and not exists (select 1 from public.builders b where b.speaker_key = p_handle) then
-      update public.builders b set speaker_key = p_handle where b.id = v_builder.id;
+    if p_speaker_key is not null and v_builder.speaker_key is null
+       and not exists (select 1 from public.builders b where b.speaker_key = p_speaker_key) then
+      update public.builders b set speaker_key = p_speaker_key where b.id = v_builder.id;
     end if;
   end if;
 
@@ -294,18 +300,74 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------- cola de proyectos
+
+-- Igual que en 20261229120000_admin.sql, más creator_name: "Primer proyecto
+-- de X" nombra a quien lo creó, no al primero del equipo.
+create or replace function public.admin_projects_queue()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.require_admin();
+  return coalesce((
+    select jsonb_agg(item order by submitted_at)
+    from (
+      select
+        p.submitted_at,
+        jsonb_build_object(
+          'id', p.id,
+          'slug', p.slug,
+          'title', p.title,
+          'one_liner', p.one_liner,
+          'problem', p.problem,
+          'stage', p.stage,
+          'repo_url', p.repo_url,
+          'demo_url', p.demo_url,
+          'video_url', p.video_url,
+          'press_url', p.press_url,
+          'submitted_at', p.submitted_at,
+          'needs', coalesce((
+            select jsonb_agg(jsonb_build_object('title', n.title) order by n.position)
+            from public.project_needs n
+            where n.project_id = p.id and n.status = 'open'
+          ), '[]'::jsonb),
+          'team', coalesce((
+            select jsonb_agg(jsonb_build_object('name', b.display_name, 'handle', b.handle) order by pb.position)
+            from public.project_builders pb
+            join public.builders b on b.id = pb.builder_id
+            where pb.project_id = p.id and pb.status = 'accepted'
+          ), '[]'::jsonb),
+          'creator_name', (select c.display_name from public.builders c where c.id = p.created_by),
+          'first_project', not exists (
+            select 1 from public.projects o
+            where o.created_by = p.created_by and o.id <> p.id and o.status = 'published'
+          )
+        ) as item
+      from public.projects p
+      where p.status = 'pending'
+    ) q
+  ), '[]'::jsonb);
+end;
+$$;
+
 -- ---------------------------------------------------------------- permisos
 
+revoke all on function public.admin_projects_queue() from public, anon, authenticated;
 revoke all on function public.admin_talk_proposals(text) from public, anon, authenticated;
 revoke all on function public.admin_decide_talk(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.admin_schedule_talk(uuid, date) from public, anon, authenticated;
-revoke all on function public.admin_speaker_profile(uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public.admin_speaker_profile(uuid, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.scheduled_talk_dates() from public, anon, authenticated;
 
+grant execute on function public.admin_projects_queue() to authenticated;
 grant execute on function public.admin_talk_proposals(text) to authenticated;
 grant execute on function public.admin_decide_talk(uuid, text, text) to authenticated;
 grant execute on function public.admin_schedule_talk(uuid, date) to authenticated;
-grant execute on function public.admin_speaker_profile(uuid, text, text, text) to authenticated;
+grant execute on function public.admin_speaker_profile(uuid, text, text, text, text) to authenticated;
 grant execute on function public.scheduled_talk_dates() to anon, authenticated;
 
 insert into private.schema_log (name) values ('20261230120000_admin_temporada.sql') on conflict do nothing;

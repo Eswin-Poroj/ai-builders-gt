@@ -5,6 +5,7 @@ import { ProposeTalkForm } from "@/components/charlas/propose-talk-form"
 import { CHARLAS_SEASON } from "@/content/home"
 import { dayLabel, openTuesdays } from "@/lib/charlas/feed"
 import { getTalks } from "@/lib/charlas/luma-feed"
+import { getScheduledDates } from "@/lib/charlas/scheduled-dates"
 import { getSpeakerPhotos } from "@/lib/charlas/speaker-photos"
 import "@/components/charlas/proponer.css"
 
@@ -15,12 +16,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/charlas/proponer" },
 }
 
-// Los martes libres salen del calendario de Luma; se recalculan cada hora.
+// Los martes libres salen del calendario de Luma y de los asignados en /admin;
+// se recalculan cada hora, o al ponerle fecha a una charla en el panel.
 export const revalidate = 3600
 
 export default async function ProponerCharlaPage() {
-  const [talks, photos] = await Promise.all([getTalks(), getSpeakerPhotos()])
-  const tuesdays = openTuesdays(talks, new Date(), CHARLAS_SEASON, 8).map((dateKey) => ({ dateKey, ...dayLabel(dateKey) }))
+  const [talks, photos, scheduled] = await Promise.all([getTalks(), getSpeakerPhotos(), getScheduledDates()])
+  const tuesdays = openTuesdays(talks, new Date(), CHARLAS_SEASON, 8, scheduled).map((dateKey) => ({ dateKey, ...dayLabel(dateKey) }))
   const faces = Object.entries(photos)
 
   return (

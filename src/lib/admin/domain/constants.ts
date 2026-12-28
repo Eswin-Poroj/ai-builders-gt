@@ -19,6 +19,9 @@ export const ADMIN_ACTION = {
   talkAccept: "talk.accept",
   talkDiscard: "talk.discard",
   talkUndo: "talk.undo",
+  talkSchedule: "talk.schedule",
+  talkUnschedule: "talk.unschedule",
+  talkProfile: "talk.profile",
   reportHide: "report.hide",
   reportDismiss: "report.dismiss",
   reportUndo: "report.undo",
@@ -68,6 +71,24 @@ export const TALK_DECISION = {
 } as const
 export type TalkDecision = (typeof TALK_DECISION)[keyof typeof TALK_DECISION]
 
+/** Cómo se consigue el perfil del speaker (`admin_speaker_profile`). */
+export const PROFILE_MODE = {
+  /** Crea el perfil con el nombre, el rol, la bio y la foto de la propuesta. */
+  create: "create",
+  /** Liga la propuesta a un perfil que ya existe. */
+  link: "link",
+} as const
+export type ProfileMode = (typeof PROFILE_MODE)[keyof typeof PROFILE_MODE]
+
+/** El rol del perfil cuando la propuesta no trae uno. */
+export const SPEAKER_DEFAULT_HEADLINE = "Speaker de Builders en Vivo"
+
+/** Hasta cuántos días adelante se le pone fecha a una charla. */
+export const SCHEDULE_MAX_DAYS = 365
+
+/** Cuántos martes muestra la pestaña Temporada. */
+export const SEASON_WEEKS = 10
+
 // ---------------------------------------------------------------- reportes
 
 /** Lo que se decide sobre un reporte. */
@@ -110,6 +131,7 @@ const isOneOf =
 
 export const isTalkStatus = isOneOf(TALK_STATUS)
 export const isTalkDecision = isOneOf(TALK_DECISION)
+export const isProfileMode = isOneOf(PROFILE_MODE)
 export const isReportResolution = isOneOf(REPORT_RESOLUTION)
 export const isReportOutcome = isOneOf(REPORT_OUTCOME)
 export const isModerationTarget = isOneOf(MODERATION_TARGET)

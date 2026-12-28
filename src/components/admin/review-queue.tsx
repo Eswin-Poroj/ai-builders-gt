@@ -126,9 +126,9 @@ export function ReviewQueue({ items, selected, emptyLast }: { items: QueueItem[]
         <article ref={cardRef} className="ad-card" aria-labelledby={`${ids.problem}-title`} tabIndex={-1}>
           <ul className="ad-tags" aria-label={copy.projects.tagsLabel}>
             <li className="ad-tag">{STAGE_LABEL[current.stage as keyof typeof STAGE_LABEL] ?? current.stage}</li>
-            {current.firstProject && current.team[0] ? (
+            {current.firstProject && current.creatorName ? (
               <li className="ad-tag" data-tone="outline">
-                {copy.projects.firstProject(current.team[0].name.split(" ")[0])}
+                {copy.projects.firstProject(current.creatorName.split(" ")[0])}
               </li>
             ) : null}
           </ul>

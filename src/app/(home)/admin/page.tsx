@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { adminCopy as copy } from "@/content/admin"
 import { adminApp } from "@/lib/admin/container"
+import { getAdminOverview } from "@/lib/admin/overview"
 import { ADMIN_HISTORY_PATH, ADMIN_MODERATE_PATH, ADMIN_PATH, ADMIN_PROJECTS_PATH, ADMIN_REPORTS_PATH, ADMIN_TALKS_PATH } from "@/lib/admin/paths"
 import { requireAdmin } from "@/lib/admin/require-admin"
 import { timeAgo } from "@/lib/interaction/rules"
@@ -16,7 +17,7 @@ export default async function AdminHomePage() {
   const { supabase, user } = await requireAdmin(ADMIN_PATH)
   const app = adminApp(supabase)
   const [overview, queue, me] = await Promise.all([
-    app.getOverview(),
+    getAdminOverview(),
     app.listProjectQueue(),
     supabase.from("builders").select("display_name").eq("auth_user_id", user.id).maybeSingle(),
   ])

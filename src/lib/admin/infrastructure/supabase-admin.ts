@@ -9,6 +9,7 @@ import type {
   ProjectReviewPort,
   ReportPort,
   TalkProposalPort,
+  TalkSeasonPort,
 } from "@/lib/admin/application/ports"
 import { ADMIN_ERROR, isReportOutcome, isTalkStatus } from "@/lib/admin/domain/constants"
 import { fail, ok, type AdminResult } from "@/lib/admin/domain/result"
@@ -19,6 +20,7 @@ import {
   mapQueueProject,
   mapReport,
   mapSearchResults,
+  mapSpeakerProfile,
   mapTalkProposal,
   toAdminError,
 } from "@/lib/admin/infrastructure/mappers"
@@ -53,6 +55,7 @@ export type AdminPorts = {
   overview: OverviewPort
   reviews: ProjectReviewPort
   talks: TalkProposalPort
+  season: TalkSeasonPort
   reports: ReportPort
   moderation: ModerationPort
   history: HistoryPort
@@ -94,6 +97,28 @@ export function supabaseAdminPorts(supabase: SupabaseServer): AdminPorts {
         const status = (result.value as { status?: unknown } | null)?.status
         const action = actionId(result.value)
         return action && isTalkStatus(status) ? ok({ actionId: action, status }) : fail(ADMIN_ERROR.unavailable)
+      },
+    },
+    season: {
+      async schedule(id, date) {
+        const result = await call(supabase, "admin_schedule_talk", { p_id: id, p_date: date })
+        if (!result.ok) return result
+        const action = actionId(result.value)
+        const raw = (result.value as { scheduled_on?: unknown } | null)?.scheduled_on
+        const scheduledOn = typeof raw === "string" ? raw : null
+        return action ? ok({ actionId: action, scheduledOn }) : fail(ADMIN_ERROR.unavailable)
+      },
+      async speakerProfile({ id, handle, mode, avatarPath, speakerKey }) {
+        const result = await call(supabase, "admin_speaker_profile", {
+          p_id: id,
+          p_handle: handle,
+          p_mode: mode,
+          p_avatar_path: avatarPath,
+          p_speaker_key: speakerKey,
+        })
+        if (!result.ok) return result
+        const outcome = mapSpeakerProfile(result.value)
+        return outcome ? ok(outcome) : fail(ADMIN_ERROR.unavailable)
       },
     },
     reports: {

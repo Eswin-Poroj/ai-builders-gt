@@ -133,6 +133,8 @@ begin
   assert (q -> 0 ->> 'first_project')::boolean = false, 'Ana ya tiene hermes publicado';
   assert (q -> 1 ->> 'first_project')::boolean = true, 'el primero de Beto';
   assert q -> 0 ->> 'repo_url' = 'https://github.com/x/roya', 'trae los links';
+  -- 20261230120000_admin_temporada.sql: el nombre de quien lo creó.
+  assert q -> 0 ->> 'creator_name' = 'Ana' and q -> 1 ->> 'creator_name' = 'Beto', 'quien lo creó: ' || q::text;
 end $$;
 reset role;
 

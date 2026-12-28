@@ -173,6 +173,13 @@ Qué cambia:
 - **Registro:** cada decisión queda en `private.admin_actions` (quién, qué y cuándo).
 - **Studio:** sigue sirviendo de respaldo. Lo que cambies a mano ahí no queda en el registro.
 
+Temporada (fecha y perfil del speaker), con `20261230120000_admin_temporada.sql` (también idempotente; correla después de la del panel):
+
+- **Charlas → Temporada:** los próximos 10 martes. Cada uno dice si ya está en Luma, si tiene una charla asignada que falta crear en Luma, si está libre, en pausa o reservado.
+- **Charlas → Aceptadas:** cada charla tiene **Fecha** (un martes libre) y **Perfil del speaker**. "Crear perfil" copia su nombre, rol, bio y foto de la propuesta, lo publica en `/builders` y, si su contacto es un correo, se lo entrega al entrar con ese correo. "Ya tiene perfil: ligarlo" pone su usuario y liga la charla. Sus charlas de Luma se ligan por su nombre en la propuesta, así que creá el evento en Luma con ese mismo nombre.
+- **Formulario público:** un martes asignado en el panel deja de ofrecerse en `/charlas/proponer`.
+- **Deshacer la aceptación** le quita la fecha. El perfil se queda: ya es público.
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.
@@ -433,6 +440,8 @@ from public.builders where handle in ('HANDLE_PRECARGADO', 'HANDLE_NUEVO');
 Tiene que salir una sola fila, la del precargado, con cuenta.
 
 ### Crear el perfil de un speaker aceptado
+
+Desde el panel: **Charlas → Aceptadas → Crear perfil** (sección 7.5). Lo de abajo es el respaldo a mano, para un speaker que no llegó por el formulario.
 
 1. Buscá sus datos:
 

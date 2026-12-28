@@ -190,7 +190,7 @@ export function nextTuesday(dateKey: string): string {
   return addDays(dateKey, (2 - weekday(dateKey) + 7) % 7)
 }
 
-function inBreak(dateKey: string, season: SeasonConfig) {
+export function inBreak(dateKey: string, season: SeasonConfig) {
   return season.breaks.find((b) => dateKey >= b.from && dateKey <= b.to)
 }
 
@@ -281,14 +281,18 @@ export function buildStrip(
   return items
 }
 
-/** Martes que se pueden proponer: sin charla publicada, sin reservar y fuera de pausas. */
+/**
+ * Martes que se pueden proponer: sin charla publicada, sin reservar, fuera de
+ * pausas y sin una charla ya asignada en el panel (`scheduled`, YYYY-MM-DD).
+ */
 export function openTuesdays(
   talks: Talk[],
   now: Date,
   season: SeasonConfig,
   count = 8,
+  scheduled: readonly string[] = [],
 ): string[] {
-  const taken = new Set(talks.map((t) => t.dateKey))
+  const taken = new Set([...talks.map((t) => t.dateKey), ...scheduled])
   const out: string[] = []
   let tuesday = nextTuesday(addDays(gtDateKey(now), 1))
   for (let guard = 0; out.length < count && guard < 104; guard++) {

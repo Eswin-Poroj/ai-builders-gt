@@ -97,7 +97,7 @@ export function AdminShell({ counts, children }: { counts: AdminCounts; children
   return (
     <div className="ad">
       <a href="#ad-main" className="ad-skip">
-        {copy.skipToReview}
+        {copy.skipToMain}
       </a>
       <div className="ad-frame">
         <header className="ad-top">

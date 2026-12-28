@@ -28,6 +28,8 @@ export type QueueProject = {
   team: TeamMember[]
   /** Quien lo creó no tiene otro proyecto publicado. */
   firstProject: boolean
+  /** El nombre de quien lo creó (puede no estar en el equipo). */
+  creatorName: string | null
 }
 
 export type ProjectReviewOutcome = { actionId: string; status: ProjectStatus }
@@ -52,7 +54,13 @@ export type TalkProposal = {
   notes: string | null
   createdAt: string
   status: TalkStatus
+  /** El martes asignado (YYYY-MM-DD), o null. */
+  scheduledOn: string | null
+  /** El usuario del perfil del speaker, si ya lo tiene. */
+  builderHandle: string | null
 }
+
+export type SpeakerProfileOutcome = { actionId: string; handle: string; created: boolean; claimed: boolean }
 
 export type ReportedComment = {
   id: string

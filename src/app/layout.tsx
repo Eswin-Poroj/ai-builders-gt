@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Poppins, Barlow_Condensed } from "next/font/google"
 import type { ReactNode } from "react"
+import { WebAnalytics } from "@/components/web-analytics"
 import { SkipLink } from "@/components/ui/skip-link"
 import { community } from "@/content/community"
 import { SITE_URL } from "@/lib/site"
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className={sans.className}>
         <SkipLink />
         {children}
+        <WebAnalytics />
       </body>
     </html>
   )

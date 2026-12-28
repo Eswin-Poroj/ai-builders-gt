@@ -4,7 +4,7 @@ import { BookCover } from "@/components/perfil/book-cover"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCard } from "@/components/projects/project-card"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
-import { projectsCopy } from "@/content/projects"
+import { buildersLaunch, projectsCopy } from "@/content/projects"
 import { bookStore } from "@/lib/builders/books"
 import { getTalkRecordings } from "@/lib/builders/data"
 import { linkList } from "@/lib/builders/links"
@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: PageProps) {
     title: `${builder.name} · Builders de AI Builders GT`,
     description: builder.headline ?? `Proyectos de ${builder.name} en AI Builders GT.`,
     path: builderPath(handle),
+    indexable: buildersLaunch.indexable,
   })
 }
 

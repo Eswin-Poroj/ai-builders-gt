@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { BuilderMark } from "@/components/projects/builder-mark"
-import { projectsCopy } from "@/content/projects"
+import { buildersLaunch, projectsCopy } from "@/content/projects"
 import { listPublicBuilders } from "@/lib/builders/data"
 import { builderPath, PROJECTS_SUBMIT_PATH } from "@/lib/projects/constants"
 import { projectsMetadata } from "@/lib/projects/seo"
@@ -14,6 +14,7 @@ export const metadata = projectsMetadata({
   title: "Builders · AI Builders GT",
   description: "Las personas de la comunidad AI Builders GT que construyen con inteligencia artificial en Guatemala.",
   path: "/builders",
+  indexable: buildersLaunch.indexable,
 })
 
 export default async function BuildersPage() {

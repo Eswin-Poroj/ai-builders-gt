@@ -5,7 +5,8 @@ import { ADMIN_ACTION, ADMIN_ERROR, NOTE_LIMITS, PROJECT_DECISION, isProjectDeci
 import { validateNote } from "./note.ts"
 import { nextProjectStatus } from "./transitions.ts"
 
-const migration = readFileSync(new URL("../../../../supabase/migrations/20261229120000_admin.sql", import.meta.url), "utf8")
+const migrationFile = (name: string) => readFileSync(new URL(`../../../../supabase/migrations/${name}`, import.meta.url), "utf8")
+const migration = migrationFile("20261229120000_admin.sql") + migrationFile("20261230120000_admin_temporada.sql")
 
 test("nextProjectStatus: las transiciones válidas", () => {
   assert.equal(nextProjectStatus("pending", PROJECT_DECISION.publish), "published")

@@ -147,6 +147,14 @@ test("openTuesdays salta ocupados, reservados y la pausa", () => {
   assert.equal(openTuesdays([], new Date("2026-12-08T15:00:00Z"), SEASON, 1)[0], "2027-01-05")
 })
 
+test("openTuesdays también salta los martes ya asignados en el panel", () => {
+  assert.deepEqual(openTuesdays([], new Date("2026-12-28T16:00:00Z"), SEASON, 3, ["2027-01-12"]), [
+    "2027-01-05",
+    "2027-01-19",
+    "2027-01-26",
+  ])
+})
+
 test("speakerSlug quita tildes y espacios", () => {
   assert.equal(speakerSlug("Rocio Magaña"), "rocio-magana")
   assert.equal(speakerSlug(" Cristina Coutiño "), "cristina-coutino")

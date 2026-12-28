@@ -31,10 +31,20 @@ test("domain/ y application/ no importan Next, Supabase ni el correo", () => {
   }
 })
 
-test("domain/ solo importa domain/ y lib/status", () => {
+// lib/charlas/feed.ts es puro (sin imports): el calendario de la temporada lo usa.
+const PURE_LIBS = ["../../status.ts", "../../charlas/feed.ts"]
+
+test("las librerías puras que usa domain/ no importan nada", () => {
+  for (const lib of PURE_LIBS) {
+    const text = readFileSync(join(root, "domain", lib), "utf8")
+    assert.deepEqual(imports(text).filter((s) => !s.startsWith("./")), [], `${lib} importa algo`)
+  }
+})
+
+test("domain/ solo importa domain/ y librerías puras", () => {
   for (const file of sources("domain")) {
     for (const spec of imports(file.text)) {
-      assert.ok(spec.startsWith("./") || spec === "../../status.ts", `${file.name} importa ${spec}`)
+      assert.ok(spec.startsWith("./") || PURE_LIBS.includes(spec), `${file.name} importa ${spec}`)
     }
   }
 })

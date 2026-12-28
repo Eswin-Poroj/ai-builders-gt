@@ -114,9 +114,9 @@ test("validateBooks no deja que el formulario elija la portada", () => {
 test("coverSearchUrl: búsqueda por título y autor en Open Library", () => {
   assert.equal(
     coverSearchUrl("The Lean Startup", "Eric Ries"),
-    "https://openlibrary.org/search.json?title=The+Lean+Startup&author=Eric+Ries&limit=1&fields=cover_i",
+    "https://openlibrary.org/search.json?title=The+Lean+Startup&author=Eric+Ries&limit=5&fields=cover_i",
   )
-  assert.equal(coverSearchUrl("Co-Intelligence"), "https://openlibrary.org/search.json?title=Co-Intelligence&limit=1&fields=cover_i")
+  assert.equal(coverSearchUrl("Co-Intelligence"), "https://openlibrary.org/search.json?title=Co-Intelligence&limit=5&fields=cover_i")
 })
 
 test("parseCoverSearch: el número de portada, null si no hay, undefined si no se entiende", () => {
@@ -126,6 +126,10 @@ test("parseCoverSearch: el número de portada, null si no hay, undefined si no s
   assert.equal(parseCoverSearch({ numFound: 0 }), undefined)
   assert.equal(parseCoverSearch(null), undefined)
   assert.equal(parseCoverSearch({ docs: [{ cover_i: -3 }] }), null)
+})
+
+test("parseCoverSearch: si la primera edición no tiene portada, usa la siguiente que sí", () => {
+  assert.equal(parseCoverSearch({ docs: [{}, { cover_i: -1 }, { cover_i: 9274687 }, { cover_i: 1 }] }), 9274687)
 })
 
 test("withCovers: busca solo lo nuevo y reutiliza lo que ya tenía", async () => {

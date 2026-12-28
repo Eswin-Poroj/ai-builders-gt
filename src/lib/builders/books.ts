@@ -79,21 +79,30 @@ export function bookCoverUrl(book: Pick<Book, "isbn" | "cover">, size: "S" | "M"
 const isCoverId = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2147483647
 
-/** La búsqueda de Open Library que trae solo el número de portada del mejor resultado. */
+/** Cuántos resultados se miran: la primera edición a veces no tiene portada y la siguiente sí. */
+const COVER_CANDIDATES = 5
+
+/** La búsqueda de Open Library que trae solo el número de portada de los mejores resultados. */
 export function coverSearchUrl(title: string, author?: string): string {
   const params = new URLSearchParams({ title })
   if (author) params.set("author", author)
-  params.set("limit", "1")
+  params.set("limit", String(COVER_CANDIDATES))
   params.set("fields", "cover_i")
   return `https://openlibrary.org/search.json?${params}`
 }
 
-/** De la respuesta de la búsqueda: el número de portada, null si no hay, undefined si no se entiende. */
+/**
+ * De la respuesta de la búsqueda: la portada del primer resultado que tenga una,
+ * null si ninguno, undefined si no se entiende.
+ */
 export function parseCoverSearch(json: unknown): number | null | undefined {
   const docs = (json as { docs?: unknown } | null)?.docs
   if (!Array.isArray(docs)) return undefined
-  const cover = (docs[0] as { cover_i?: unknown } | undefined)?.cover_i
-  return isCoverId(cover) && cover > 0 ? cover : null
+  for (const doc of docs) {
+    const cover = (doc as { cover_i?: unknown } | null)?.cover_i
+    if (isCoverId(cover) && cover > 0) return cover
+  }
+  return null
 }
 
 /** Busca la portada de un libro: número, null si no hay, undefined si la búsqueda falló. */

@@ -91,7 +91,6 @@ export default async function OpengraphImage() {
                 justifyContent: "center",
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- la tarjeta se dibuja con ImageResponse, no en el navegador */}
               <img
                 src={photo}
                 alt=""
@@ -115,7 +114,6 @@ export default async function OpengraphImage() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- la tarjeta se dibuja con ImageResponse */}
             {logo ? <img src={logo} alt="" width={60} height={60} /> : null}
             <div style={{ display: "flex", fontSize: 30, fontWeight: 600, color: C.mist }}>{community.name}</div>
           </div>

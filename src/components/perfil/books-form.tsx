@@ -6,7 +6,8 @@ import { BOOK_LIMITS, BOOK_STORES, bookStore, cleanIsbn, validateBooks, type Boo
 import { BookCover } from "./book-cover"
 import { SaveBar } from "./section-frame"
 
-type Draft = Required<BookInput> & { key: number }
+/** `cover` es la portada guardada; se olvida al cambiar el título o el autor (el servidor la vuelve a buscar). */
+type Draft = Required<BookInput> & { key: number; cover?: number }
 
 let nextKey = 0
 const draftOf = (b?: Book): Draft => ({
@@ -15,6 +16,7 @@ const draftOf = (b?: Book): Draft => ({
   author: b?.author ?? "",
   isbn: b?.isbn ?? "",
   url: b?.url ?? "",
+  cover: b?.cover,
 })
 
 const STORE_NAMES = [...new Set(BOOK_STORES.map((s) => s.label.replace(/ (México|España)$/, "")))].join(", ")
@@ -26,7 +28,11 @@ export function BooksForm({ initial }: { initial: Book[] }) {
   const [localError, setLocalError] = useState("")
 
   const set = (key: number, field: keyof BookInput, value: string) =>
-    setBooks((cur) => cur.map((b) => (b.key === key ? { ...b, [field]: value } : b)))
+    setBooks((cur) =>
+      cur.map((b) =>
+        b.key === key ? { ...b, [field]: value, cover: field === "title" || field === "author" ? undefined : b.cover } : b,
+      ),
+    )
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -53,7 +59,7 @@ export function BooksForm({ initial }: { initial: Book[] }) {
           const store = b.url.trim() ? bookStore(b.url.trim()) : null
           return (
             <li key={b.key} className="pc-book">
-              <BookCover isbn={isbn || undefined} title={b.title || "Libro"} />
+              <BookCover isbn={isbn || undefined} cover={b.cover} title={b.title || "Libro"} />
               <div className="pc-book-fields">
                 <div className="bv-field">
                   <label htmlFor={`pc-book-title-${b.key}`}>Título</label>
@@ -79,7 +85,7 @@ export function BooksForm({ initial }: { initial: Book[] }) {
                 </div>
                 <div className="bv-field" data-bad={b.isbn.trim() && isbn === null ? "" : undefined}>
                   <label htmlFor={`pc-book-isbn-${b.key}`}>
-                    ISBN <span className="bv-req">(opcional, trae la portada)</span>
+                    ISBN <span className="bv-req">(opcional: sin ISBN, buscamos la portada por título y autor)</span>
                   </label>
                   <input
                     id={`pc-book-isbn-${b.key}`}

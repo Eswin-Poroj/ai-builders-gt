@@ -180,6 +180,18 @@ Temporada (fecha y perfil del speaker), con `20261230120000_admin_temporada.sql`
 - **Formulario público:** un martes asignado en el panel deja de ofrecerse en `/charlas/proponer`.
 - **Deshacer la aceptación** le quita la fecha. El perfil se queda: ya es público.
 
+### 7.6 Portadas de libros sin ISBN
+
+1. Correr `20261231120000_portadas_libros.sql` (idempotente). Antes del deploy también sirve: la base solo aprende a aceptar `books[].cover`.
+2. Fusionar y esperar el deploy.
+
+Qué cambia:
+
+- **Al guardar libros:** si el libro no tiene ISBN, el servidor busca la portada en Open Library por título y autor y guarda su número en `books[].cover`. Un `0` quiere decir que se buscó y no había. Si Open Library no responde a tiempo (3 s), el libro se guarda igual, sin portada.
+- **Cron `/api/cron/portadas`:** todos los días a las 12:30 UTC (6:30 en Guatemala) busca hasta 20 libros sin portada buscada: los que ya estaban antes de esto y los que se guardaron cuando Open Library falló. Usa el mismo `CRON_SECRET`. Para llenar ya los libros que había, correlo una vez desde Vercel → Settings → Cron Jobs → Run.
+- **El ISBN manda:** si la persona escribe el ISBN, se usa ese y no se busca nada.
+- **Una portada equivocada:** se corrige escribiendo el ISBN del libro en su perfil.
+
 ### 8. Webhook de publicación
 
 Database → Webhooks → Create. Es aparte del de `/api/revalidate`, que se queda como está.

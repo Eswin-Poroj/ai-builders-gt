@@ -5,7 +5,8 @@ import { redirect } from "next/navigation"
 import { safeNextPath } from "@/lib/auth/next-path"
 import { PROJECTS_TAG } from "@/lib/projects/constants"
 import { AVATAR_BUCKET } from "@/lib/builders/avatar"
-import { validateBooks, type BookInput } from "@/lib/builders/books"
+import { parseBooks, validateBooks, withCovers, type BookInput } from "@/lib/builders/books"
+import { openLibraryCover } from "@/lib/builders/cover-search"
 import { parseLinks, validateLinks, type LinksInput } from "@/lib/builders/links"
 import {
   BIO_ERROR,
@@ -155,7 +156,7 @@ export async function completeOnboarding(_prev: OnboardingState, formData: FormD
 
 const getSession = () => getBaseSession(SAVE_ERROR)
 
-type OwnBuilder = { handle: string; status: string; avatar_path: string | null; links: unknown }
+type OwnBuilder = { handle: string; status: string; avatar_path: string | null; links: unknown; books: unknown }
 
 /** La fila de la cuenta, leída con su sesión (política de lectura propia). */
 async function loadOwnBuilder(supabase: SupabaseServer): Promise<OwnBuilder | null> {
@@ -165,7 +166,7 @@ async function loadOwnBuilder(supabase: SupabaseServer): Promise<OwnBuilder | nu
     if (!handle) return null
     const { data } = await supabase
       .from("builders")
-      .select("handle, status, avatar_path, links")
+      .select("handle, status, avatar_path, links, books")
       .eq("handle", handle)
       .maybeSingle()
     return (data as OwnBuilder | null) ?? null
@@ -302,7 +303,9 @@ export async function saveBooks(_prev: SectionState, formData: FormData): Promis
   if (!books.ok) return { fieldErrors: { books: books.error } }
   const own = await requirePublished(session.supabase)
   if (!own) return { error: SAVE_ERROR }
-  return saveSection(PERFIL_SECTION.libros, session.supabase, own, { books: books.value })
+  // Sin ISBN, la portada se busca por título y autor (solo los libros nuevos o cambiados).
+  const withCover = await withCovers(books.value, parseBooks(own.books), openLibraryCover)
+  return saveSection(PERFIL_SECTION.libros, session.supabase, own, { books: withCover })
 }
 
 export async function saveLinks(_prev: SectionState, formData: FormData): Promise<SectionState> {

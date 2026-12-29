@@ -1,0 +1,330 @@
+/* /charlas y /charlas/<fecha>-<tema>. Tokens de .hm (home.css); la página va sobre .pr (proyectos.css). */
+
+/* ---------- Índice ---------- */
+.ch-hero {
+  padding-top: 50px;
+  padding-bottom: 40px;
+}
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.ch-list {
+  padding-bottom: 56px;
+}
+.ch-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ch-rows > li {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ch-row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 28px;
+  min-height: 44px;
+  padding: 22px 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.ch-row:hover .ch-row-topic,
+.ch-row:focus-visible .ch-row-topic {
+  color: var(--lilac-soft);
+}
+.ch-row-date {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.ch-row-day {
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+}
+.ch-row-month {
+  font-weight: 600;
+  color: var(--lilac);
+}
+.ch-row-time {
+  display: none;
+}
+.ch-row[data-upcoming] .ch-row-month {
+  color: var(--mint-soft);
+}
+.ch-row[data-upcoming] .ch-row-time {
+  display: inline;
+}
+.ch-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ch-row-topic {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  transition: color 0.2s;
+}
+.ch-row-who {
+  color: var(--mist);
+}
+.ch-row-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mist);
+  white-space: nowrap;
+}
+
+/* ---------- Charla ---------- */
+.ch-talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  padding-top: 50px;
+  padding-bottom: 48px;
+}
+.ch-talk-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: start;
+  width: 100%;
+}
+/* La fecha es la hoja del calendario: el número grande es lo que se recuerda. */
+.ch-talk-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-right: clamp(20px, 4vw, 56px);
+  border-right: 1px solid rgba(196, 181, 253, 0.35);
+}
+.ch-talk-day {
+  font-size: clamp(96px, 13vw, 180px);
+  font-weight: 600;
+  line-height: 0.82;
+  font-variation-settings: "SOFT" 100;
+}
+.ch-talk-when {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  font-weight: 600;
+  color: var(--lilac);
+}
+.ch-talk-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+.ch-pill {
+  margin-top: 0;
+}
+.ch-talk-title {
+  max-width: 18ch;
+  overflow-wrap: break-word;
+}
+.ch-talk-who {
+  margin: 0;
+  font-size: 20px;
+  color: var(--mist);
+}
+.ch-talk-who strong {
+  color: var(--text);
+}
+.ch-video {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.ch-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.ch-talk-links {
+  margin: -12px 0 0;
+}
+.ch-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+  width: 100%;
+  max-width: 1080px;
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: 32px;
+  background: var(--panel-deep);
+}
+.ch-panel p {
+  flex: 1 1 320px;
+  margin: 0;
+  max-width: 34rem;
+  font-size: 18px;
+  color: var(--mist);
+}
+
+/* ---------- Speakers ---------- */
+.ch-people {
+  padding-bottom: 56px;
+}
+.ch-people-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-person {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 0 1 26rem;
+}
+.ch-face {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--brand);
+}
+.ch-face-initial {
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  background: var(--panel-deep);
+}
+.ch-person-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ch-person-name {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.ch-person-role {
+  color: var(--mist);
+}
+.ch-person-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--lilac);
+}
+.ch-person-link:hover {
+  color: var(--lilac-soft);
+}
+
+/* ---------- Anterior / siguiente ---------- */
+.ch-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-bottom: 64px;
+}
+.ch-pager-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 24px;
+  border-radius: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--panel);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+.ch-pager-link:hover {
+  border-color: rgba(196, 181, 253, 0.45);
+}
+.ch-pager-link[data-align="end"] {
+  grid-column: 2;
+  text-align: right;
+  align-items: flex-end;
+}
+.ch-pager-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--lilac);
+}
+.ch-pager-topic {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (max-width: 720px) {
+  .ch-hero,
+  .ch-talk {
+    padding-top: 40px;
+  }
+  .ch-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 18px 0;
+  }
+  .ch-row-day {
+    font-size: 32px;
+  }
+  .ch-row-topic {
+    font-size: 21px;
+  }
+  .ch-talk-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* En celular la fecha va en una línea sobre el título. */
+  .ch-talk-date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 14px;
+    padding: 0 0 18px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(196, 181, 253, 0.35);
+    width: 100%;
+  }
+  .ch-talk-day {
+    font-size: 72px;
+  }
+  .ch-talk-when {
+    margin-top: 0;
+  }
+  .ch-video {
+    border-radius: 16px;
+  }
+  .ch-pager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ch-pager-link[data-align="end"] {
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ch-row-topic,
+  .ch-pager-link {
+    transition: none;
+  }
+}

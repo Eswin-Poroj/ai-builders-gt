@@ -26,11 +26,14 @@ export function projectsMetadata(input: {
       siteName: "AI Builders GT",
       locale: "es_GT",
       type: "website",
+      // Con openGraph propio, Next no hereda la imagen del sitio: se pone a mano.
+      images: [{ url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title: input.title,
       description: input.description,
+      images: [`${SITE_URL}/twitter-image`],
     },
   }
 }

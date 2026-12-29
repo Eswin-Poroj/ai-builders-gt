@@ -183,23 +183,31 @@ const fetchCards = unstable_cache(
   CACHE,
 )
 
-const fetchSpeakerPhotos = unstable_cache(
-  async (): Promise<Record<string, string>> => {
+export type SpeakerProfile = { handle: string; name: string; headline: string | null; avatarUrl: string | null }
+
+const fetchSpeakerProfiles = unstable_cache(
+  async (): Promise<Record<string, SpeakerProfile>> => {
     const { data, error } = await createPublicClient()
       .from("builders")
-      .select("speaker_key, avatar_path")
+      .select("speaker_key, handle, display_name, headline, avatar_path")
       .eq("status", BUILDER_STATUS.published)
       .not("speaker_key", "is", null)
     if (error) throw new Error(error.message)
     const url = getSupabasePublicEnv().url
-    const out: Record<string, string> = {}
-    for (const row of (data ?? []) as { speaker_key: string | null; avatar_path: string | null }[]) {
-      const photo = avatarUrl(row.avatar_path, url)
-      if (row.speaker_key && photo) out[row.speaker_key] = photo
+    const out: Record<string, SpeakerProfile> = {}
+    type Row = Pick<BuilderRow, "speaker_key" | "handle" | "display_name" | "headline" | "avatar_path">
+    for (const row of (data ?? []) as Row[]) {
+      if (!row.speaker_key) continue
+      out[row.speaker_key] = {
+        handle: row.handle,
+        name: row.display_name,
+        headline: row.headline,
+        avatarUrl: avatarUrl(row.avatar_path, url),
+      }
     }
     return out
   },
-  ["builders:speaker-photos"],
+  ["builders:speaker-profiles"],
   CACHE,
 )
 
@@ -225,8 +233,18 @@ export function listPublicBuilders(): Promise<BuilderCard[]> {
 }
 
 /** speaker_key → URL de foto. Vacío si la base no responde. */
-export function getSpeakerPhotoMap(): Promise<Record<string, string>> {
-  return guard("getSpeakerPhotoMap", {} as Record<string, string>, () => fetchSpeakerPhotos())
+export async function getSpeakerPhotoMap(): Promise<Record<string, string>> {
+  const profiles = await getSpeakerProfiles()
+  const out: Record<string, string> = {}
+  for (const [key, profile] of Object.entries(profiles)) {
+    if (profile.avatarUrl) out[key] = profile.avatarUrl
+  }
+  return out
+}
+
+/** speaker_key → su perfil publicado, para enlazar cada charla con quien la dio. */
+export function getSpeakerProfiles(): Promise<Record<string, SpeakerProfile>> {
+  return guard("getSpeakerProfiles", {} as Record<string, SpeakerProfile>, () => fetchSpeakerProfiles())
 }
 
 /** Fecha de la charla (YYYY-MM-DD) → link de YouTube. Vacío si la base no responde. */

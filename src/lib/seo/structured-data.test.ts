@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { jsonLdHtml, profileJsonLd, talksJsonLd } from "./structured-data.ts"
+import { jsonLdHtml, profileJsonLd, talkPageJsonLd, talksJsonLd } from "./structured-data.ts"
 
 const SITE = "https://www.aibuildersgt.com"
 
@@ -97,4 +97,50 @@ test("talksJsonLd: sin link de Luma no hay evento, y sin speakers no inventa uno
   assert.equal(events.length, 1)
   assert.equal(events[0].description, "S: Sin speakers.")
   assert.equal("performer" in events[0], false)
+})
+
+test("talkPageJsonLd: la charla como evento en línea, con su página y los perfiles", () => {
+  const [event, video] = talkPageJsonLd({
+    siteUrl: SITE,
+    orgName: "AI Builders GT",
+    seriesName: "Builders en Vivo",
+    path: "/charlas/2026-11-10-rag",
+    topic: "RAG en producción",
+    speakers: [{ name: "Ana", profilePath: "/builders/ana" }, { name: "Luis" }],
+    start: new Date("2026-11-11T00:00:00Z"),
+    lumaUrl: "https://luma.com/abc",
+    videoId: "",
+  })
+  assert.equal(video, undefined)
+  assert.equal(event["@type"], "Event")
+  assert.equal(event.url, `${SITE}/charlas/2026-11-10-rag`)
+  assert.equal(event.startDate, "2026-11-11T00:00:00.000Z")
+  assert.deepEqual(event.location, { "@type": "VirtualLocation", url: "https://luma.com/abc" })
+  assert.deepEqual(event.performer, [
+    { "@type": "Person", name: "Ana", url: `${SITE}/builders/ana` },
+    { "@type": "Person", name: "Luis" },
+  ])
+})
+
+test("talkPageJsonLd: con grabación agrega el video, y sin Luma la ubicación es la página", () => {
+  const out = talkPageJsonLd({
+    siteUrl: SITE,
+    orgName: "AI Builders GT",
+    seriesName: "Builders en Vivo",
+    path: "/charlas/2026-11-10-rag",
+    topic: "RAG en producción",
+    speakers: [{ name: "Ana" }],
+    start: new Date("2026-11-11T00:00:00Z"),
+    lumaUrl: "",
+    videoId: "b6bY0bTZ8AQ",
+  })
+  assert.equal(out.length, 2)
+  assert.deepEqual(out[0].location, { "@type": "VirtualLocation", url: `${SITE}/charlas/2026-11-10-rag` })
+  const video = out[1]
+  assert.equal(video["@type"], "VideoObject")
+  assert.equal(video.name, "RAG en producción")
+  assert.equal(video.uploadDate, "2026-11-11T00:00:00.000Z")
+  assert.equal(video.thumbnailUrl, "https://i.ytimg.com/vi/b6bY0bTZ8AQ/hqdefault.jpg")
+  assert.equal(video.embedUrl, "https://www.youtube-nocookie.com/embed/b6bY0bTZ8AQ")
+  assert.equal(video.contentUrl, "https://www.youtube.com/watch?v=b6bY0bTZ8AQ")
 })

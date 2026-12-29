@@ -1,5 +1,5 @@
 // Datos estructurados (schema.org, JSON-LD) para Google: el perfil de cada
-// builder y las próximas charlas de Builders en Vivo. Puro y sin imports: lo
+// builder, las próximas charlas de Builders en Vivo y la página de cada una. Puro y sin imports: lo
 // corre `npm test`. Las páginas lo pintan con <JsonLdScript>.
 
 /**
@@ -85,6 +85,67 @@ export function talksJsonLd(input: {
       organizer: { ...orgRef(input.siteUrl, input.orgName), url: input.siteUrl },
       ...(t.speakers.length ? { performer: t.speakers.map((name) => ({ "@type": "Person", name })) } : {}),
     }))
+}
+
+export type TalkPageInput = {
+  siteUrl: string
+  orgName: string
+  seriesName: string
+  /** /charlas/<fecha>-<tema> */
+  path: string
+  topic: string
+  /** `profilePath` si la persona tiene perfil publicado (/builders/...). */
+  speakers: { name: string; profilePath?: string }[]
+  start: Date
+  /** Página del evento en Luma; "" si no hay. */
+  lumaUrl: string
+  /** Id del video en YouTube; "" si todavía no hay grabación. */
+  videoId: string
+}
+
+/**
+ * La página de una charla: el evento (en línea y gratis) y, si ya está en
+ * YouTube, el video, para que Google lo muestre con su miniatura.
+ */
+export function talkPageJsonLd(input: TalkPageInput): Record<string, unknown>[] {
+  const url = `${input.siteUrl}${input.path}`
+  const names = input.speakers.map((s) => s.name)
+  const description = names.length
+    ? `${input.seriesName}: ${input.topic}, con ${joinNames(names)}.`
+    : `${input.seriesName}: ${input.topic}.`
+  const event: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: input.topic,
+    description,
+    startDate: input.start.toISOString(),
+    eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+    eventStatus: "https://schema.org/EventScheduled",
+    isAccessibleForFree: true,
+    url,
+    location: { "@type": "VirtualLocation", url: input.lumaUrl || url },
+    organizer: { ...orgRef(input.siteUrl, input.orgName), url: input.siteUrl },
+  }
+  if (input.speakers.length) {
+    event.performer = input.speakers.map((s) =>
+      s.profilePath
+        ? { "@type": "Person", name: s.name, url: absolute(input.siteUrl, s.profilePath) }
+        : { "@type": "Person", name: s.name },
+    )
+  }
+  if (!input.videoId) return [event]
+  const video = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: input.topic,
+    description,
+    uploadDate: input.start.toISOString(),
+    thumbnailUrl: `https://i.ytimg.com/vi/${input.videoId}/hqdefault.jpg`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${input.videoId}`,
+    contentUrl: `https://www.youtube.com/watch?v=${input.videoId}`,
+    publisher: orgRef(input.siteUrl, input.orgName),
+  }
+  return [event, video]
 }
 
 function joinNames(names: string[]): string {

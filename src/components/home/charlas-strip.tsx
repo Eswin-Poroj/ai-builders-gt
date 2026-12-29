@@ -4,6 +4,7 @@ import { CalendarMenu } from "@/components/home/calendar-menu"
 import { CHARLAS_SEASON, HOME_LINKS } from "@/content/home"
 import { buildStrip, dayLabel, gtTimeLabel, speakerSlug, type Talk } from "@/lib/charlas/feed"
 import { LUMA_ICS_URL } from "@/lib/charlas/luma-feed"
+import { CHARLAS_PATH, joinNames, talkPath, talkRecording } from "@/lib/charlas/pages"
 
 function DateMark({ dateKey, time }: { dateKey: string; time: string }) {
   const { day, month } = dayLabel(dateKey)
@@ -30,16 +31,12 @@ function TalkCard({
 }) {
   const lead = talk.speakers[0]
   const photo = photos[speakerSlug(lead)]
-  const names =
-    talk.speakers.length > 1
-      ? `${talk.speakers.slice(0, -1).join(", ")} y ${talk.speakers[talk.speakers.length - 1]}`
-      : lead
-  // Las pasadas llevan a la grabación si ya está en YouTube; si no, a Luma.
-  const recording = upcoming ? "" : talk.recording || recordings[talk.dateKey] || ""
-  const href = recording || talk.url || "#"
-  const cta = upcoming ? "Anotarme en Luma" : recording ? "Ver grabación" : "Ver en Luma"
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="hm-talk" data-upcoming={upcoming || undefined}>
+  const names = joinNames(talk.speakers)
+  // Las próximas van directo a Luma para anotarse; las pasadas, a su página con el video.
+  const recording = upcoming ? "" : talkRecording(talk, recordings)
+  const cta = upcoming ? "Anotarme en Luma" : recording ? "Ver grabación" : "Ver la charla"
+  const body = (
+    <>
       <span className="hm-talk-top">
         <DateMark dateKey={talk.dateKey} time={gtTimeLabel(talk.start)} />
         {photo ? (
@@ -63,7 +60,19 @@ function TalkCard({
         )}
         {cta}
       </span>
-    </a>
+    </>
+  )
+  if (upcoming && talk.url) {
+    return (
+      <a href={talk.url} target="_blank" rel="noreferrer" className="hm-talk" data-upcoming>
+        {body}
+      </a>
+    )
+  }
+  return (
+    <Link href={talkPath(talk)} className="hm-talk" data-upcoming={upcoming || undefined}>
+      {body}
+    </Link>
   )
 }
 
@@ -98,6 +107,9 @@ export function CharlasStrip({
             </svg>
             Ver grabaciones
           </a>
+          <Link href={CHARLAS_PATH} className="hm-btn hm-btn-ghost">
+            Todas las charlas
+          </Link>
         </div>
       </div>
 

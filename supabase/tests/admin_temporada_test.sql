@@ -86,8 +86,11 @@ set local role authenticated;
 select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
 select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000001', pg_temp.tuesday(2))$q$, 'CONFLICT');
 select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', pg_temp.tuesday(2) + 1)$q$, 'VALIDATION');
-select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', pg_temp.tuesday(1) - 7)$q$, 'VALIDATION');
+-- Un martes que ya pasó: -14 y no -7, porque si hoy es martes, tuesday(1) es
+-- el de la otra semana y tuesday(1) - 7 es hoy, que sí se puede.
+select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', pg_temp.tuesday(1) - 14)$q$, 'VALIDATION');
 select pg_temp.expect_error($q$select public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', pg_temp.tuesday(60))$q$, 'VALIDATION');
+
 select pg_temp.expect_error($q$select public.admin_schedule_talk(gen_random_uuid(), pg_temp.tuesday(2))$q$, 'VALIDATION');
 do $$
 declare
@@ -216,6 +219,22 @@ do $$ begin
   assert (select avatar_path from public.builders where handle = 'luis-perez') is null, 'sin foto';
   assert (select speaker_key from public.builders where handle = 'luis-perez') is null, 'sin speaker_key';
 end $$;
+
+-- Si hoy es martes, hoy se puede asignar (va al final para no mover los conteos).
+set local role authenticated;
+select pg_temp.as_user('eeeeeeee-0000-0000-0000-000000000005');
+do $$
+declare
+  v_today date := (now() at time zone 'America/Guatemala')::date;
+  v jsonb;
+begin
+  if extract(isodow from v_today) = 2 then
+    v := public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', v_today);
+    assert (v ->> 'scheduled_on')::date = v_today, 'hoy martes se puede: ' || v;
+    perform public.admin_schedule_talk('d0000000-0000-0000-0000-000000000002', null);
+  end if;
+end $$;
+reset role;
 
 select 'admin_temporada_test: OK';
 rollback;

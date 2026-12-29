@@ -1,4 +1,7 @@
+import { JsonLdScript } from "@/components/json-ld-script"
+import { community } from "@/content/community"
 import { event } from "@/content/event"
+import { HOME_LINKS } from "@/content/home"
 import { SITE_URL } from "@/lib/site"
 
 function schemaEventStatus(status: typeof event.eventStatus) {
@@ -19,7 +22,10 @@ export function CommunityJsonLd() {
         name: event.communityName,
         url: SITE_URL,
         logo: `${SITE_URL}/brand/logo-lockup-themes.png`,
-        sameAs: [event.footer.instagramUrl, event.footer.whatsappUrl],
+        description: community.seo.description,
+        areaServed: { "@type": "Country", name: "Guatemala" },
+        // Perfiles oficiales de la comunidad (el grupo de WhatsApp no es un perfil).
+        sameAs: [event.footer.instagramUrl, HOME_LINKS.recordings],
       },
       {
         "@type": "WebSite",
@@ -31,12 +37,7 @@ export function CommunityJsonLd() {
     ],
   }
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  )
+  return <JsonLdScript data={data} />
 }
 
 export function JsonLd({ pageUrl }: { pageUrl: string }) {
@@ -79,10 +80,5 @@ export function JsonLd({ pageUrl }: { pageUrl: string }) {
       })),
   }
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  )
+  return <JsonLdScript data={data} />
 }

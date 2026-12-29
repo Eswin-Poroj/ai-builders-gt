@@ -10,6 +10,9 @@ export const HOME_LINKS = {
   whatsapp: COMMUNITY_WHATSAPP_URL,
 }
 
+/** El nombre de la serie de charlas, para Google (eventos en src/lib/seo). */
+export const TALK_SERIES_NAME = "Builders en Vivo"
+
 /* ---------- ¿Por dónde empezás? ---------- */
 
 export const SHOW_PATH = {

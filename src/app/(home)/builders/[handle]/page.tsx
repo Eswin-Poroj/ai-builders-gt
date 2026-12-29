@@ -1,9 +1,11 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { JsonLdScript } from "@/components/json-ld-script"
 import { BookCover } from "@/components/perfil/book-cover"
 import { BuilderMark } from "@/components/projects/builder-mark"
 import { ProjectCard } from "@/components/projects/project-card"
 import { HomeFooter, HomeNav } from "@/components/home/home-sections"
+import { community } from "@/content/community"
 import { buildersLaunch, projectsCopy } from "@/content/projects"
 import { bookStore } from "@/lib/builders/books"
 import { getTalkRecordings } from "@/lib/builders/data"
@@ -19,6 +21,8 @@ import {
 } from "@/lib/projects/constants"
 import { getPublishedBuilder, listPublishedBuilderHandles } from "@/lib/projects/data"
 import { projectsMetadata } from "@/lib/projects/seo"
+import { profileJsonLd } from "@/lib/seo/structured-data"
+import { SITE_URL } from "@/lib/site"
 import { TOPIC_LABEL } from "@/lib/topics"
 import "@/components/projects/proyectos.css"
 
@@ -39,7 +43,9 @@ export async function generateMetadata({ params }: PageProps) {
   if (!builder) return {}
   return projectsMetadata({
     title: `${builder.name} · Builders de AI Builders GT`,
-    description: builder.headline ?? `Proyectos de ${builder.name} en AI Builders GT.`,
+    description: builder.headline
+      ? `${builder.name}, ${builder.headline}. Su perfil en AI Builders GT, la comunidad de builders con IA en Guatemala.`
+      : `${builder.name} en AI Builders GT, la comunidad de builders con IA en Guatemala.`,
     path: builderPath(handle),
     indexable: buildersLaunch.indexable,
   })
@@ -72,8 +78,21 @@ export default async function BuilderPage({ params }: PageProps) {
     })),
   })
 
+  const structured = profileJsonLd({
+    siteUrl: SITE_URL,
+    path: builderPath(handle),
+    name: builder.name,
+    headline: builder.headline,
+    bio: builder.bio,
+    location: builder.location,
+    imageUrl: builder.avatarUrl,
+    sameAs: links.map((l) => l.href),
+    orgName: community.name,
+  })
+
   return (
     <div className="pr">
+      <JsonLdScript data={structured} />
       <HomeNav base="/" />
       <main id="inicio">
         <section className="hm-wrap pr-builder" aria-labelledby="builder-title">

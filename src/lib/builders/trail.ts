@@ -1,4 +1,5 @@
-// Sin imports a propósito: se prueba con `npm test` (Node sin bundler).
+// Puro: se prueba con `npm test` (Node sin bundler).
+import { talkPath } from "../charlas/pages.ts"
 
 export type TrailEntry = {
   /** YYYY-MM-DD. */
@@ -11,9 +12,7 @@ export type TrailEntry = {
 type TrailInput = {
   milestones: { happenedOn: string; label: string }[]
   /** Charlas ya dadas por la persona (por `speaker_key`). */
-  talks: { dateKey: string; topic: string; url: string }[]
-  /** Fecha de la charla → grabación en YouTube. */
-  recordings: Record<string, string>
+  talks: { dateKey: string; topic: string }[]
   /** `date` ya en YYYY-MM-DD (hora de Guatemala). */
   projects: { title: string; href: string; date: string }[]
 }
@@ -31,7 +30,7 @@ export function buildTrail(input: TrailInput): TrailEntry[] {
       date: t.dateKey,
       what: t.topic,
       kind: "charla",
-      href: input.recordings[t.dateKey] || t.url || null,
+      href: talkPath(t),
     })),
     ...input.projects.map<TrailEntry>((p) => ({
       date: p.date,

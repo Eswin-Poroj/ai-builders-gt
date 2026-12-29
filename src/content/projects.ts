@@ -71,7 +71,7 @@ export const projectsCopy = {
     books: "Libros que recomienda",
     buyIn: (store: string) => `Conseguilo en ${store}`,
     trail: "Su paso por la comunidad",
-    watchTalk: "Ver charla",
+    back: "Builders",
     midHeading: "¿Y vos qué estás construyendo?",
     midLede: "Entrá con Google, GitHub o un enlace a tu correo, armá tu perfil y subí lo tuyo. Sin contraseñas.",
   },

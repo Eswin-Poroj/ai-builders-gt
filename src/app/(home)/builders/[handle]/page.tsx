@@ -8,13 +8,12 @@ import { HomeFooter, HomeNav } from "@/components/home/home-sections"
 import { community } from "@/content/community"
 import { buildersLaunch, projectsCopy } from "@/content/projects"
 import { bookStore } from "@/lib/builders/books"
-import { getTalkRecordings } from "@/lib/builders/data"
 import { linkList } from "@/lib/builders/links"
 import { buildTrail } from "@/lib/builders/trail"
 import { getTalks } from "@/lib/charlas/luma-feed"
 import { gtDateKey, longDateLabel, pastSpeakers, type Talk } from "@/lib/charlas/feed"
 import {
-  PROJECTS_PATH,
+  BUILDERS_PATH,
   PROJECTS_SUBMIT_PATH,
   builderPath,
   projectPath,
@@ -60,17 +59,13 @@ export default async function BuilderPage({ params }: PageProps) {
   const links = linkList(builder.links).filter((l) => l.href.startsWith("https://"))
   const firstName = builder.name.split(/\s+/)[0]
 
-  const [talks, recordings] = await Promise.all([
-    builder.speakerKey ? getTalks() : Promise.resolve([] as Talk[]),
-    builder.speakerKey ? getTalkRecordings() : Promise.resolve({} as Record<string, string>),
-  ])
+  const talks: Talk[] = builder.speakerKey ? await getTalks() : []
   const speaker = builder.speakerKey
     ? pastSpeakers(talks, new Date()).find((item) => item.slug === builder.speakerKey)
     : undefined
   const trail = buildTrail({
     milestones: builder.milestones,
     talks: speaker?.talks ?? [],
-    recordings,
     projects: builder.projectDates.map((project) => ({
       title: project.title,
       href: projectPath(project.slug),
@@ -96,8 +91,8 @@ export default async function BuilderPage({ params }: PageProps) {
       <HomeNav base="/" />
       <main id="inicio">
         <section className="hm-wrap pr-builder" aria-labelledby="builder-title">
-          <Link className="pr-back" href={PROJECTS_PATH}>
-            ← {projectsCopy.detail.back}
+          <Link className="pr-back" href={BUILDERS_PATH}>
+            ← {copy.back}
           </Link>
           <div className="pr-builder-grid">
             <BuilderMark name={builder.name} avatarUrl={builder.avatarUrl} size="lg" />
@@ -200,8 +195,7 @@ export default async function BuilderPage({ params }: PageProps) {
                         <Link href={entry.href}>{entry.what}</Link>
                       ) : (
                         <a href={entry.href} target="_blank" rel="noopener noreferrer">
-                          {entry.what}
-                          {entry.kind === "charla" ? ` · ${copy.watchTalk}` : ""} ↗
+                          {entry.what} ↗
                         </a>
                       )
                     ) : (

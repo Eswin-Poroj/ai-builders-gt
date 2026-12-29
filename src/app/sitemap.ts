@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next"
 import { editionIndex, editionPath } from "@/content/edition-index"
 import { LEGAL_UPDATED_ISO, PRIVACY_PATH, TERMS_PATH } from "@/content/legal"
 import { buildersLaunch, projectsLaunch } from "@/content/projects"
+import { getTalks } from "@/lib/charlas/luma-feed"
+import { CHARLAS_PATH, talkPath } from "@/lib/charlas/pages"
 import { HACKATHON_REGISTER_PATH } from "@/lib/hackathon/constants"
 import { BUILDERS_PATH, PROJECTS_PATH, builderPath, projectPath } from "@/lib/projects/constants"
 import { listPublishedBuilderHandles, listPublishedProjects } from "@/lib/projects/data"
@@ -9,9 +11,10 @@ import { SITE_URL } from "@/lib/site"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Proyectos y perfiles se lanzan por separado (src/content/projects.ts).
-  const [projectEntries, builderEntries] = await Promise.all([
+  const [projectEntries, builderEntries, talkEntries] = await Promise.all([
     projectsLaunch.navVisible ? projectsSitemap() : [],
     buildersLaunch.indexable ? buildersSitemap() : [],
+    talksSitemap(),
   ])
 
   return [
@@ -27,8 +30,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     { url: `${SITE_URL}${PRIVACY_PATH}`, lastModified: new Date(LEGAL_UPDATED_ISO) },
     { url: `${SITE_URL}${TERMS_PATH}`, lastModified: new Date(LEGAL_UPDATED_ISO) },
+    ...talkEntries,
     ...projectEntries,
     ...builderEntries,
+  ]
+}
+
+/** /charlas y una página por charla de Luma. Si Luma no responde, solo el índice. */
+async function talksSitemap(): Promise<MetadataRoute.Sitemap> {
+  const talks = await getTalks()
+  return [
+    { url: `${SITE_URL}${CHARLAS_PATH}` },
+    ...talks.map((talk) => ({ url: `${SITE_URL}${talkPath(talk)}` })),
   ]
 }
 

@@ -6,9 +6,9 @@ export const COMMUNITY_CTA_LABEL = "Unite a la comunidad"
 export const community = {
   name: "AI Builders GT",
   seo: {
-    title: "AI Builders GT — comunidad de IA en Guatemala",
+    title: "AI Builders GT: comunidad de builders con IA en Guatemala",
     description:
-      "Comunidad de builders de inteligencia artificial en Guatemala. Pasar de usar la IA a construir con ella. Unite a la comunidad.",
+      "Comunidad de builders con inteligencia artificial en Guatemala: charlas en vivo cada martes, eventos, hackathons y una red para conocer a quienes construyen con IA. Unite.",
   },
   hero: {
     lines: ["AI", "BUILDERS", "GT"] as [string, string, string],

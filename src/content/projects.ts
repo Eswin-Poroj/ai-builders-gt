@@ -9,6 +9,15 @@ export const projectsLaunch = {
   navVisible: false,
 }
 
+/**
+ * Los perfiles de /builders se lanzan aparte de los proyectos: ya hay perfiles
+ * reales aunque todavía no haya proyectos. Con true, /builders y cada perfil
+ * salen en Google y en el sitemap; con false, llevan noindex.
+ */
+export const buildersLaunch = {
+  indexable: true,
+}
+
 export const projectsCopy = {
   seo: {
     title: "Proyectos · AI Builders GT",

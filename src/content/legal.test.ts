@@ -41,8 +41,22 @@ test("rutas legales", () => {
   assert.equal(termsDoc.path, TERMS_PATH)
 })
 
+const privacyText = () => JSON.stringify(privacyDoc)
+
+test("privacidad: dice cómo medimos visitas, sin prometer que no medimos nada", () => {
+  const text = privacyText()
+  assert.match(text, /Vercel Web Analytics/)
+  assert.match(text, /sin cookies/)
+  assert.doesNotMatch(text, /ni herramientas que sigan lo que hacés en el sitio/)
+})
+
+test("privacidad: las portadas sin ISBN se buscan por título y autor", () => {
+  assert.match(privacyText(), /título y autor/)
+})
+
 test("fecha de actualización", () => {
-  assert.equal(LEGAL_UPDATED, "26 de diciembre de 2026")
+  assert.equal(LEGAL_UPDATED, "28 de diciembre de 2026")
+  assert.equal(LEGAL_UPDATED_ISO, "2026-12-28")
   assert.match(LEGAL_UPDATED_ISO, /^\d{4}-\d{2}-\d{2}$/)
   assert.ok(!Number.isNaN(new Date(LEGAL_UPDATED_ISO).getTime()))
 })

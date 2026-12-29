@@ -10,9 +10,9 @@ export const TERMS_PATH = "/condiciones"
 export const PROFILE_PATH = "/perfil"
 
 /** Fecha visible en las dos páginas. */
-export const LEGAL_UPDATED = "26 de diciembre de 2026"
+export const LEGAL_UPDATED = "28 de diciembre de 2026"
 /** La misma fecha, para el sitemap. */
-export const LEGAL_UPDATED_ISO = "2026-12-26"
+export const LEGAL_UPDATED_ISO = "2026-12-28"
 
 export const LEGAL_CONTACT_EMAIL = "aibuildersgt@gmail.com"
 const MAILTO = `mailto:${LEGAL_CONTACT_EMAIL}`
@@ -236,7 +236,12 @@ export const privacyDoc: LegalDoc = {
         p("No vendemos ni alquilamos tus datos. Para que el sitio funcione usamos estos servicios, que los procesan por nosotros:"),
         ul(
           item("Supabase:", "base de datos, cuentas y archivos (fotos y portadas). ", link("Su política de privacidad", "https://supabase.com/privacy"), "."),
-          item("Vercel:", "aloja el sitio y lo entrega a tu navegador. ", link("Su política de privacidad", "https://vercel.com/legal/privacy-policy"), "."),
+          item(
+            "Vercel:",
+            "aloja el sitio y lo entrega a tu navegador. También cuenta las visitas con Vercel Web Analytics: qué páginas se ven, desde qué página llegaste, tu país y el tipo de dispositivo y navegador, todo en conjunto, sin cookies y sin saber quién sos. ",
+            link("Su política de privacidad", "https://vercel.com/legal/privacy-policy"),
+            ".",
+          ),
           item("Resend:", "manda los correos del sitio. ", link("Su política de privacidad", "https://resend.com/legal/privacy-policy"), "."),
           item(
             "Google y GitHub:",
@@ -250,7 +255,7 @@ export const privacyDoc: LegalDoc = {
           ),
           item(
             "Open Library:",
-            "las portadas de los libros que recomienda cada builder se cargan desde Open Library con el ISBN del libro. Tu navegador las pide directamente, sin datos de tu cuenta. ",
+            "las portadas de los libros que recomienda cada builder vienen de Open Library. Si el libro no tiene ISBN, nuestro servidor busca la portada por título y autor, sin datos de tu cuenta. Tu navegador después pide la imagen directamente. ",
             link("Los términos del Internet Archive", "https://archive.org/about/terms"),
             ".",
           ),
@@ -270,7 +275,7 @@ export const privacyDoc: LegalDoc = {
       heading: "Cookies",
       blocks: [
         p(
-          "Usamos solo las cookies necesarias para mantener tu sesión abierta cuando entrás (y, en los hackathons, la del panel del jurado). No usamos cookies de publicidad ni de analítica, ni herramientas que sigan lo que hacés en el sitio.",
+          "Usamos solo las cookies necesarias para mantener tu sesión abierta cuando entrás (y, en los hackathons, la del panel del jurado). No usamos cookies de publicidad ni de analítica. Para saber cuántas visitas tiene cada página usamos Vercel Web Analytics, que funciona sin cookies y no te sigue de un sitio a otro.",
         ),
         p("Si reproducís un video de YouTube o usás un mapa de Google, Google puede usar sus propias cookies según su política."),
       ],

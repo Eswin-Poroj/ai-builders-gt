@@ -57,13 +57,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? `${talk.topic}: la charla de ${joinNames(talk.speakers)} en ${TALK_SERIES_NAME}, el ${when}. Mirá la grabación completa.`
     : `${talk.topic}: charla de ${joinNames(talk.speakers)} en ${TALK_SERIES_NAME}, el ${when} a las ${gtTimeLabel(talk.start)}, en línea y gratis.`
   // Con grabación, la miniatura del video dice más que la tarjeta general del sitio.
-  const images = videoId ? [{ url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, width: 480, height: 360, alt: talk.topic }] : undefined
+  // Sin ella, la tarjeta del sitio: con openGraph propio, Next no la hereda sola.
+  const ogImage = videoId
+    ? { url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`, width: 480, height: 360, alt: talk.topic }
+    : { url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630 }
+  const twitterImage = videoId ? ogImage.url : `${SITE_URL}/twitter-image`
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: "AI Builders GT", locale: "es_GT", type: "website", ...(images ? { images } : {}) },
-    twitter: { card: "summary_large_image", title, description, ...(images ? { images: images.map((i) => i.url) } : {}) },
+    openGraph: { title, description, url, siteName: "AI Builders GT", locale: "es_GT", type: "website", images: [ogImage] },
+    twitter: { card: "summary_large_image", title, description, images: [twitterImage] },
   }
 }
 
